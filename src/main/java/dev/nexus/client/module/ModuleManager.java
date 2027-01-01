@@ -15,6 +15,7 @@ public final class ModuleManager {
         register(new Module("Coordinates", "Display your current XYZ position.", ModuleCategory.HUD));
         register(new Module("Keystrokes", "Display movement key states.", ModuleCategory.HUD));
         register(new Module("World Info", "Display dimension and biome information.", ModuleCategory.WORLD));
+        register(new Module("Target Inspector", "Show local singleplayer entity diagnostics; no combat actions.", ModuleCategory.HUD));
     }
 
     public void register(Module module) {
