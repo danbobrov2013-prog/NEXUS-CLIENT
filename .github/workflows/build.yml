@@ -17,8 +17,10 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-      - name: Set up Gradle
+      - name: Set up Gradle 9.4.0
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.4.0"
       - name: Build mod
         run: gradle build
       - name: Upload JAR
