@@ -23,7 +23,7 @@ public final class ModuleManager {
 
         register(new Module(
                 "KillAura",
-                "Selects visible player or mob targets, applies configurable rotation and vanilla-range attacks.",
+                "Selects visible player or mob targets, applies configurable rotation and range-checked attacks.",
                 ModuleCategory.COMBAT
         ));
 
@@ -167,9 +167,9 @@ public final class ModuleManager {
                 String key = "module." + module.name();
                 String saved = properties.getProperty(key);
                 if (saved == null && module.name().equalsIgnoreCase("KillAura")) {
-                    // Preserve both historical toggle names when upgrading existing profiles.
-                    saved = properties.getProperty("module.Mob Focus Preview",
-                            properties.getProperty("module.Combat Diagnostics", "false"));
+                    // Never inherit an old preview toggle as an active combat toggle.
+                    // The operator must explicitly enable KillAura after upgrading.
+                    saved = "false";
                 }
                 module.setEnabled(Boolean.parseBoolean(saved == null ? "false" : saved));
             }
