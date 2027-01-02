@@ -6,6 +6,7 @@ import dev.nexus.client.combat.TargetInspectorModule;
 import dev.nexus.client.gui.NexusMainMenuScreen;
 import dev.nexus.client.hud.HudEditor;
 import dev.nexus.client.config.ClientConfig;
+import dev.nexus.client.config.ConfigValidator;
 import dev.nexus.client.config.ThemeManager;
 import dev.nexus.client.gui.NexusScreen;
 import dev.nexus.client.hud.NexusHudFeatures;

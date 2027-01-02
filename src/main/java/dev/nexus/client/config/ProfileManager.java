@@ -273,8 +273,10 @@ public final class ProfileManager {
         Minecraft mc = Minecraft.getInstance();
         mc.execute(() -> {
             if (mc.player != null) {
-                mc.player.displayClientMessage(Component.literal(
-                        "[NEXUS] Импорт отклонён: повреждённый JSON или структура профиля"), false);
+                if (mc.gui != null) {
+                    mc.gui.getChat().addClientSystemMessage(Component.literal(
+                            "[NEXUS] Импорт отклонён: повреждённый JSON или структура профиля"));
+                }
             }
         });
     }

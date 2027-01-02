@@ -27,7 +27,6 @@ public final class ConfigValidator {
         BOUNDS.put("range", new Bounds(1.0, 128.0));
         BOUNDS.put("size", new Bounds(16.0, 96.0));
         BOUNDS.put("maxdistance", new Bounds(1.0, 128.0));
-        BOUNDS.put("maxangled eg", new Bounds(1.0, 15.0));
         BOUNDS.put("maxangledeg", new Bounds(1.0, 15.0));
         BOUNDS.put("cps", new Bounds(1.0, 25.0));
         BOUNDS.put("randomdelayms", new Bounds(0.0, 50.0));

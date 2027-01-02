@@ -59,9 +59,9 @@ public final class UpdateChecker {
                 if (!candidate.isBlank() && compareVersions(candidate, NexusClient.VERSION) > 0) {
                     Minecraft.getInstance().execute(() -> {
                         Minecraft mc = Minecraft.getInstance();
-                        if (mc.player != null) {
-                            mc.player.displayClientMessage(Component.literal(
-                                    "[NEXUS] Доступна версия " + candidate), false);
+                        if (mc.gui != null) {
+                            mc.gui.getChat().addClientSystemMessage(Component.literal(
+                                    "[NEXUS] Доступна версия " + candidate));
                         }
                     });
                 }

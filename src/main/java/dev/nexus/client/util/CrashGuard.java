@@ -25,7 +25,6 @@ public final class CrashGuard {
             action.run();
         } catch (Throwable error) {
             if (error instanceof VirtualMachineError fatal) throw fatal;
-            if (error instanceof ThreadDeath death) throw death;
             record(component, error);
         }
     }
@@ -50,9 +49,9 @@ public final class CrashGuard {
         LAST_NOTICE.put(component, now);
         Minecraft mc = Minecraft.getInstance();
         mc.execute(() -> {
-            if (mc.player != null) {
-                mc.player.displayClientMessage(Component.literal(
-                        "[NEXUS] Ошибка рендера, подробности в логе"), false);
+            if (mc.gui != null) {
+                mc.gui.getChat().addClientSystemMessage(Component.literal(
+                        "[NEXUS] Ошибка рендера, подробности в логе"));
             }
         });
     }
