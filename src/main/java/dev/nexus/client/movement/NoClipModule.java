@@ -38,7 +38,7 @@ public final class NoClipModule {
         if (!mc.hasSingleplayerServer() || mc.player == null || mc.screen != null
                 || !"LocalOnly".equals(resolveMode())
                 || mc.player.isSpectator() || mc.player.isPassenger()
-                || mc.player.isSleeping() || mc.player.isFallFlying()) {
+                || mc.player.isFallFlying()) {
             restorePhysics();
             return;
         }
