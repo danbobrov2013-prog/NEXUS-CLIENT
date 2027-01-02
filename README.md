@@ -13,18 +13,19 @@ A client-side Fabric customization project for Minecraft Java 26.1.2.
 ## Controls
 - Right Shift: open/close the NEXUS ClickGUI
 
-## Current features
-- Dark custom ClickGUI with NEXUS branding
-- Visuals, HUD, Player and World categories
-- Module registry and local ON/OFF state
-- NEXUS Target HUD with health bar, distance, view angle, and display-only yaw/pitch diagnostics
-- Target HUD settings: range, field of view, target sorting, HUD corner placement, and panel scale
-- NEXUS HUD Editor with mouse drag positioning, live preview, scale controls, reset, and save
-- Target HUD configuration saved in `config/nexus-target-hud.properties`
-- Combat Diagnostics module: non-player entity selection, distance/FOV sorting, and display-only yaw/pitch preview
-- GitHub Actions build workflow
+## ClickGUI 2.0
+- Seven navigation categories: Combat, Movement, Render, Player, World, HUD, Misc
+- Compact two-column module grid
+- Selected-module details panel with description and status
+- Eight accent themes selectable from the bottom-right button
+- Target HUD settings page with range, FOV, sorting, position, reset, editor, and save controls
 
-Target HUD and Combat Diagnostics are limited to local singleplayer entity diagnostics and exclude player entities. They do not attack entities, modify the player camera, or send interaction packets.
+## Existing diagnostics
+- NEXUS Target HUD: health, distance, view angle, and display-only yaw/pitch diagnostics
+- NEXUS HUD Editor: drag positioning, scale adjustment, preview, and settings persistence
+- Combat Diagnostics: non-player entity selection and display-only angle preview
+
+Combat Diagnostics and Target HUD are limited to local singleplayer entity diagnostics and exclude player entities. They do not attack entities, modify the player camera, or send interaction packets. Some module entries in the module library are configuration/UI placeholders and do not yet have a runtime implementation.
 
 ## Build
 Use JDK 25 and Gradle 9.4 or newer:
