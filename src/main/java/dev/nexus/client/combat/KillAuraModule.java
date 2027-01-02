@@ -14,10 +14,11 @@ import java.nio.file.Path;
 import java.util.Properties;
 
 /**
- * KillAura — target selection, camera rotation, and CPS-based attack.
+ * KillAura + диагностика для HUD.
  *
- * Works in local singleplayer worlds and on local servers.
- * Toggle: click GUI "KillAura" module or keybind.
+ * Выбирает цель, вращает камеру, атакует по CPS.
+ * Дополнительно хранит lastTarget/requiredYaw/yawDelta/pitchDelta и т.п.
+ * для совместимости с NexusHudFeatures.
  */
 public final class KillAuraModule {
     private boolean enabled;
@@ -36,8 +37,21 @@ public final class KillAuraModule {
 
     private LivingEntity lastTarget;
     private long lastAttackMs = 0L;
+
     private float requiredYaw;
     private float requiredPitch;
+    private float yawDelta;
+    private float pitchDelta;
+    private float lastTargetDistance;
+    private float lastTargetAngle;
+
+    private RotationController.Rotation previewRotation =
+            new RotationController.Rotation(0.0F, 0.0F);
+    private boolean previewInitialized;
+
+    // для совместимости со старым HUD-кодом
+    private boolean smoothPreview = true;
+    private float previewSmoothingSpeed = 240.0F;
 
     public void onTick(Minecraft mc, float deltaTimeSec) {
         if (!enabled
@@ -58,13 +72,39 @@ public final class KillAuraModule {
         }
 
         lastTarget = target;
+        lastTargetDistance = mc.player.distanceTo(target);
 
-        // --- rotation ---
+        // угол между взглядом и целью (для HUD)
+        Vec3 toTarget = target.getEyePosition().subtract(mc.player.getEyePosition());
+        double length = toTarget.length();
+        Vec3 look = mc.player.getViewVector(1.0F).normalize();
+        double dot = length < 1.0E-6
+                ? 1.0
+                : Mth.clamp(look.dot(toTarget.scale(1.0 / length)), -1.0, 1.0);
+        lastTargetAngle = (float) Math.toDegrees(Math.acos(dot));
+
+        // расчёт углов
+        RotationController.Rotation calculated = rotationController.calculate(mc, target);
+        requiredYaw = calculated.yaw();
+        requiredPitch = calculated.pitch();
+        yawDelta = Mth.wrapDegrees(requiredYaw - mc.player.getYRot());
+        pitchDelta = requiredPitch - mc.player.getXRot();
+
+        // диагностическое сглаживание для HUD (не применяется к камере)
+        if (!smoothPreview || !previewInitialized) {
+            previewRotation = calculated;
+            previewInitialized = true;
+        } else {
+            previewRotation = rotationController.smooth(
+                    previewRotation,
+                    calculated,
+                    previewSmoothingSpeed,
+                    deltaTimeSec
+            );
+        }
+
+        // --- боевая ротация ---
         if (rotate) {
-            RotationController.Rotation calculated = rotationController.calculate(mc, target);
-            requiredYaw = calculated.yaw();
-            requiredPitch = calculated.pitch();
-
             if (smoothRotation) {
                 RotationController.Rotation current =
                         new RotationController.Rotation(mc.player.getYRot(), mc.player.getXRot());
@@ -77,7 +117,7 @@ public final class KillAuraModule {
             }
         }
 
-        // --- attack ---
+        // --- атака по CPS ---
         if (attack) {
             tryAttack(mc, target);
         }
@@ -93,10 +133,7 @@ public final class KillAuraModule {
         long delay = 1000L / Math.max(cps, 1);
         if (now - lastAttackMs < delay) return;
 
-        // attack cooldown (1.9+)
         if (mc.player.getAttackStrengthScale(0.5F) < 0.95F) return;
-
-        // hitbox intersection check (with 0.3 buffer)
         if (!mc.player.getBoundingBox().intersects(target.getBoundingBox().inflate(0.3))) return;
 
         mc.gameMode.attack(mc.player, target);
@@ -160,10 +197,28 @@ public final class KillAuraModule {
         saveSettings();
     }
 
+    // --- геттеры для NexusHudFeatures ---
+
     public LivingEntity getLastTarget() { return lastTarget; }
     public float getRequiredYaw() { return requiredYaw; }
     public float getRequiredPitch() { return requiredPitch; }
+    public float getYawDelta() { return yawDelta; }
+    public float getPitchDelta() { return pitchDelta; }
+    public float getLastTargetDistance() { return lastTargetDistance; }
+    public float getLastTargetAngle() { return lastTargetAngle; }
+    public RotationController.Rotation getPreviewRotation() { return previewRotation; }
+    public boolean isSmoothPreview() { return smoothPreview; }
+    public float getPreviewSmoothingSpeed() { return previewSmoothingSpeed; }
     public TargetSelector getTargetSelector() { return targetSelector; }
+
+    public void setSmoothPreview(boolean v) {
+        this.smoothPreview = v;
+        if (!v) previewInitialized = false;
+    }
+
+    public void setPreviewSmoothingSpeed(float speed) {
+        this.previewSmoothingSpeed = Mth.clamp(speed, 30.0F, 720.0F);
+    }
 
     public void loadSettings() {
         Path path = settingsPath();
@@ -237,5 +292,11 @@ public final class KillAuraModule {
         lastTarget = null;
         requiredYaw = 0.0F;
         requiredPitch = 0.0F;
+        yawDelta = 0.0F;
+        pitchDelta = 0.0F;
+        lastTargetDistance = 0.0F;
+        lastTargetAngle = 0.0F;
+        previewRotation = new RotationController.Rotation(0.0F, 0.0F);
+        previewInitialized = false;
     }
 }
