@@ -14,7 +14,8 @@ A client-side Fabric utility client for Minecraft Java 26.1.2.
 - Right Shift: open the in-game NEXUS ClickGUI
 
 ## NEXUS Main Menu
-- Branded main menu with Singleplayer, Multiplayer, NEXUS Modules, Settings and Quit Game.
+- Responsive two-column launch dashboard with a dedicated brand rail, animated cards and live FPS/module/ping status.
+- NOVA is the first-run violet/cyan theme; DARK, LIGHT, NEON and MATRIX remain available.
 - Uses Minecraft's native world selection, server list and options screens.
 
 ## ClickGUI 0.6
@@ -22,7 +23,7 @@ A client-side Fabric utility client for Minecraft Java 26.1.2.
 - Responsive layout for narrow GUI sizes and touch-sized buttons.
 - Native Screen buttons preserve normal mouse/touch activation.
 - Eight accent themes and enabled-only filter.
-- Dedicated KillAura, Player/Mob ESP and Target HUD settings pages.
+- Dedicated KillAura, Player/Mob ESP, Auto Eat and Target HUD settings pages.
 - Compact top-tab layout and paging for narrow/touch screens.
 - Staggered fade/slide transitions, hover glow and animated module switches.
 - Responsive three-area layout: category navigation, module cards, and a details panel.
@@ -57,9 +58,22 @@ A client-side Fabric utility client for Minecraft Java 26.1.2.
 - Mob Radar displays a circular, heading-relative map of visible non-player mobs.
 - Player ESP and Mob ESP are independent; both require line of sight and never reveal entities through walls.
 
+## Movement utilities
+- Spider has Smooth, Pulse and Step climb styles, adaptive mode, climb-speed tuning, pulse interval and fall-distance reset.
+- NoClip uses WASD for horizontal movement, Space to ascend and Shift to descend; flight speed and vertical boost are configurable.
+- Both movement tools are hard-gated to integrated singleplayer worlds. They do not inspect multiplayer server names or anti-cheat profiles.
+- NoClip restores the original player collision flag on disable, screen open, world change and disconnect.
+- Settings persist in `config/nexus-spider.properties` and `config/nexus-noclip.properties`.
+
+## Player utilities
+- Auto Eat consumes food from hotbar slots only when hunger falls below the configured threshold.
+- The previous hotbar slot is restored after eating; settings persist in `config/nexus-auto-eat.properties`.
+- Auto Eat runs only in integrated singleplayer worlds.
+
 ## UI polish
-- Shared rounded drawing primitives for the title screen and ClickGUI.
-- Animated title screen grid and panel reveal.
+- Shared rounded drawing primitives, animated transitions and responsive touch targets.
+- NOVA dashboard theme with violet/cyan accents, status cards and two-line launch tiles.
+- Right-clicking a module card opens its settings; left-click toggles the module.
 
 ## KillAura
 - Selects living player and mob entities with configurable range, FOV and priority (distance, health or angle).
