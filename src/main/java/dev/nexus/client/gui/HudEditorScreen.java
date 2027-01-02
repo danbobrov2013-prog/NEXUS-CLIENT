@@ -2,10 +2,12 @@ package dev.nexus.client.gui;
 
 import dev.nexus.client.combat.TargetInspectorModule;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * Drag-and-drop editor for the NEXUS Target HUD.
@@ -78,43 +80,38 @@ public final class HudEditorScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 0 && isOverPreview(mouseX, mouseY)) {
+    public boolean mouseClicked(Click event, boolean doubleClick) {
+        if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT
+                && isOverPreview(event.x(), event.y())) {
             dragging = true;
-            dragOffsetX = mouseX - previewX();
-            dragOffsetY = mouseY - previewY();
+            dragOffsetX = event.x() - previewX();
+            dragOffsetY = event.y() - previewY();
             return true;
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
-    public boolean mouseDragged(
-            double mouseX,
-            double mouseY,
-            int button,
-            double dragX,
-            double dragY
-    ) {
-        if (dragging && button == 0) {
+    public boolean mouseDragged(Click event, double dragX, double dragY) {
+        if (dragging && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             hud.setHudPosition(
-                    (float) (mouseX - dragOffsetX),
-                    (float) (mouseY - dragOffsetY),
+                    (float) (event.x() - dragOffsetX),
+                    (float) (event.y() - dragOffsetY),
                     width,
                     height
             );
             return true;
         }
-        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+        return super.mouseDragged(event, dragX, dragY);
     }
 
     @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        if (button == 0 && dragging) {
+    public boolean mouseReleased(Click event) {
+        if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && dragging) {
             dragging = false;
             return true;
         }
-        return super.mouseReleased(mouseX, mouseY, button);
+        return super.mouseReleased(event);
     }
 
     @Override
