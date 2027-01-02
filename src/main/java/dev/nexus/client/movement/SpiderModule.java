@@ -106,6 +106,25 @@ public class SpiderModule {
     public int getVulcanWait() { return vulcanWait; }
     public void setVulcanWait(int v) { this.vulcanWait = clampInt(v, 1, 4); }
 
+    // Compatibility methods used by NexusClient and ClickGUI.
+    public void loadSettings() { }
+    public void saveSettings() { }
+
+    public float getClimbSpeed() { return getVanillaSpeed(); }
+    public void setClimbSpeed(float value) { setVanillaSpeed(value); }
+
+    public void resetSettings() {
+        setAutoMode(true);
+        setMode("Vanilla");
+        setVanillaSpeed(0.30F);
+        setPolarJump(0.55F);
+        setVulcanBoost(0.36F);
+        setMatrixSpeed(0.42F);
+        setMatrixEveryNTicks(4);
+        setVulcanWait(2);
+        saveSettings();
+    }
+
     private static float clamp(float v, float min, float max) { return Math.max(min, Math.min(max, v)); }
     private static int clampInt(int v, int min, int max) { return Math.max(min, Math.min(max, v)); }
 }
