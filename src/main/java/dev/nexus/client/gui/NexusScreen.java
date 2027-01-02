@@ -489,6 +489,20 @@ public final class NexusScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (event.button() == GLFW.GLFW_MOUSE_BUTTON_2) {
+            for (StyledButton button : styledButtons) {
+                if (button.kind() != ButtonKind.MODULE) continue;
+                if (event.x() >= button.x() && event.x() <= button.x() + button.width()
+                        && event.y() >= button.y() && event.y() <= button.y() + button.height()) {
+                    Module target = modules.find(button.label()).orElse(null);
+                    if (target != null) {
+                        selectedModule = target;
+                        openSelectedSettings();
+                        return true;
+                    }
+                }
+            }
+        }
         if (event.button() == GLFW.GLFW_MOUSE_BUTTON_1) {
             int headerLeft = panelLeft();
             int headerTop = panelTop();
@@ -924,7 +938,8 @@ public final class NexusScreen extends Screen {
                         mobEspSettings = false;
                         rebuildNexusWidgets();
                     });
-        } else if (selectedModule.name().equalsIgnoreCase("Mob ESP")) {
+        } else if (selectedModule.name().equalsIgnoreCase("Mob ESP")
+                || selectedModule.name().equalsIgnoreCase("Player ESP")) {
             addStyledButton("ESP SETTINGS", x, top + panelHeight() - 57,
                     buttonWidth, 28, ButtonKind.ACTION, false, accent(), () -> {
                         mobEspSettings = true;
@@ -932,8 +947,8 @@ public final class NexusScreen extends Screen {
                         mobFocusSettings = false;
                         rebuildNexusWidgets();
                     });
-        } else if (selectedModule.name().equalsIgnoreCase("Mob Focus Preview")) {
-            addStyledButton("FOCUS SETTINGS", x, top + panelHeight() - 57,
+        } else if (selectedModule.name().equalsIgnoreCase("KillAura")) {
+            addStyledButton("KILLAURA SETTINGS", x, top + panelHeight() - 57,
                     buttonWidth, 28, ButtonKind.ACTION, false, accent(), () -> {
                         mobFocusSettings = true;
                         targetHudSettings = false;
@@ -962,7 +977,8 @@ public final class NexusScreen extends Screen {
         String name = module.name();
         return name.equalsIgnoreCase("Target HUD")
                 || name.equalsIgnoreCase("Mob ESP")
-                || name.equalsIgnoreCase("Mob Focus Preview")
+                || name.equalsIgnoreCase("Player ESP")
+                || name.equalsIgnoreCase("KillAura")
                 || name.equalsIgnoreCase("Mob Radar")
                 || name.equalsIgnoreCase("Spider")
                 || name.equalsIgnoreCase("NoClip");
@@ -971,8 +987,9 @@ public final class NexusScreen extends Screen {
     private void openSelectedSettings() {
         if (selectedModule == null) return;
         targetHudSettings = selectedModule.name().equalsIgnoreCase("Target HUD");
-        mobEspSettings = selectedModule.name().equalsIgnoreCase("Mob ESP");
-        mobFocusSettings = selectedModule.name().equalsIgnoreCase("Mob Focus Preview");
+        mobEspSettings = selectedModule.name().equalsIgnoreCase("Mob ESP")
+                || selectedModule.name().equalsIgnoreCase("Player ESP");
+        mobFocusSettings = selectedModule.name().equalsIgnoreCase("KillAura");
         mobRadarSettings = selectedModule.name().equalsIgnoreCase("Mob Radar");
         movementSettings = selectedModule.name().equalsIgnoreCase("Spider")
                 || selectedModule.name().equalsIgnoreCase("NoClip");
@@ -1118,70 +1135,88 @@ public final class NexusScreen extends Screen {
     }
 
     private void addMobFocusSettingsWidgets(int top) {
-        KillAuraModule focus = NexusClient.COMBAT_DIAGNOSTICS;
+        KillAuraModule aura = NexusClient.KILLAURA;
         int x = compactLayout() ? contentLeft() + 8 : detailsLeft() + 12;
         int buttonX = compactLayout()
                 ? contentLeft() + contentWidth() - 74
                 : x + Math.max(108, detailsWidth() - 91);
 
-        int row1 = top + (compactLayout() ? 80 : 136);
-        int row2 = top + (compactLayout() ? 105 : 180);
-        int row3 = top + (compactLayout() ? 130 : 224);
-        int row4 = top + (compactLayout() ? 130 : 268);
+        int rangeY = top + (compactLayout() ? 80 : 136);
+        int fovY = top + (compactLayout() ? 108 : 180);
+        int cpsY = top + (compactLayout() ? 136 : 224);
+        int sortY = compactLayout() ? cpsY : top + 268;
 
-        addSettingButton("-", buttonX, row1, () -> {
-            focus.setRange(focus.getRange() - 0.5F);
+        addSettingButton("-", buttonX, rangeY, () -> {
+            aura.setRange(aura.getRange() - 0.5F);
             rebuildNexusWidgets();
         });
-        addSettingButton("+", buttonX + 34, row1, () -> {
-            focus.setRange(focus.getRange() + 0.5F);
+        addSettingButton("+", buttonX + 34, rangeY, () -> {
+            aura.setRange(aura.getRange() + 0.5F);
             rebuildNexusWidgets();
         });
-        addSettingButton("-", buttonX, row2, () -> {
-            focus.setFov(focus.getFov() - 10.0F);
+        addSettingButton("-", buttonX, fovY, () -> {
+            aura.setFov(aura.getFov() - 10.0F);
             rebuildNexusWidgets();
         });
-        addSettingButton("+", buttonX + 34, row2, () -> {
-            focus.setFov(focus.getFov() + 10.0F);
+        addSettingButton("+", buttonX + 34, fovY, () -> {
+            aura.setFov(aura.getFov() + 10.0F);
+            rebuildNexusWidgets();
+        });
+        addSettingButton("-", buttonX, cpsY, () -> {
+            aura.setCps(aura.getCps() - 1);
+            rebuildNexusWidgets();
+        });
+        addSettingButton("+", buttonX + 34, cpsY, () -> {
+            aura.setCps(aura.getCps() + 1);
             rebuildNexusWidgets();
         });
 
-        addStyledButton("SORT", buttonX, row3, 68, 28,
+        addStyledButton("SORT: " + aura.getSort().name(), x, sortY, 104, 28,
                 ButtonKind.ACTION, false, accent(), () -> {
                     TargetSelector.TargetSort[] values = TargetSelector.TargetSort.values();
-                    focus.setSort(values[(focus.getSort().ordinal() + 1) % values.length]);
+                    aura.setSort(values[(aura.getSort().ordinal() + 1) % values.length]);
                     rebuildNexusWidgets();
                 });
 
         if (compactLayout()) {
-            addStyledButton(focus.isSmoothPreview() ? "SMOOTH ON" : "SMOOTH OFF",
-                    x, row3, Math.max(88, (contentWidth() - 30) / 2), 28,
-                    ButtonKind.ACTION, focus.isSmoothPreview(), accent(), () -> {
-                        focus.setSmoothPreview(!focus.isSmoothPreview());
-                        rebuildNexusWidgets();
-                    });
-            // Compact mode keeps the most-used controls visible. Preview speed remains
-            // adjustable from the full-size settings layout.
+            int toggleWidth = Math.max(88, (contentWidth() - 30) / 2);
+            int secondX = x + toggleWidth + 8;
+            int rowA = top + 168;
+            int rowB = top + 198;
+            int rowC = top + 228;
+
+            addToggleButton("PLAYERS", x, rowA, aura.isTargetPlayers(),
+                    () -> aura.setTargetPlayers(!aura.isTargetPlayers()));
+            addToggleButton("MOBS", secondX, rowA, aura.isTargetMobs(),
+                    () -> aura.setTargetMobs(!aura.isTargetMobs()));
+            addToggleButton("ROTATE", x, rowB, aura.isRotate(),
+                    () -> aura.setRotate(!aura.isRotate()));
+            addToggleButton("SMOOTH", secondX, rowB, aura.isSmoothRotation(),
+                    () -> aura.setSmoothRotation(!aura.isSmoothRotation()));
+            addToggleButton("ATTACK", x, rowC, aura.isAttack(),
+                    () -> aura.setAttack(!aura.isAttack()));
+            addToggleButton("MULTI", secondX, rowC, aura.isMultiTarget(),
+                    () -> aura.setMultiTarget(!aura.isMultiTarget()));
         } else {
-            addStyledButton(focus.isSmoothPreview() ? "SMOOTH PREVIEW: ON" : "SMOOTH PREVIEW: OFF",
-                    x, row4, Math.max(120, detailsWidth() - 30), 28,
-                    ButtonKind.ACTION, focus.isSmoothPreview(), accent(), () -> {
-                        focus.setSmoothPreview(!focus.isSmoothPreview());
-                        rebuildNexusWidgets();
-                    });
-            addSettingButton("-", buttonX, top + 312, () -> {
-                focus.setPreviewSmoothingSpeed(focus.getPreviewSmoothingSpeed() - 30.0F);
-                rebuildNexusWidgets();
-            });
-            addSettingButton("+", buttonX + 34, top + 312, () -> {
-                focus.setPreviewSmoothingSpeed(focus.getPreviewSmoothingSpeed() + 30.0F);
-                rebuildNexusWidgets();
-            });
+            int firstToggleY = top + 306;
+            int gap = 34;
+            addToggleButton("TARGET PLAYERS", x, firstToggleY, aura.isTargetPlayers(),
+                    () -> aura.setTargetPlayers(!aura.isTargetPlayers()));
+            addToggleButton("TARGET MOBS", x, firstToggleY + gap, aura.isTargetMobs(),
+                    () -> aura.setTargetMobs(!aura.isTargetMobs()));
+            addToggleButton("ROTATION", x, firstToggleY + gap * 2, aura.isRotate(),
+                    () -> aura.setRotate(!aura.isRotate()));
+            addToggleButton("SMOOTH ROTATION", x, firstToggleY + gap * 3,
+                    aura.isSmoothRotation(), () -> aura.setSmoothRotation(!aura.isSmoothRotation()));
+            addToggleButton("AUTO ATTACK", x, firstToggleY + gap * 4, aura.isAttack(),
+                    () -> aura.setAttack(!aura.isAttack()));
+            addToggleButton("MULTI TARGET", x, firstToggleY + gap * 5, aura.isMultiTarget(),
+                    () -> aura.setMultiTarget(!aura.isMultiTarget()));
         }
 
         int bottomY = top + panelHeight() - (compactLayout() ? 26 : 92);
         addStyledButton("SAVE", x, bottomY, 58, 28,
-                ButtonKind.ACTION, false, accent(), focus::saveSettings);
+                ButtonKind.ACTION, false, accent(), aura::saveSettings);
         addStyledButton("BACK", x + 66, bottomY, 70, 28,
                 ButtonKind.ACTION, false, accent(), () -> {
                     mobFocusSettings = false;
@@ -1520,22 +1555,20 @@ public final class NexusScreen extends Screen {
         graphics.text(font, "Tap a module card to toggle it.",
                 x, top + 204, MUTED, false);
 
-        if (selectedModule.name().equalsIgnoreCase("Combat Diagnostics")) {
-            graphics.text(font, "LOCAL SINGLEPLAYER ONLY", x, top + 229, MUTED, false);
-            graphics.text(font, "Players are excluded.", x, top + 244, MUTED, false);
-        } else if (selectedModule.name().equalsIgnoreCase("Target HUD")) {
+        if (selectedModule.name().equalsIgnoreCase("Target HUD")) {
             graphics.text(font, "Non-player entity information", x, top + 229, MUTED, false);
-        } else if (selectedModule.name().equalsIgnoreCase("Mob ESP")) {
-            graphics.text(font, "VISIBLE MOBS • SINGLEPLAYER", x, top + 229, MUTED, false);
-            graphics.text(font, "No player outlines or through-wall reveal.", x, top + 244, MUTED, false);
+        } else if (selectedModule.name().equalsIgnoreCase("Mob ESP")
+                || selectedModule.name().equalsIgnoreCase("Player ESP")) {
+            graphics.text(font, "VISIBLE ENTITY OVERLAY", x, top + 229, MUTED, false);
+            graphics.text(font, "Player and mob filters are independent.", x, top + 244, MUTED, false);
             graphics.text(font, "FILLED BOXES  " + onOff(EspRenderer.showFilledBoxes()),
                     x, top + 262, MUTED, false);
         } else if (selectedModule.name().equalsIgnoreCase("Mob Radar")) {
             graphics.text(font, "LOCAL MOB RADAR", x, top + 229, MUTED, false);
             graphics.text(font, "Visible non-player mobs only.", x, top + 244, MUTED, false);
             graphics.text(font, "Range and size are configurable.", x, top + 262, MUTED, false);
-        } else if (selectedModule.name().equalsIgnoreCase("Mob Focus Preview")) {
-            KillAuraModule focus = NexusClient.COMBAT_DIAGNOSTICS;
+        } else if (selectedModule.name().equalsIgnoreCase("KillAura")) {
+            KillAuraModule focus = NexusClient.KILLAURA;
             var target = focus.getLastTarget();
             graphics.text(font, "LOCAL SINGLEPLAYER • MOB-ONLY",
                     x, top + 229, MUTED, false);
@@ -1578,10 +1611,10 @@ public final class NexusScreen extends Screen {
     private void drawMobEspDetails(GuiGraphicsExtractor graphics, int top) {
         int x = compactLayout() ? contentLeft() + 8 : detailsLeft() + 12;
         if (compactLayout()) {
-            graphics.text(font, "MOB ESP  •  RANGE " + EspRenderer.getRange()
+            graphics.text(font, "ENTITY ESP  •  RANGE " + EspRenderer.getRange()
                     + " BLOCKS", x, top + 68, TEXT, true);
         } else {
-            graphics.text(font, "MOB ESP SETTINGS", x, top + 84, TEXT, true);
+            graphics.text(font, "ENTITY ESP SETTINGS", x, top + 84, TEXT, true);
             graphics.text(font, "RANGE  " + EspRenderer.getRange() + " BLOCKS",
                     x, top + 144, MUTED, false);
             graphics.text(font, "BOXES  " + onOff(EspRenderer.showBoxes()),
@@ -1595,33 +1628,50 @@ public final class NexusScreen extends Screen {
             graphics.text(font, "DISTANCE  " + onOff(EspRenderer.showDistance()),
                     x, top + 328, MUTED, false);
             graphics.fill(x, top + 352, x + 24, top + 358, EspRenderer.getColor());
-            graphics.text(font, "Native HUD; local visible non-player mobs only.",
+            graphics.text(font, "Visible players/mobs only; line of sight required.",
                     x, top + 366, MUTED, false);
         }
     }
 
     private void drawMobFocusDetails(GuiGraphicsExtractor graphics, int top) {
-        KillAuraModule focus = NexusClient.COMBAT_DIAGNOSTICS;
+        KillAuraModule aura = NexusClient.KILLAURA;
         int x = compactLayout() ? contentLeft() + 8 : detailsLeft() + 12;
+        String targetName = aura.getLastTarget() == null
+                ? "NO TARGET"
+                : aura.getLastTarget().getDisplayName().getString();
+
         if (compactLayout()) {
             graphics.text(font, String.format(Locale.ROOT,
-                    "MOB FOCUS  •  R %.1f  •  FOV %.0f°  •  %s",
-                    focus.getRange(), focus.getFov(), focus.getSort().name()),
-                    x, top + 68, TEXT, true);
+                    "KILLAURA  •  %.1f BLOCKS  •  %d CPS",
+                    aura.getRange(), aura.getCps()), x, top + 68, TEXT, true);
+            graphics.text(font, fit("TARGET  " + targetName, contentWidth() - 16),
+                    x, top + 96, aura.getLastTarget() == null ? MUTED : accent(), true);
         } else {
-            graphics.text(font, "MOB FOCUS SETTINGS", x, top + 84, TEXT, true);
-            graphics.text(font, String.format(Locale.ROOT, "RANGE  %.1f BLOCKS",
-                    focus.getRange()), x, top + 140, MUTED, false);
-            graphics.text(font, String.format(Locale.ROOT, "FOV  %.0f°",
-                    focus.getFov()), x, top + 184, MUTED, false);
-            graphics.text(font, "SORT  " + focus.getSort().name(),
-                    x, top + 228, MUTED, false);
-            graphics.text(font, "SMOOTH PREVIEW  " + onOff(focus.isSmoothPreview()),
-                    x, top + 268, MUTED, false);
-            var target = focus.getLastTarget();
-            graphics.text(font, target == null ? "TARGET  NOT FOUND"
-                    : "TARGET  " + fit(target.getDisplayName().getString(), detailsWidth() - 28),
-                    x, top + 310, target == null ? MUTED : accent(), true);
+            graphics.text(font, "KILLAURA SETTINGS", x, top + 84, accent(), true);
+            graphics.text(font, String.format(Locale.ROOT,
+                    "RANGE  %.1f BLOCKS     FOV  %.0f°",
+                    aura.getRange(), aura.getFov()), x, top + 132, MUTED, false);
+            graphics.text(font, "ATTACK RATE  " + aura.getCps() + " CPS",
+                    x, top + 168, MUTED, false);
+            graphics.text(font, "SORT  " + aura.getSort().name(),
+                    x, top + 204, MUTED, false);
+            graphics.text(font, "PLAYERS  " + onOff(aura.isTargetPlayers())
+                            + "     MOBS  " + onOff(aura.isTargetMobs()),
+                    x, top + 240, MUTED, false);
+            graphics.text(font, "ROTATION  " + onOff(aura.isRotate())
+                            + "     SMOOTH  " + onOff(aura.isSmoothRotation()),
+                    x, top + 276, MUTED, false);
+            graphics.text(font, "AUTO ATTACK  " + onOff(aura.isAttack())
+                            + "     MULTI  " + onOff(aura.isMultiTarget()),
+                    x, top + 312, MUTED, false);
+            graphics.text(font, fit("TARGET  " + targetName, detailsWidth() - 28),
+                    x, top + 354, aura.getLastTarget() == null ? MUTED : accent(), true);
+            if (aura.getLastTarget() != null) {
+                graphics.text(font, String.format(Locale.ROOT,
+                        "DISTANCE %.2f  •  ANGLE %.1f°",
+                        aura.getLastTargetDistance(), aura.getLastTargetAngle()),
+                        x, top + 378, MUTED, false);
+            }
         }
     }
 
