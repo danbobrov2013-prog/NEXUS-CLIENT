@@ -184,7 +184,7 @@ public final class NexusScreen extends Screen {
             for (ModuleCategory category : ModuleCategory.values()) {
                 ModuleCategory target = category;
                 addStyledButton(compactCategoryLabel(category),
-                        navX, navY, navWidth - 2, 19, ButtonKind.NAV,
+                        navX, navY, navWidth - 2, 25, ButtonKind.NAV,
                         selectedCategory == category, accent(), () -> {
                             selectedCategory = target;
                             selectedModule = null;
@@ -236,20 +236,20 @@ public final class NexusScreen extends Screen {
 
         if (compactLayout() && !targetHudSettings && !mobEspSettings
                 && !mobFocusSettings && !mobRadarSettings) {
-            int footerY = top + panelHeight() - 23;
+            int footerY = top + panelHeight() - 29;
             int controlWidth = Math.max(38, (panelWidth() - 44) / 5);
-            addStyledButton("PREV", left + 10, footerY, controlWidth, 18,
+            addStyledButton("PREV", left + 10, footerY, controlWidth, 25,
                     ButtonKind.ACTION, compactPage > 0, accent(), () -> {
                         compactPage = Math.max(0, compactPage - 1);
                         rebuildNexusWidgets();
                     });
-            addStyledButton("NEXT", left + 12 + controlWidth, footerY, controlWidth, 18,
+            addStyledButton("NEXT", left + 12 + controlWidth, footerY, controlWidth, 25,
                     ButtonKind.ACTION, false, accent(), () -> {
                         compactPage++;
                         rebuildNexusWidgets();
                     });
             addStyledButton(enabledOnly ? "ALL" : "ON", left + 14 + controlWidth * 2,
-                    footerY, controlWidth, 18, ButtonKind.ACTION, enabledOnly, accent(), () -> {
+                    footerY, controlWidth, 25, ButtonKind.ACTION, enabledOnly, accent(), () -> {
                         enabledOnly = !enabledOnly;
                         compactPage = 0;
                         rebuildNexusWidgets();
@@ -297,8 +297,8 @@ public final class NexusScreen extends Screen {
         int columns = contentWidth() >= (compactLayout() ? 300 : 360) ? 2 : 1;
         int gap = compactLayout() ? 6 : 9;
         int cellWidth = Math.max(72, (contentWidth() - (columns - 1) * gap) / columns);
-        int rowHeight = compactLayout() ? 27 : 39;
-        int cellHeight = compactLayout() ? 23 : 32;
+        int rowHeight = compactLayout() ? 31 : 39;
+        int cellHeight = compactLayout() ? 27 : 32;
 
         int startIndex = 0;
         int endIndex = visible.size();
@@ -510,13 +510,13 @@ public final class NexusScreen extends Screen {
                     () -> EspRenderer.setShowBoxes(!EspRenderer.showBoxes()));
             addToggleButton("NAMES", secondX, top + 108, EspRenderer.showNames(),
                     () -> EspRenderer.setShowNames(!EspRenderer.showNames()));
-            addToggleButton("HEALTH", x, top + 132, EspRenderer.showHealthBars(),
+            addToggleButton("HEALTH", x, top + 136, EspRenderer.showHealthBars(),
                     () -> EspRenderer.setShowHealthBars(!EspRenderer.showHealthBars()));
-            addToggleButton("TRACERS", secondX, top + 132, EspRenderer.showTracers(),
+            addToggleButton("TRACERS", secondX, top + 136, EspRenderer.showTracers(),
                     () -> EspRenderer.setShowTracers(!EspRenderer.showTracers()));
-            addToggleButton("FILL", x, top + 156, EspRenderer.showFilledBoxes(),
+            addToggleButton("FILL", x, top + 164, EspRenderer.showFilledBoxes(),
                     () -> EspRenderer.setShowFilledBoxes(!EspRenderer.showFilledBoxes()));
-            addToggleButton("DIST", secondX, top + 156, EspRenderer.showDistance(),
+            addToggleButton("DIST", secondX, top + 164, EspRenderer.showDistance(),
                     () -> EspRenderer.setShowDistance(!EspRenderer.showDistance()));
         } else {
             int rowGap = 38;
@@ -673,7 +673,7 @@ public final class NexusScreen extends Screen {
                 x, y, compactLayout()
                         ? Math.max(88, (contentWidth() - 30) / 2)
                         : Math.max(115, detailsWidth() - 36),
-                compactLayout() ? 22 : 26,
+                compactLayout() ? 25 : 26,
                 ButtonKind.ACTION, active, accent(), () -> {
                     action.run();
                     rebuildNexusWidgets();
@@ -783,8 +783,8 @@ public final class NexusScreen extends Screen {
             NexusUi.roundedBorder(graphics, left, top, panelWidth(), panelHeight(),
                     13, 1, NexusUi.withAlpha(accent(), opacity),
                     NexusUi.withAlpha(PANEL, opacity));
-            NexusUi.roundedFill(graphics, left + 7, top + 66,
-                    panelWidth() - 14, panelHeight() - 100, 8,
+            NexusUi.roundedFill(graphics, left + 7, top + 72,
+                    panelWidth() - 14, panelHeight() - 106, 8,
                     NexusUi.withAlpha(PANEL_DARK, opacity));
             return;
         }
