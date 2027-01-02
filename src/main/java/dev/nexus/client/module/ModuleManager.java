@@ -22,8 +22,8 @@ public final class ModuleManager {
         }
 
         register(new Module(
-                "Mob Focus Preview",
-                "Visual-only mob selection and yaw/pitch diagnostics in a local singleplayer test world.",
+                "KillAura",
+                "Local singleplayer combat practice: target selection, smooth rotation and vanilla-range attacks.",
                 ModuleCategory.COMBAT
         ));
 
@@ -160,9 +160,12 @@ public final class ModuleManager {
             for (Module module : modules) {
                 String key = "module." + module.name();
                 String saved = properties.getProperty(key);
-                if (saved == null && module.name().equalsIgnoreCase("Mob Focus Preview")) {
-                    // Migrate the previous Combat Diagnostics toggle without losing user settings.
-                    saved = properties.getProperty("module.Combat Diagnostics", "false");
+                if (saved == null && module.name().equalsIgnoreCase("KillAura")) {
+                    // Preserve toggles from both previous module names.
+                    saved = properties.getProperty("module.Mob Focus Preview");
+                    if (saved == null) {
+                        saved = properties.getProperty("module.Combat Diagnostics", "false");
+                    }
                 }
                 module.setEnabled(Boolean.parseBoolean(saved == null ? "false" : saved));
             }
@@ -189,7 +192,7 @@ public final class ModuleManager {
             );
             default -> java.util.Set.of(
                     "FPS Counter", "Coordinates", "Ping Display",
-                    "Armor Status", "World Info", "Mob Focus Preview"
+                    "Armor Status", "World Info", "KillAura"
             );
         };
 
