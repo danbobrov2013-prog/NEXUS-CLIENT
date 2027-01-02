@@ -9,6 +9,7 @@ import dev.nexus.client.config.ClientConfig;
 import dev.nexus.client.config.ConfigValidator;
 import dev.nexus.client.config.ThemeManager;
 import dev.nexus.client.gui.NexusScreen;
+import dev.nexus.client.gui.NexusChatCommands;
 import dev.nexus.client.hud.NexusHudFeatures;
 import dev.nexus.client.hud.HudManager;
 import dev.nexus.client.hud.HudRenderer;
@@ -36,7 +37,7 @@ import org.slf4j.LoggerFactory;
 
 public final class NexusClient implements ClientModInitializer {
     public static final String MOD_ID = "nexus";
-    public static final String VERSION = "0.9.2";
+    public static final String VERSION = "0.9.3";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
     public static final ModuleManager MODULES = new ModuleManager();
@@ -63,6 +64,7 @@ public final class NexusClient implements ClientModInitializer {
         KEYBINDS = new KeybindManager(MODULES);
         PROFILES = new ProfileManager(MODULES);
         CONFIG_PROFILES = new dev.nexus.client.config.ProfileManager();
+        NexusChatCommands.register();
         COMBAT_DIAGNOSTICS.loadSettings();
 
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {

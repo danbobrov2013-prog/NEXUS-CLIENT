@@ -55,6 +55,20 @@ public final class ProfileManager {
         return writeProfile(safe, capture(safe));
     }
 
+    public String duplicateActiveProfile() {
+        String active = sanitize(activeProfile());
+        if (active.isEmpty()) active = "default";
+        String base = active.length() > 25 ? active.substring(0, 25) : active;
+        String candidate = base + "_copy";
+        int suffix = 2;
+        while (Files.exists(profilePath(candidate))) {
+            String tail = "_copy" + suffix++;
+            int allowed = Math.max(1, 32 - tail.length());
+            candidate = (base.length() > allowed ? base.substring(0, allowed) : base) + tail;
+        }
+        return duplicateProfile(active, candidate) ? candidate : "";
+    }
+
     public boolean duplicateProfile(String sourceName, String duplicateName) {
         String source = sanitize(sourceName);
         String target = sanitize(duplicateName);

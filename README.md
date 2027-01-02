@@ -99,3 +99,14 @@ The JAR is written to `build/libs/`.
 - RSHIFT: открыть ClickGUI.
 - RCONTROL: открыть HUD Editor.
 - Кнопки редактора рассчитаны на touch-ввод, минимальная высота — 28 px.
+
+
+## Управление в FCL (Android) — 0.9.3
+- Tap по карточке: переключить модуль; long-press 300 ms: настройки.
+- Поиск: тап по строке открывает последние 5 запросов; Enter сохраняет текущий запрос.
+- Категории: заголовок-стрелка сворачивает/разворачивает список; свайп по панели категорий переключает категории.
+- RSHIFT: ClickGUI; RCONTROL: HUD Editor; C: Zoom.
+- Подтверждение Reset All: `/nexus confirm reset` в течение 5 секунд после запроса.
+- Подтверждение Reset Category: `/nexus confirm category` в течение 5 секунд.
+- Замена конфликтующего бинда: `/nexus replace <moduleId>`; отмена: `/nexus cancel`.
+- Кнопки ClickGUI и HUD Editor имеют высоту не менее 28 px.

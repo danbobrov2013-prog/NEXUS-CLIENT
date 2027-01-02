@@ -55,6 +55,7 @@ public final class HudManager {
         register(new ComboElement(4, 208));
         register(new ReachElement(4, 222));
         register(new ActiveModulesElement(4, 236));
+        register(new MemoryElement(4, 254));
     }
 
     public void renderAll(GuiGraphicsExtractor gfx, Minecraft mc) {

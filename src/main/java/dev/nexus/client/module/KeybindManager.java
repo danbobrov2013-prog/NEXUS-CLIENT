@@ -2,6 +2,7 @@ package dev.nexus.client.module;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.nexus.client.NexusClient;
+import dev.nexus.client.gui.NexusChatCommands;
 import dev.nexus.client.ui.ToastManager;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
@@ -33,9 +34,11 @@ public final class KeybindManager {
     private String pendingModule;
     private String pendingConflictModule;
     private int pendingKeyCode = GLFW.GLFW_KEY_UNKNOWN;
+    private final KeybindConflictHelper conflictHelper;
 
     public KeybindManager(ModuleManager modules) {
         this.modules = modules;
+        this.conflictHelper = new KeybindConflictHelper(this);
 
         KeyMapping.Category category = KeyMapping.Category.register(
                 Identifier.fromNamespaceAndPath(NexusClient.MOD_ID, "modules")
@@ -215,11 +218,15 @@ public final class KeybindManager {
             return true;
         }
 
-        String conflict = findConflict(keyCode, target);
+        KeyMapping targetMapping = mappings.get(target);
+        String conflict = conflictHelper.findConflict(toId(target), targetMapping);
         if (conflict != null) {
             pendingModule = target;
             pendingConflictModule = conflict;
             pendingKeyCode = keyCode;
+            NexusChatCommands.tell("[NEXUS] Конфликт бинда: " + target
+                    + ". Для замены: /nexus replace " + toId(target)
+                    + " | отмена: /nexus cancel");
             return true;
         }
 
@@ -241,6 +248,17 @@ public final class KeybindManager {
         if (mappings.containsKey(moduleName)) {
             assign(moduleName, GLFW.GLFW_KEY_UNKNOWN);
         }
+    }
+
+    public Map<String, KeyMapping> mappingsView() {
+        return java.util.Collections.unmodifiableMap(mappings);
+    }
+
+    public boolean confirmConflictReplacement(String moduleId) {
+        if (!hasPendingConflict() || moduleId == null
+                || !toId(pendingModule).equalsIgnoreCase(moduleId)) return false;
+        confirmConflictReplacement();
+        return true;
     }
 
     private void assign(String moduleName, int keyCode) {

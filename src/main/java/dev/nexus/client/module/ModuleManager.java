@@ -183,6 +183,17 @@ public final class ModuleManager {
         saveSettings();
     }
 
+    public void resetCategory(ModuleCategory category) {
+        if (category == null) return;
+        for (Module module : byCategory(category)) module.resetToDefault();
+        saveSettings();
+    }
+
+    public void resetAllToDefaults() {
+        for (Module module : modules) module.resetToDefault();
+        saveSettings();
+    }
+
     public void saveSettings() {
         Path path = settingsPath();
         Properties properties = new Properties();

@@ -12,6 +12,9 @@ import dev.nexus.client.module.ModuleCategory;
 import dev.nexus.client.module.ModuleManager;
 import dev.nexus.client.visual.EspRenderer;
 import dev.nexus.client.visual.MobRadarRenderer;
+import dev.nexus.client.gui.SearchHistory;
+import dev.nexus.client.gui.NexusUiState;
+import dev.nexus.client.gui.NexusChatCommands;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -66,6 +69,13 @@ public final class NexusScreen extends Screen {
     private int profileIndex;
     private String searchQuery = "";
     private boolean searchFocused;
+    private boolean showSearchHistory;
+    private boolean categorySwipeActive;
+    private double categorySwipeStartX;
+    private double categorySwipeStartY;
+    private double categorySwipeLastX;
+    private double categorySwipeLastY;
+    private int categorySwipeStartIndex;
     private boolean genericModuleSettings;
     private Module longPressModule;
     private long longPressStartedAt;
@@ -219,13 +229,66 @@ public final class NexusScreen extends Screen {
     }
 
     private void panicModules() {
-        for (Module module : modules.all()) {
-            module.setEnabled(false);
-        }
-        modules.saveSettings();
-        ToastManager.INSTANCE.push("All modules disabled");
+        NexusChatCommands.armResetAll();
+    }
+
+    private void duplicateCurrentProfile() {
+        if (NexusClient.CONFIG_PROFILES == null) return;
+        String created = NexusClient.CONFIG_PROFILES.duplicateActiveProfile();
+        if (created.isBlank()) ToastManager.INSTANCE.push("Profile duplicate failed");
+        else ToastManager.INSTANCE.push("Profile copied: " + created);
+    }
+
+    private int categoryHeaderY(int top) {
+        return top + (compactLayout() ? 102 : 78);
+    }
+
+    private boolean categoryCollapsed() {
+        return NexusUiState.isCollapsed(selectedCategory.name());
+    }
+
+    private void selectCategory(ModuleCategory category) {
+        selectedCategory = category;
+        selectedModule = null;
+        compactPage = 0;
+        targetHudSettings = false;
+        mobEspSettings = false;
+        mobFocusSettings = false;
+        mobRadarSettings = false;
+        genericModuleSettings = false;
         ensureSelectedModule();
         rebuildNexusWidgets();
+    }
+
+    private boolean inCategoryNavigation(double x, double y) {
+        int left = panelLeft();
+        int top = panelTop();
+        if (compactLayout()) {
+            return y >= top + 42 && y <= top + 70
+                    && x >= left + 10 && x <= left + panelWidth() - 10;
+        }
+        return x >= left + 8 && x <= left + sidebarWidth() - 4
+                && y >= top + 70 && y <= top + panelHeight() - 48;
+    }
+
+    private void finishCategorySwipe(double x, double y) {
+        double dx = x - categorySwipeStartX;
+        double dy = y - categorySwipeStartY;
+        ModuleCategory[] values = ModuleCategory.values();
+        int index = categorySwipeStartIndex;
+        if (compactLayout() && Math.abs(dx) > 18.0) {
+            index = Math.max(0, Math.min(values.length - 1, index + (dx < 0 ? 1 : -1)));
+        } else if (!compactLayout() && Math.abs(dy) > 18.0) {
+            index = Math.max(0, Math.min(values.length - 1, index + (dy > 0 ? 1 : -1)));
+        } else if (compactLayout()) {
+            int navWidth = Math.max(1, (panelWidth() - 20) / values.length);
+            index = Math.max(0, Math.min(values.length - 1,
+                    (int) ((x - (panelLeft() + 10)) / navWidth)));
+        } else {
+            int row = Math.max(0, (int) ((y - (panelTop() + 76)) / 35.0));
+            index = Math.min(values.length - 1, row);
+        }
+        selectCategory(values[index]);
     }
 
     private void saveQuickProfile() {
@@ -311,9 +374,33 @@ public final class NexusScreen extends Screen {
         if (event.button() == GLFW.GLFW_MOUSE_BUTTON_1) {
             if (isSearchAt(event.x(), event.y())) {
                 searchFocused = true;
+                showSearchHistory = true;
+                return true;
+            }
+            List<String> history = SearchHistory.INSTANCE.recent();
+            if (showSearchHistory && event.x() >= searchX()
+                    && event.x() <= searchX() + searchWidth()
+                    && event.y() >= searchY() + 30
+                    && event.y() <= searchY() + 30 + history.size() * 28) {
+                int index = (int) ((event.y() - searchY() - 30) / 28);
+                if (index >= 0 && index < history.size()) {
+                    searchQuery = history.get(index);
+                    searchFocused = false;
+                    showSearchHistory = false;
+                    compactPage = 0;
+                    rebuildNexusWidgets();
+                }
+                return true;
+            }
+            if (inCategoryNavigation(event.x(), event.y())) {
+                categorySwipeActive = true;
+                categorySwipeStartX = categorySwipeLastX = event.x();
+                categorySwipeStartY = categorySwipeLastY = event.y();
+                categorySwipeStartIndex = selectedCategory.ordinal();
                 return true;
             }
             searchFocused = false;
+            showSearchHistory = false;
             for (StyledButton button : styledButtons) {
                 if (button.kind() != ButtonKind.MODULE) continue;
                 if (event.x() >= button.x() && event.x() <= button.x() + button.width()
@@ -332,6 +419,11 @@ public final class NexusScreen extends Screen {
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (categorySwipeActive) {
+            categorySwipeLastX = event.x();
+            categorySwipeLastY = event.y();
+            return true;
+        }
         if (longPressModule != null) {
             if (Math.abs(event.x() - longPressStartX) > 6
                     || Math.abs(event.y() - longPressStartY) > 6) {
@@ -345,6 +437,11 @@ public final class NexusScreen extends Screen {
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
+        if (categorySwipeActive) {
+            categorySwipeActive = false;
+            finishCategorySwipe(categorySwipeLastX, categorySwipeLastY);
+            return true;
+        }
         if (longPressModule != null) {
             updateLongPress();
             Module released = longPressModule;
@@ -370,8 +467,10 @@ public final class NexusScreen extends Screen {
     public boolean charTyped(CharacterEvent event) {
         if (searchFocused && event.isAllowedChatCharacter() && searchQuery.length() < 32) {
             searchQuery += event.codepointAsString();
+            showSearchHistory = false;
             compactPage = 0;
             rebuildNexusWidgets();
+            searchFocused = true;
             return true;
         }
         return super.charTyped(event);
@@ -379,16 +478,25 @@ public final class NexusScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        if (searchFocused && (event.key() == GLFW.GLFW_KEY_ENTER
+                || event.key() == GLFW.GLFW_KEY_KP_ENTER)) {
+            SearchHistory.INSTANCE.add(searchQuery);
+            searchFocused = false;
+            showSearchHistory = false;
+            return true;
+        }
         if (searchFocused && event.key() == GLFW.GLFW_KEY_BACKSPACE) {
             if (!searchQuery.isEmpty()) {
                 searchQuery = searchQuery.substring(0, searchQuery.length() - 1);
                 compactPage = 0;
                 rebuildNexusWidgets();
+                searchFocused = true;
             }
             return true;
         }
         if (searchFocused && event.key() == GLFW.GLFW_KEY_ESCAPE) {
             searchFocused = false;
+            showSearchHistory = false;
             return true;
         }
         return super.keyPressed(event);
@@ -415,7 +523,7 @@ public final class NexusScreen extends Screen {
         int left = panelLeft();
         int top = panelTop();
 
-        addStyledButton("PANIC", left + panelWidth() - 110, top + 10, 64, 28,
+        addStyledButton("RESET", left + panelWidth() - 110, top + 10, 64, 28,
                 ButtonKind.ACTION, false, DANGER, this::panicModules);
         addStyledButton("×", left + panelWidth() - 40, top + 8, 32, 30,
                 ButtonKind.ACTION, false, accent(),
@@ -466,6 +574,17 @@ public final class NexusScreen extends Screen {
             }
         }
 
+        int categoryY = categoryHeaderY(top);
+        addStyledButton(categoryCollapsed() ? "▼" : "▲", contentLeft(),
+                categoryY, 28, 28, ButtonKind.ACTION, categoryCollapsed(), accent(), () -> {
+                    NexusUiState.toggle(selectedCategory.name());
+                    rebuildNexusWidgets();
+                });
+        addStyledButton("RESET CAT", Math.max(contentLeft() + 32,
+                        contentLeft() + contentWidth() - 92),
+                categoryY, 88, 28, ButtonKind.ACTION, false, DANGER,
+                () -> NexusChatCommands.armResetCategory(selectedCategory));
+
         if (targetHudSettings) {
             addTargetHudSettingsWidgets(top);
         } else if (mobEspSettings) {
@@ -485,7 +604,7 @@ public final class NexusScreen extends Screen {
                 && !mobFocusSettings && !mobRadarSettings && !genericModuleSettings) {
             int footerY = top + panelHeight() - 31;
             int gap = 2;
-            int controlWidth = Math.max(30, (panelWidth() - 20 - gap * 7) / 8);
+            int controlWidth = Math.max(28, (panelWidth() - 20 - gap * 8) / 9);
             int x = left + 10;
             addStyledButton("PREV", x, footerY, controlWidth, 28,
                     ButtonKind.ACTION, compactPage > 0, accent(), () -> {
@@ -526,10 +645,13 @@ public final class NexusScreen extends Screen {
             x += controlWidth + gap;
             addStyledButton("TOOLS", x, footerY, controlWidth, 28,
                     ButtonKind.ACTION, false, accent(), this::openTools);
+            x += controlWidth + gap;
+            addStyledButton("DUP", x, footerY, controlWidth, 28,
+                    ButtonKind.ACTION, false, accent(), this::duplicateCurrentProfile);
         } else if (!compactLayout()) {
             int footerY = top + panelHeight() - 35;
             int gap = 4;
-            int controlWidth = Math.max(38, (contentWidth() - gap * 5) / 6);
+            int controlWidth = Math.max(32, (contentWidth() - gap * 6) / 7);
             int x = contentLeft();
             addStyledButton(enabledOnly ? "ALL" : "FILTER", x, footerY,
                     controlWidth, 28, ButtonKind.ACTION, enabledOnly, accent(), () -> {
@@ -552,10 +674,14 @@ public final class NexusScreen extends Screen {
             x += controlWidth + gap;
             addStyledButton("TOOLS", x, footerY, controlWidth, 28,
                     ButtonKind.ACTION, false, accent(), this::openTools);
+            x += controlWidth + gap;
+            addStyledButton("DUP", x, footerY, controlWidth, 28,
+                    ButtonKind.ACTION, false, accent(), this::duplicateCurrentProfile);
         }
     }
 
     private void addModuleGridWidgets(int top) {
+        if (categoryCollapsed()) return;
         String query = searchQuery.toLowerCase(Locale.ROOT).trim();
         List<Module> visible = modules.byCategory(selectedCategory).stream()
                 .filter(module -> !enabledOnly || module.isEnabled())
@@ -565,7 +691,7 @@ public final class NexusScreen extends Screen {
                 .toList();
 
         int startX = contentLeft();
-        int startY = top + (compactLayout() ? 110 : 108);
+        int startY = top + (compactLayout() ? 140 : 110);
         int columns = contentWidth() >= (compactLayout() ? 300 : 360) ? 2 : 1;
         int gap = compactLayout() ? 6 : 9;
         int cellWidth = Math.max(72, (contentWidth() - (columns - 1) * gap) / columns);
@@ -575,7 +701,7 @@ public final class NexusScreen extends Screen {
         int startIndex = 0;
         int endIndex = visible.size();
         if (compactLayout()) {
-            int visibleRows = Math.max(1, (panelHeight() - 141) / rowHeight);
+            int visibleRows = Math.max(1, (panelHeight() - 171) / rowHeight);
             int pageSize = Math.max(1, visibleRows * columns);
             int pageCount = Math.max(1, (visible.size() + pageSize - 1) / pageSize);
             compactPage = Math.max(0, Math.min(compactPage, pageCount - 1));
@@ -1017,7 +1143,10 @@ public final class NexusScreen extends Screen {
 
             if (button.kind() == ButtonKind.MODULE) {
                 int textWidth = Math.max(10, button.width() - 58);
-                graphics.text(font, fit(button.label(), textWidth),
+                Module moduleForLabel = modules.find(button.label()).orElse(null);
+                String renderedLabel = button.label()
+                        + (moduleForLabel != null && moduleForLabel.isModified() ? " ★" : "");
+                graphics.text(font, fit(renderedLabel, textWidth),
                         button.x() + 10, button.y() + 11, TEXT, button.active());
 
                 int switchX = button.x() + button.width() - 39;
@@ -1119,8 +1248,9 @@ public final class NexusScreen extends Screen {
         if (compactLayout()) {
             graphics.text(font, "RSHIFT",
                     left + panelWidth() - 112, top + 15, MUTED, false);
-            graphics.text(font, selectedCategory.title().toUpperCase(Locale.ROOT),
-                    contentLeft(), top + 68, accent(), true);
+            graphics.text(font, (categoryCollapsed() ? "▼ " : "▲ ")
+                            + selectedCategory.title().toUpperCase(Locale.ROOT),
+                    contentLeft() + 32, top + 107, accent(), true);
             if (selectedModule != null && !targetHudSettings && !mobEspSettings && !mobFocusSettings) {
                 graphics.text(font, fit(selectedModule.name() + "  •  "
                         + (selectedModule.isEnabled() ? "ON" : "OFF"), contentWidth()),
@@ -1130,11 +1260,28 @@ public final class NexusScreen extends Screen {
             graphics.text(font, "LOCAL WORLD  •  BUILD " + NexusClient.VERSION + "",
                     contentLeft(), top + 18, MUTED, false);
             graphics.text(font, "MODULE LIBRARY", contentLeft(), top + 67, TEXT, true);
-            graphics.text(font, selectedCategory.title().toUpperCase(Locale.ROOT),
-                    contentLeft(), top + 85, accent(), true);
+            graphics.text(font, (categoryCollapsed() ? "▼ " : "▲ ")
+                            + selectedCategory.title().toUpperCase(Locale.ROOT),
+                    contentLeft() + 32, top + 87, accent(), true);
             graphics.text(font, "NEXUS", left + 20, bottom - 91, accent(), true);
             graphics.text(font, "PERFORMANCE CLIENT", left + 20, bottom - 76, MUTED, false);
             graphics.text(font, "RSHIFT  •  CLICKGUI", left + 20, bottom - 59, MUTED, false);
+        }
+
+        if (showSearchHistory) {
+            List<String> recentSearches = SearchHistory.INSTANCE.recent();
+            for (int i = 0; i < recentSearches.size(); i++) {
+                int rowY = searchY() + 30 + i * 28;
+                NexusUi.roundedFill(graphics, searchX(), rowY, searchWidth(), 27, 4, 0xF0212D32);
+                graphics.text(font, fit(recentSearches.get(i), searchWidth() - 12),
+                        searchX() + 7, rowY + 9, TEXT, false);
+            }
+        }
+
+        if (categoryCollapsed() && !targetHudSettings && !mobEspSettings
+                && !mobFocusSettings && !mobRadarSettings && !genericModuleSettings) {
+            graphics.text(font, "CATEGORY COLLAPSED  •  tap the arrow to expand",
+                    contentLeft() + 8, top + (compactLayout() ? 145 : 126), MUTED, false);
         }
 
         if (targetHudSettings) {
