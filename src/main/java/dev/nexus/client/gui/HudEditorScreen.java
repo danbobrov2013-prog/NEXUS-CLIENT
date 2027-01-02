@@ -22,6 +22,7 @@ public final class HudEditorScreen extends Screen {
     private final TargetInspectorModule hud;
     private final Runnable onBack;
     private boolean dragging;
+    private boolean snapToGrid = true;
     private double dragOffsetX;
     private double dragOffsetY;
 
@@ -33,30 +34,42 @@ public final class HudEditorScreen extends Screen {
 
     @Override
     protected void init() {
-        int centerX = width / 2;
-        int bottom = height - 34;
+        int left = Math.max(4, (width - 388) / 2);
+        int bottom = height - 40;
+        int gap = 4;
+        int x = left;
 
         addRenderableWidget(Button.builder(Component.literal("SCALE -"), button -> {
             hud.setScale(hud.getScale() - 0.05F);
             rebuildEditorWidgets();
-        }).bounds(centerX - 190, bottom, 76, 20).build());
+        }).bounds(x, bottom, 58, 32).build());
+        x += 62;
 
         addRenderableWidget(Button.builder(Component.literal("SCALE +"), button -> {
             hud.setScale(hud.getScale() + 0.05F);
             rebuildEditorWidgets();
-        }).bounds(centerX - 104, bottom, 76, 20).build());
+        }).bounds(x, bottom, 58, 32).build());
+        x += 62;
 
         addRenderableWidget(Button.builder(Component.literal("RESET"), button -> {
             hud.resetSettings();
             rebuildEditorWidgets();
-        }).bounds(centerX - 18, bottom, 64, 20).build());
+        }).bounds(x, bottom, 58, 32).build());
+        x += 62;
+
+        addRenderableWidget(Button.builder(Component.literal(snapToGrid ? "SNAP 16: ON" : "SNAP 16: OFF"), button -> {
+            snapToGrid = !snapToGrid;
+            rebuildEditorWidgets();
+        }).bounds(x, bottom, 76, 32).build());
+        x += 80;
 
         addRenderableWidget(Button.builder(Component.literal("SAVE"), button -> {
             hud.saveSettings();
-        }).bounds(centerX + 56, bottom, 64, 20).build());
+        }).bounds(x, bottom, 58, 32).build());
+        x += 62;
 
         addRenderableWidget(Button.builder(Component.literal("BACK"), button -> onBack.run())
-                .bounds(centerX + 130, bottom, 64, 20).build());
+                .bounds(x, bottom, 58, 32).build());
     }
 
     private void rebuildEditorWidgets() {
@@ -94,12 +107,13 @@ public final class HudEditorScreen extends Screen {
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
         if (dragging && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-            hud.setHudPosition(
-                    (float) (event.x() - dragOffsetX),
-                    (float) (event.y() - dragOffsetY),
-                    width,
-                    height
-            );
+            float nextX = (float) (event.x() - dragOffsetX);
+            float nextY = (float) (event.y() - dragOffsetY);
+            if (snapToGrid) {
+                nextX = Math.round(nextX / 16.0F) * 16.0F;
+                nextY = Math.round(nextY / 16.0F) * 16.0F;
+            }
+            hud.setHudPosition(nextX, nextY, width, height);
             return true;
         }
         return super.mouseDragged(event, dragX, dragY);
@@ -137,7 +151,7 @@ public final class HudEditorScreen extends Screen {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
 
         graphics.text(font, "NEXUS HUD EDITOR", 24, 26, TEXT, false);
-        graphics.text(font, "Drag the preview to move it. Use SCALE +/- to resize the panel.",
+        graphics.text(font, "Drag the preview to move it. SNAP 16 toggles 16 px grid alignment.",
                 24, 45, MUTED, false);
         graphics.text(font,
                 String.format(java.util.Locale.ROOT, "SCALE %.2f  |  POSITION %d, %d",

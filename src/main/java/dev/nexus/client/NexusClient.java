@@ -22,6 +22,7 @@ import dev.nexus.client.module.ModuleManager;
 import dev.nexus.client.visual.EspRenderer;
 import dev.nexus.client.util.CrashGuard;
 import dev.nexus.client.visual.MobRadarRenderer;
+import dev.nexus.client.visual.ChinaHatModule;
 import dev.nexus.client.update.UpdateChecker;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -37,7 +38,7 @@ import org.slf4j.LoggerFactory;
 
 public final class NexusClient implements ClientModInitializer {
     public static final String MOD_ID = "nexus";
-    public static final String VERSION = "0.9.4";
+    public static final String VERSION = "0.9.5";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
     public static final ModuleManager MODULES = new ModuleManager();
@@ -61,6 +62,7 @@ public final class NexusClient implements ClientModInitializer {
         MODULES.register(new Module("Auto Tool", "Selects a useful hotbar tool while mining in singleplayer.", dev.nexus.client.module.ModuleCategory.MISC));
         MODULES.register(new Module("Sprint", "Auto sprint while moving forward in a local singleplayer test world.", dev.nexus.client.module.ModuleCategory.MOVEMENT));
         MODULES.loadSettings();
+        ChinaHatModule.INSTANCE.loadSettings();
         KEYBINDS = new KeybindManager(MODULES);
         PROFILES = new ProfileManager(MODULES);
         CONFIG_PROFILES = new dev.nexus.client.config.ProfileManager();
@@ -93,6 +95,7 @@ public final class NexusClient implements ClientModInitializer {
         EspRenderer.register();
         MobRadarRenderer.loadSettings();
         MobRadarRenderer.register();
+        ChinaHatModule.register();
         UpdateChecker.check();
 
         KeyMapping.Category category = KeyMapping.Category.register(

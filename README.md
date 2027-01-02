@@ -43,6 +43,11 @@ A client-side Fabric utility client for Minecraft Java 26.1.2.
 - Session Timer
 - Target HUD for non-player entities in local singleplayer
 
+## Cosmetic visuals
+- ChinaHat draws a configurable cone above selected players with Fabric 26.1 level-render events.
+- Radius, height, ARGB color, outline and self/other visibility are configurable.
+- Settings persist in `config/nexus-chinahat.properties`; swimming, elytra flight and crouching players are skipped.
+
 ## Mob visuals
 - Mob ESP draws screen-space boxes, optional labels, health bars and tracers.
 - Mob ESP settings: range, box visibility, filled boxes, labels, health bars, tracers and color.
@@ -92,10 +97,10 @@ The JAR is written to `build/libs/`.
 ## Управление в FCL (Android)
 - Tap по карточке модуля: включить или выключить.
 - Long-press 300 ms: открыть настройки выбранного модуля.
-- Перетаскивание элемента в HUD Editor: изменить его положение; сетка 8 px включается кнопкой SNAP.
+- Перетаскивание элемента в HUD Editor: изменить его положение; привязка к сетке 16 px включается кнопкой SNAP 16.
 - RSHIFT: открыть ClickGUI.
 - RCONTROL: открыть HUD Editor.
-- Кнопки редактора рассчитаны на touch-ввод, минимальная высота — 28 px.
+- Кнопки редактора рассчитаны на touch-ввод, высота кнопок — 32 px.
 
 ## Управление в FCL (Android) — 0.9.3
 - Tap по карточке: переключить модуль; long-press 300 ms: настройки.
@@ -106,3 +111,11 @@ The JAR is written to `build/libs/`.
 - Подтверждение Reset Category: `/nexus confirm category` в течение 5 секунд.
 - Замена конфликтующего бинда: `/nexus replace <moduleId>`; отмена: `/nexus cancel`.
 - Кнопки ClickGUI и HUD Editor имеют высоту не менее 28 px.
+
+
+## 0.9.5
+- ChinaHat cosmetic renderer and persistent appearance settings.
+- Module toggles display native two-second HUD toast notifications.
+- ClickGUI category glyphs, hover feedback, movable window and soft shadow.
+- HUD Editor includes a 16 px snap-to-grid toggle.
+- RSHIFT and RCONTROL remain unchanged.

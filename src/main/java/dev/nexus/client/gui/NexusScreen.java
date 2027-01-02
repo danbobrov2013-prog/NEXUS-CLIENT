@@ -58,6 +58,11 @@ public final class NexusScreen extends Screen {
     private final Map<String, ToggleTransition> toggleTransitions = new HashMap<>();
     private long transitionStartedAtNanos = System.nanoTime();
     private int compactPage;
+    private int panelOffsetX;
+    private int panelOffsetY;
+    private boolean draggingPanel;
+    private double panelDragOffsetX;
+    private double panelDragOffsetY;
 
     private ModuleCategory selectedCategory = ModuleCategory.VISUALS;
     private Module selectedModule;
@@ -169,11 +174,11 @@ public final class NexusScreen extends Screen {
     }
 
     private int panelLeft() {
-        return Math.max(0, (width - panelWidth()) / 2);
+        return Math.max(0, Math.min(width - panelWidth(), (width - panelWidth()) / 2 + panelOffsetX));
     }
 
     private int panelTop() {
-        return Math.max(0, (height - panelHeight()) / 2);
+        return Math.max(0, Math.min(height - panelHeight(), (height - panelHeight()) / 2 + panelOffsetY));
     }
 
     private int sidebarWidth() {
@@ -211,10 +216,12 @@ public final class NexusScreen extends Screen {
             String label, int x, int y, int width, int height,
             ButtonKind kind, boolean active, int color, Runnable action
     ) {
+        int touchHeight = kind == ButtonKind.NAV ? Math.max(32, height) : height;
+        int touchY = y - (touchHeight - height) / 2;
         addRenderableWidget(Button.builder(Component.literal(""), button -> action.run())
-                .bounds(x, y, width, height)
+                .bounds(x, touchY, width, touchHeight)
                 .build());
-        styledButtons.add(new StyledButton(x, y, width, height,
+        styledButtons.add(new StyledButton(x, touchY, width, touchHeight,
                 label, kind, active, color, styledButtons.size()));
     }
 
@@ -372,6 +379,15 @@ public final class NexusScreen extends Screen {
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (event.button() == GLFW.GLFW_MOUSE_BUTTON_1) {
+            int headerLeft = panelLeft();
+            int headerTop = panelTop();
+            if (event.x() >= headerLeft + 8 && event.x() <= headerLeft + panelWidth() - 150
+                    && event.y() >= headerTop + 4 && event.y() <= headerTop + 36) {
+                draggingPanel = true;
+                panelDragOffsetX = event.x() - panelLeft();
+                panelDragOffsetY = event.y() - panelTop();
+                return true;
+            }
             if (isSearchAt(event.x(), event.y())) {
                 searchFocused = true;
                 showSearchHistory = true;
@@ -419,6 +435,13 @@ public final class NexusScreen extends Screen {
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (draggingPanel && event.button() == GLFW.GLFW_MOUSE_BUTTON_1) {
+            panelOffsetX = (int) Math.round(event.x() - panelDragOffsetX - (width - panelWidth()) / 2.0);
+            panelOffsetY = (int) Math.round(event.y() - panelDragOffsetY - (height - panelHeight()) / 2.0);
+            panelOffsetX = Math.max(-width / 2, Math.min(width / 2, panelOffsetX));
+            panelOffsetY = Math.max(-height / 2, Math.min(height / 2, panelOffsetY));
+            return true;
+        }
         if (categorySwipeActive) {
             categorySwipeLastX = event.x();
             categorySwipeLastY = event.y();
@@ -437,6 +460,11 @@ public final class NexusScreen extends Screen {
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
+        if (draggingPanel && event.button() == GLFW.GLFW_MOUSE_BUTTON_1) {
+            draggingPanel = false;
+            rebuildNexusWidgets();
+            return true;
+        }
         if (categorySwipeActive) {
             categorySwipeActive = false;
             finishCategorySwipe(categorySwipeLastX, categorySwipeLastY);
@@ -453,8 +481,6 @@ public final class NexusScreen extends Screen {
                 toggleTransitions.put(released.name(),
                         new ToggleTransition(previous, released.isEnabled(), System.nanoTime()));
                 modules.saveSettings();
-                ToastManager.INSTANCE.push(released.name() + " → "
-                        + (released.isEnabled() ? "ON" : "OFF"));
                 rebuildNexusWidgets();
             }
             longPressTriggered = false;
@@ -502,8 +528,20 @@ public final class NexusScreen extends Screen {
         return super.keyPressed(event);
     }
 
-    private String compactCategoryLabel(ModuleCategory category) {
+    private String categoryIcon(ModuleCategory category) {
         return switch (category) {
+            case COMBAT -> "⚔";
+            case MOVEMENT -> "🏃";
+            case VISUALS -> "👁";
+            case PLAYER -> "◉";
+            case WORLD -> "◎";
+            case HUD -> "▣";
+            case MISC -> "🧪";
+        };
+    }
+
+    private String compactCategoryLabel(ModuleCategory category) {
+        return categoryIcon(category) + " " + switch (category) {
             case COMBAT -> "COM";
             case MOVEMENT -> "MOVE";
             case VISUALS -> "VIS";
@@ -558,7 +596,7 @@ public final class NexusScreen extends Screen {
 
             for (ModuleCategory category : ModuleCategory.values()) {
                 ModuleCategory target = category;
-                addStyledButton(category.title().toUpperCase(Locale.ROOT),
+                addStyledButton(categoryIcon(category) + "  " + category.title().toUpperCase(Locale.ROOT),
                         navX, navY, navWidth, 28, ButtonKind.NAV,
                         selectedCategory == category, accent(), () -> {
                             selectedCategory = target;
@@ -760,8 +798,6 @@ public final class NexusScreen extends Screen {
                 ButtonKind.ACTION, selectedModule.isEnabled(), accent(), () -> {
                     selectedModule.toggle();
                     modules.saveSettings();
-                    ToastManager.INSTANCE.push(selectedModule.name() + " → "
-                            + (selectedModule.isEnabled() ? "ON" : "OFF"));
                     rebuildNexusWidgets();
                 });
 
@@ -1188,6 +1224,8 @@ public final class NexusScreen extends Screen {
 
         graphics.fill(0, 0, width, height, 0x8F05090C);
         float opacity = animationProgress(0);
+        NexusUi.roundedFill(graphics, left - 4, top + 5, panelWidth() + 8,
+                panelHeight() + 8, 18, NexusUi.withAlpha(0xFF000000, 0.38F * opacity));
         if (compactLayout()) {
             NexusUi.roundedBorder(graphics, left, top, panelWidth(), panelHeight(),
                     13, 1, NexusUi.withAlpha(accent(), opacity),

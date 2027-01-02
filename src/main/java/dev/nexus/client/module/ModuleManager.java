@@ -56,6 +56,12 @@ public final class ModuleManager {
         ));
 
         register(new Module(
+                "ChinaHat",
+                "Cosmetic player hat rendered with native world geometry.",
+                ModuleCategory.VISUALS
+        ));
+
+        register(new Module(
                 "Coordinates",
                 "Displays the player's current XYZ block coordinates.",
                 ModuleCategory.PLAYER
