@@ -81,7 +81,7 @@ public final class NexusScreen extends Screen {
     }
 
     private boolean compactLayout() {
-        return width < 720 || height < 380;
+        return width < 720 || height < 500;
     }
 
     @Override
@@ -403,7 +403,8 @@ public final class NexusScreen extends Screen {
         String name = module.name();
         return name.equalsIgnoreCase("Target HUD")
                 || name.equalsIgnoreCase("Mob ESP")
-                || name.equalsIgnoreCase("Mob Focus Preview");
+                || name.equalsIgnoreCase("Mob Focus Preview")
+                || name.equalsIgnoreCase("Mob Radar");
     }
 
     private void openSelectedSettings() {
