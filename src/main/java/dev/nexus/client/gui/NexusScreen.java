@@ -1173,7 +1173,7 @@ public final class NexusScreen extends Screen {
                 : Math.max(84, (detailsWidth() - 42) / 2);
         int secondX = x + pairWidth + 8;
         int optionsY = top + (compactLayout() ? 178 : 284);
-        int step = compactLayout() ? 29 : 32;
+        int step = compactLayout() ? 25 : 32;
 
         addKillAuraTogglePair("PLAYERS", aura.isIncludePlayers(),
                 () -> aura.setIncludePlayers(!aura.isIncludePlayers()),
