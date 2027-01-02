@@ -15,7 +15,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Selects non-player living entities for local diagnostic previews.
+ * Selects living entities (players and mobs) within range/FOV.
+ * No line-of-sight check, no player exclusion.
  */
 public final class TargetSelector {
     public enum TargetSort {
@@ -25,22 +26,26 @@ public final class TargetSelector {
     }
 
     private final Set<UUID> friendUuids = new HashSet<>();
+    private boolean includePlayers = true;
+    private boolean includeMobs = true;
 
     public void addFriend(UUID uuid) {
-        if (uuid != null) {
-            friendUuids.add(uuid);
-        }
+        if (uuid != null) friendUuids.add(uuid);
     }
 
     public void removeFriend(UUID uuid) {
-        if (uuid != null) {
-            friendUuids.remove(uuid);
-        }
+        if (uuid != null) friendUuids.remove(uuid);
     }
 
     public void clearFriends() {
         friendUuids.clear();
     }
+
+    public boolean isIncludePlayers() { return includePlayers; }
+    public void setIncludePlayers(boolean v) { includePlayers = v; }
+
+    public boolean isIncludeMobs() { return includeMobs; }
+    public void setIncludeMobs(boolean v) { includeMobs = v; }
 
     public LivingEntity findTarget(
             Minecraft mc,
@@ -61,25 +66,28 @@ public final class TargetSelector {
                 mc.level.getEntitiesOfClass(
                         LivingEntity.class,
                         mc.player.getBoundingBox().inflate(maxRange),
-                        entity -> entity != mc.player
-                                && !(entity instanceof Player)
-                                && !(entity instanceof ArmorStand)
-                                && entity.isAlive()
-                                && !isFriend(mc, entity)
+                        entity -> {
+                            if (entity == null || entity == mc.player) return false;
+                            if (!entity.isAlive() || entity.getHealth() <= 0.0F) return false;
+                            if (entity instanceof ArmorStand) return false;
+
+                            boolean isPlayer = entity instanceof Player;
+                            if (isPlayer && !includePlayers) return false;
+                            if (!isPlayer && !includeMobs) return false;
+
+                            if (isFriend(mc, entity)) return false;
+                            return true;
+                        }
                 )
         );
 
         candidates.removeIf(entity -> {
             double distance = mc.player.distanceTo(entity);
-            if (distance > maxRange || !mc.player.hasLineOfSight(entity)) {
-                return true;
-            }
+            if (distance > maxRange) return true;
 
             Vec3 offset = entity.getEyePosition().subtract(eyePosition);
             double length = offset.length();
-            if (length < 1.0E-6) {
-                return false;
-            }
+            if (length < 1.0E-6) return false;
 
             double dot = Mth.clamp(look.dot(offset.scale(1.0 / length)), -1.0, 1.0);
             double angle = Math.toDegrees(Math.acos(dot));
@@ -105,9 +113,7 @@ public final class TargetSelector {
         Vec3 offset = entity.getEyePosition().subtract(mc.player.getEyePosition());
         double length = offset.length();
 
-        if (length < 1.0E-6) {
-            return 0.0;
-        }
+        if (length < 1.0E-6) return 0.0;
 
         double dot = Mth.clamp(look.dot(offset.scale(1.0 / length)), -1.0, 1.0);
         return Math.toDegrees(Math.acos(dot));
