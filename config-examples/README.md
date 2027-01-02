@@ -18,3 +18,5 @@ For the keystrokes widget, the example Y coordinate (713) is for a 873-pixel GUI
 - Cached entity label widths, invalidated by GUI width/font changes.
 - Performance mode suppresses tracer and filled-box passes.
 - Sprint is listed under Movement and remains singleplayer-only.
+
+- `nexus-esp.properties` — ESP display preferences for 0.9.1. The 10° view-cone margin is a renderer constant, not a runtime setting.
