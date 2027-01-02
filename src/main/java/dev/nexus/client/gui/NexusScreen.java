@@ -69,6 +69,7 @@ public final class NexusScreen extends Screen {
     private boolean targetHudSettings;
     private boolean mobEspSettings;
     private boolean killAuraSettings;
+    private boolean autoEatSettings;
     private boolean mobRadarSettings;
     private boolean enabledOnly;
     private int profileIndex;
@@ -262,6 +263,7 @@ public final class NexusScreen extends Screen {
         targetHudSettings = false;
         mobEspSettings = false;
         killAuraSettings = false;
+        autoEatSettings = false;
         mobRadarSettings = false;
         genericModuleSettings = false;
         ensureSelectedModule();
@@ -448,6 +450,7 @@ public final class NexusScreen extends Screen {
         switch (selectedModule.name()) {
             case "Spider" -> NexusClient.SPIDER.resetSettings();
             case "NoClip" -> NexusClient.NOCLIP.resetSettings();
+            case "Auto Eat" -> NexusClient.AUTO_EAT.resetSettings();
             case "Target HUD" -> NexusClient.TARGET_HUD.resetSettings();
             case "Mob ESP" -> {
                 EspRenderer.setRange(64);
@@ -756,6 +759,8 @@ public final class NexusScreen extends Screen {
             addMobEspSettingsWidgets(top);
         } else if (killAuraSettings) {
             addKillAuraSettingsWidgets(top);
+        } else if (autoEatSettings) {
+            addAutoEatSettingsWidgets(top);
         } else if (mobRadarSettings) {
             addMobRadarSettingsWidgets(top);
         } else if (movementSettings) {
@@ -768,7 +773,7 @@ public final class NexusScreen extends Screen {
         }
 
         if (compactLayout() && !targetHudSettings && !mobEspSettings
-                && !killAuraSettings && !mobRadarSettings
+                && !killAuraSettings && !autoEatSettings && !mobRadarSettings
                 && !movementSettings && !genericModuleSettings) {
             int footerY = top + panelHeight() - 31;
             int gap = 2;
@@ -956,6 +961,13 @@ public final class NexusScreen extends Screen {
                         mobRadarSettings = false;
                         rebuildNexusWidgets();
                     });
+        } else if (selectedModule.name().equalsIgnoreCase("Auto Eat")) {
+            addStyledButton("AUTO EAT SETTINGS", x, top + panelHeight() - 57,
+                    buttonWidth, 28, ButtonKind.ACTION, false, accent(), () -> {
+                        autoEatSettings = true;
+                        genericModuleSettings = false;
+                        rebuildNexusWidgets();
+                    });
         } else if (selectedModule.name().equalsIgnoreCase("Mob Radar")) {
             addStyledButton("RADAR SETTINGS", x, top + panelHeight() - 57,
                     buttonWidth, 28, ButtonKind.ACTION, false, accent(), () -> {
@@ -980,6 +992,7 @@ public final class NexusScreen extends Screen {
                 || name.equalsIgnoreCase("Player ESP")
                 || name.equalsIgnoreCase("KillAura")
                 || name.equalsIgnoreCase("Mob Radar")
+                || name.equalsIgnoreCase("Auto Eat")
                 || name.equalsIgnoreCase("Spider")
                 || name.equalsIgnoreCase("NoClip");
     }
@@ -991,10 +1004,11 @@ public final class NexusScreen extends Screen {
                 || selectedModule.name().equalsIgnoreCase("Player ESP");
         killAuraSettings = selectedModule.name().equalsIgnoreCase("KillAura");
         mobRadarSettings = selectedModule.name().equalsIgnoreCase("Mob Radar");
+        autoEatSettings = selectedModule.name().equalsIgnoreCase("Auto Eat");
         movementSettings = selectedModule.name().equalsIgnoreCase("Spider")
                 || selectedModule.name().equalsIgnoreCase("NoClip");
         genericModuleSettings = !targetHudSettings && !mobEspSettings
-                && !killAuraSettings && !mobRadarSettings && !movementSettings;
+                && !killAuraSettings && !autoEatSettings && !mobRadarSettings && !movementSettings;
         rebuildNexusWidgets();
     }
 
@@ -1450,7 +1464,7 @@ public final class NexusScreen extends Screen {
                             + selectedCategory.title().toUpperCase(Locale.ROOT),
                     contentLeft() + 32, top + 107, accent(), true);
             if (selectedModule != null && !targetHudSettings && !mobEspSettings
-                    && !killAuraSettings && !movementSettings) {
+                    && !killAuraSettings && !autoEatSettings && !movementSettings) {
                 graphics.text(font, fit(selectedModule.name() + "  •  "
                         + (selectedModule.isEnabled() ? "ON" : "OFF"), contentWidth()),
                         contentLeft(), top + 58, TEXT, false);
@@ -1478,7 +1492,7 @@ public final class NexusScreen extends Screen {
         }
 
         if (categoryCollapsed() && !targetHudSettings && !mobEspSettings
-                && !killAuraSettings && !mobRadarSettings
+                && !killAuraSettings && !autoEatSettings && !mobRadarSettings
                 && !movementSettings && !genericModuleSettings) {
             graphics.text(font, "CATEGORY COLLAPSED  •  tap the arrow to expand",
                     contentLeft() + 8, top + (compactLayout() ? 145 : 126), MUTED, false);
@@ -1486,6 +1500,8 @@ public final class NexusScreen extends Screen {
 
         if (targetHudSettings) {
             drawTargetHudDetails(graphics, top);
+        } else if (autoEatSettings) {
+            drawAutoEatDetails(graphics, top);
         } else if (mobEspSettings) {
             drawMobEspDetails(graphics, top);
         } else if (killAuraSettings) {
