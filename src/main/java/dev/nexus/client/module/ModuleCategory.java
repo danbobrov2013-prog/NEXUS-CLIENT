@@ -1,10 +1,13 @@
 package dev.nexus.client.module;
 
 public enum ModuleCategory {
-    VISUALS("Visuals"),
-    HUD("HUD"),
+    COMBAT("Combat"),
+    MOVEMENT("Movement"),
+    VISUALS("Render"),
     PLAYER("Player"),
-    WORLD("World");
+    WORLD("World"),
+    HUD("HUD"),
+    MISC("Misc");
 
     private final String title;
 
