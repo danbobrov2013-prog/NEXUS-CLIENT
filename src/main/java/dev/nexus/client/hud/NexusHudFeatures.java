@@ -308,15 +308,15 @@ public final class NexusHudFeatures {
             DeltaTracker deltaTracker
     ) {
         Minecraft mc = client();
-        if (!enabled("Mob Focus Preview")
+        if (!enabled("KillAura")
                 || !mc.hasSingleplayerServer()
                 || mc.player == null) {
             return;
         }
 
-        KillAuraModule focus = NexusClient.COMBAT_DIAGNOSTICS;
+        KillAuraModule focus = NexusClient.KILLAURA;
         var target = focus.getLastTarget();
-        if (target == null) {
+        if (!focus.isTargetHud() || target == null) {
             return;
         }
 
@@ -329,7 +329,7 @@ public final class NexusHudFeatures {
 
         NexusUi.roundedFill(graphics, x, y, panelWidth, 56, 9, 0xDD101A1D);
         NexusUi.roundedFill(graphics, x, y, panelWidth, 2, 1, accent);
-        graphics.text(mc.font, "MOB FOCUS  •  PREVIEW",
+        graphics.text(mc.font, "KILLAURA  •  LOCAL",
                 x + 9, y + 7, accent, true);
 
         String name = target.getDisplayName().getString();
