@@ -2,9 +2,11 @@ package dev.nexus.client.gui;
 
 import dev.nexus.client.NexusClient;
 import dev.nexus.client.combat.TargetInspectorModule;
+import dev.nexus.client.gui.HudEditorScreen;
 import dev.nexus.client.module.Module;
 import dev.nexus.client.module.ModuleCategory;
 import dev.nexus.client.module.ModuleManager;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -160,6 +162,21 @@ public final class NexusScreen extends Screen {
                 .build());
 
         addRenderableWidget(Button.builder(
+                Component.literal("HUD EDITOR"),
+                button -> Minecraft.getInstance().setScreen(
+                        new HudEditorScreen(hud, () ->
+                                Minecraft.getInstance().setScreen(new NexusScreen(modules)))
+                ))
+                .bounds(left + 360, top + 278, 120, 20)
+                .build());
+
+        addRenderableWidget(Button.builder(
+                Component.literal("SAVE SETTINGS"),
+                button -> hud.saveSettings())
+                .bounds(left + 190, top + 310, 150, 20)
+                .build());
+
+        addRenderableWidget(Button.builder(
                 Component.literal("BACK"),
                 button -> {
                     targetHudSettings = false;
@@ -228,8 +245,11 @@ public final class NexusScreen extends Screen {
             graphics.text(font, "HUD POSITION    " + hud.getHudAnchor().label(),
                     left + 200, top + 236, MUTED, false);
             graphics.text(font,
+                    String.format(Locale.ROOT, "PANEL SCALE    %.2f", hud.getScale()),
+                    left + 200, top + 252, MUTED, false);
+            graphics.text(font,
                     "Applies to non-player entities in local singleplayer.",
-                    left + 200, top + 260, MUTED, false);
+                    left + 200, top + 268, MUTED, false);
         } else {
             graphics.text(font, selectedCategory.title().toUpperCase(),
                     left + 190, top + 66, TEXT, false);
