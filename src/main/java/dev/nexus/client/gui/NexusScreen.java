@@ -38,6 +38,7 @@ public final class NexusScreen extends Screen {
 
     private static int themeIndex;
     private final ModuleManager modules;
+    private final long openedAtNanos = System.nanoTime();
     private final List<StyledButton> styledButtons = new ArrayList<>();
 
     private ModuleCategory selectedCategory = ModuleCategory.VISUALS;
@@ -53,6 +54,11 @@ public final class NexusScreen extends Screen {
 
     private static int accent() {
         return THEMES[Math.floorMod(themeIndex, THEMES.length)];
+    }
+
+    private float animationProgress() {
+        float elapsed = (System.nanoTime() - openedAtNanos) / 300_000_000.0F;
+        return NexusUi.easeOutCubic(elapsed);
     }
 
     @Override
@@ -368,13 +374,14 @@ public final class NexusScreen extends Screen {
 
             if (button.kind() == ButtonKind.SWATCH) {
                 int inset = button.active() ? 0 : 2;
-                graphics.fill(button.x(), button.y(),
-                        button.x() + button.width(), button.y() + button.height(),
-                        button.active() ? TEXT : BORDER);
-                graphics.fill(button.x() + inset + 1, button.y() + inset + 1,
-                        button.x() + button.width() - inset - 1,
-                        button.y() + button.height() - inset - 1,
-                        button.color());
+                NexusUi.roundedFill(graphics,
+                        button.x(), button.y(), button.width(), button.height(), 8,
+                        NexusUi.withAlpha(button.active() ? TEXT : BORDER, animationProgress()));
+                NexusUi.roundedFill(graphics,
+                        button.x() + inset + 1, button.y() + inset + 1,
+                        button.width() - (inset + 1) * 2,
+                        button.height() - (inset + 1) * 2, 6,
+                        NexusUi.withAlpha(button.color(), animationProgress()));
                 continue;
             }
 
@@ -389,12 +396,13 @@ public final class NexusScreen extends Screen {
                         ? 0xE1263D36 : 0xE0273438;
             }
 
-            graphics.fill(button.x(), button.y(),
-                    button.x() + button.width(), button.y() + button.height(),
-                    background);
-            graphics.fill(button.x(), button.y(),
-                    button.x() + 2, button.y() + button.height(),
-                    button.active() ? button.color() : BORDER);
+            NexusUi.roundedFill(graphics,
+                    button.x(), button.y(), button.width(), button.height(), 8,
+                    NexusUi.withAlpha(background, animationProgress()));
+            NexusUi.roundedFill(graphics,
+                    button.x(), button.y(), 3, button.height(), 2,
+                    NexusUi.withAlpha(button.active() ? button.color() : BORDER,
+                            animationProgress()));
 
             if (button.kind() == ButtonKind.MODULE) {
                 int textWidth = Math.max(10, button.width() - 58);
@@ -404,9 +412,11 @@ public final class NexusScreen extends Screen {
                 int switchX = button.x() + button.width() - 39;
                 int switchY = button.y() + 9;
                 int switchColor = button.active() ? button.color() : 0xFF46514F;
-                graphics.fill(switchX, switchY, switchX + 29, switchY + 14, switchColor);
+                NexusUi.roundedFill(graphics, switchX, switchY, 29, 14, 7,
+                        NexusUi.withAlpha(switchColor, animationProgress()));
                 int knobX = button.active() ? switchX + 17 : switchX + 3;
-                graphics.fill(knobX, switchY + 3, knobX + 8, switchY + 11, 0xFFF4F8F6);
+                NexusUi.roundedFill(graphics, knobX, switchY + 3, 8, 8, 4,
+                        NexusUi.withAlpha(0xFFF4F8F6, animationProgress()));
             } else if (button.kind() == ButtonKind.NAV) {
                 graphics.text(font, fit(button.label(), button.width() - 16),
                         button.x() + 10, button.y() + 9,
@@ -435,15 +445,28 @@ public final class NexusScreen extends Screen {
         int details = detailsLeft();
 
         graphics.fill(0, 0, width, height, 0x8F05090C);
-        graphics.fill(left, top, right, bottom, PANEL);
-        graphics.fill(left, top, right, top + 3, accent());
-        graphics.fill(left + 1, top + 1, sidebarRight, bottom - 1, PANEL_DARK);
-        graphics.fill(contentLeft() - 7, top + 62, details - 8, bottom - 48, 0xA60B1216);
-        graphics.fill(details, top + 62, right - 12, bottom - 48, PANEL_LIGHT);
-        graphics.fill(sidebarRight, top + 58, sidebarRight + 1, bottom - 16, BORDER);
-        graphics.fill(details - 8, top + 62, details - 7, bottom - 48, BORDER);
-        graphics.fill(details, top + 62, right - 12, top + 64, accent());
-        graphics.fill(left + 12, bottom - 46, right - 12, bottom - 45, BORDER);
+        float opacity = animationProgress();
+        NexusUi.roundedBorder(graphics, left, top, panelWidth(), panelHeight(),
+                16, 1, NexusUi.withAlpha(accent(), opacity),
+                NexusUi.withAlpha(PANEL, opacity));
+        NexusUi.roundedFill(graphics, left + 2, top + 2,
+                sidebarWidth() - 2, panelHeight() - 4, 13,
+                NexusUi.withAlpha(PANEL_DARK, opacity));
+        NexusUi.roundedFill(graphics, contentLeft() - 7, top + 62,
+                details - contentLeft() - 1, panelHeight() - 110, 10,
+                NexusUi.withAlpha(0xA60B1216, opacity));
+        NexusUi.roundedFill(graphics, details, top + 62,
+                right - details - 12, panelHeight() - 110, 10,
+                NexusUi.withAlpha(PANEL_LIGHT, opacity));
+        graphics.fill(sidebarRight, top + 58, sidebarRight + 1, bottom - 16,
+                NexusUi.withAlpha(BORDER, opacity));
+        graphics.fill(details - 8, top + 62, details - 7, bottom - 48,
+                NexusUi.withAlpha(BORDER, opacity));
+        NexusUi.roundedFill(graphics, details, top + 62,
+                right - details - 12, 2, 1,
+                NexusUi.withAlpha(accent(), opacity));
+        graphics.fill(left + 12, bottom - 46, right - 12, bottom - 45,
+                NexusUi.withAlpha(BORDER, opacity));
     }
 
     @Override
@@ -517,6 +540,9 @@ public final class NexusScreen extends Screen {
         } else if (selectedModule.name().equalsIgnoreCase("Mob ESP")) {
             graphics.text(font, "VISIBLE MOBS • SINGLEPLAYER", x, top + 229, MUTED, false);
             graphics.text(font, "No player outlines or through-wall reveal.", x, top + 244, MUTED, false);
+        } else if (selectedModule.name().equalsIgnoreCase("Hitbox Viewer")) {
+            graphics.text(font, "ENTITY HITBOX OUTLINES", x, top + 229, MUTED, false);
+            graphics.text(font, "Visible non-player mobs, local world.", x, top + 244, MUTED, false);
         }
     }
 

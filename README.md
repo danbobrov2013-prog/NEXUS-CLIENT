@@ -17,7 +17,12 @@ A client-side Fabric utility client for Minecraft Java 26.1.2.
 - Branded main menu with Singleplayer, Multiplayer, NEXUS Modules, Settings and Quit Game.
 - Uses Minecraft's native world selection, server list and options screens.
 
-## ClickGUI
+## ClickGUI 0.4
+- Rounded panels and module cards, green accent states, and a short fade-in animation.
+- Responsive layout for narrow GUI sizes and touch-sized buttons.
+- Native Screen buttons preserve normal mouse/touch activation.
+- Eight accent themes and enabled-only filter.
+- Dedicated Mob ESP and Target HUD configuration pages.
 - Responsive three-area layout: category navigation, module cards, and a details panel.
 - Module cards toggle immediately on the first tap or mouse click.
 - Native Minecraft button hitboxes are retained for mouse/touch input.
@@ -41,7 +46,12 @@ A client-side Fabric utility client for Minecraft Java 26.1.2.
 ## Mob visuals
 - Mob ESP draws screen-space boxes, optional labels, health bars and tracers.
 - Mob ESP settings: range, box visibility, labels, health bars, tracers and color.
-- The renderer is restricted to local singleplayer and visible non-player entities. Players are excluded and entities behind blocks are not shown.
+- Hitbox Viewer draws projected outlines of visible non-player entities in local singleplayer.
+- ESP and hitbox overlays exclude players and require line of sight; no through-wall reveal.
+
+## UI polish
+- Shared rounded drawing primitives for the title screen and ClickGUI.
+- Animated title screen grid and panel reveal.
 
 ## Diagnostic scope
 Combat Diagnostics and Target HUD inspect non-player entities only in local singleplayer. They do not attack entities, change camera rotation, or send interaction packets. Block Outline remains a vanilla-style utility placeholder.

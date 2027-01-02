@@ -169,12 +169,20 @@ public final class MobEspRenderer {
                 .orElse(false);
     }
 
+    private static boolean hitboxViewerEnabled() {
+        return NexusClient.MODULES.find("Hitbox Viewer")
+                .map(Module::isEnabled)
+                .orElse(false);
+    }
+
     private static void render(
             GuiGraphicsExtractor graphics,
             DeltaTracker deltaTracker
     ) {
         Minecraft mc = Minecraft.getInstance();
-        if (!enabled() || !mc.hasSingleplayerServer()
+        boolean mobEspEnabled = enabled();
+        boolean hitboxesEnabled = hitboxViewerEnabled();
+        if ((!mobEspEnabled && !hitboxesEnabled) || !mc.hasSingleplayerServer()
                 || mc.player == null || mc.level == null
                 || mc.options.hideGui) {
             return;
@@ -243,16 +251,16 @@ public final class MobEspRenderer {
                 continue;
             }
 
-            if (tracers) {
+            if (mobEspEnabled && tracers) {
                 drawLine(graphics, screenWidth / 2, screenHeight - 8,
                         (x1 + x2) / 2, y2, color);
             }
 
-            if (boxes) {
+            if ((mobEspEnabled && boxes) || hitboxesEnabled) {
                 drawOutline(graphics, x1, y1, x2, y2, color);
             }
 
-            if (healthBars) {
+            if (mobEspEnabled && healthBars) {
                 float ratio = Mth.clamp(
                         entity.getHealth() / Math.max(1.0F, entity.getMaxHealth()),
                         0.0F,
@@ -268,7 +276,7 @@ public final class MobEspRenderer {
                 }
             }
 
-            if (names) {
+            if (mobEspEnabled && names) {
                 String label = entity.getDisplayName().getString()
                         + "  " + String.format(Locale.ROOT, "%.1fm",
                         mc.player.distanceTo(entity));

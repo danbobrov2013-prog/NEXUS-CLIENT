@@ -45,6 +45,12 @@ public final class ModuleManager {
         ));
 
         register(new Module(
+                "Hitbox Viewer",
+                "Displays visible non-player entity hitbox outlines in a local singleplayer test world.",
+                ModuleCategory.VISUALS
+        ));
+
+        register(new Module(
                 "Coordinates",
                 "Displays the player's current XYZ block coordinates.",
                 ModuleCategory.PLAYER
