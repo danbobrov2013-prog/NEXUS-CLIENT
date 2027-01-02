@@ -122,7 +122,7 @@ public final class NexusHudFeatures {
             dimension = "CUSTOM";
         }
 
-        long dayTime = Math.floorMod(mc.level.getDayTime(), 24000L);
+        long dayTime = Math.floorMod(mc.level.getDefaultClockTime(), 24000L);
         int hour = (int) (((dayTime / 1000L) + 6L) % 24L);
         int minute = (int) ((dayTime % 1000L) * 60L / 1000L);
 
