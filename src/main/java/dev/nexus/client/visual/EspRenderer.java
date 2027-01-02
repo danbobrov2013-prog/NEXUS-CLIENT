@@ -27,7 +27,7 @@ import java.util.function.Predicate;
 
 /**
  * Native Minecraft 26.1.2 HUD ESP renderer.
- * Uses real render camera + partial tick + options FOV for projection.
+ * Uses real render camera + partial tick + camera FOV for projection.
  */
 public final class EspRenderer {
     private static final int[] COLORS = {
@@ -138,7 +138,7 @@ public final class EspRenderer {
         int height = mc.getWindow().getGuiScaledHeight();
         if (width <= 0 || height <= 0) return;
 
-        Projection projection = createProjection(mc, width, height, partialTick);
+        Projection projection = createProjection(mc, width, height);
         if (projection == null) return;
 
         AABB searchBox = mc.player.getBoundingBox().inflate(effectiveRange);
@@ -193,15 +193,14 @@ public final class EspRenderer {
     private static Projection createProjection(
             Minecraft mc,
             int width,
-            int height,
-            float partialTick
+            int height
     ) {
         Camera camera = mc.gameRenderer.getMainCamera();
-        Vec3 camPos = camera.getPosition();
+        Vec3 camPos = camera.position();
 
-        // getLookVector() возвращает org.joml.Vector3f
-        org.joml.Vector3f look = camera.getLookVector();
-        Vec3 forward = new Vec3(look.x, look.y, look.z).normalize();
+        // forwardVector() возвращает org.joml.Vector3fc
+        org.joml.Vector3fc look = camera.forwardVector();
+        Vec3 forward = new Vec3(look.x(), look.y(), look.z()).normalize();
 
         Vec3 right = forward.cross(new Vec3(0.0, 1.0, 0.0));
         if (right.lengthSqr() < 1.0E-6) {
@@ -211,11 +210,9 @@ public final class EspRenderer {
         }
         Vec3 up = right.cross(forward).normalize();
 
-        // getFov() приватный, берём FOV из настроек
-        float fov = mc.options.fov().get();
+        float fov = camera.getFov();
         double tanHalfFov = Math.tan(Math.toRadians(fov * 0.5));
 
-        // aspect по GUI-размеру, т.к. width/height — это GUI-координаты
         double aspect = width / (double) Math.max(1, height);
 
         return new Projection(
