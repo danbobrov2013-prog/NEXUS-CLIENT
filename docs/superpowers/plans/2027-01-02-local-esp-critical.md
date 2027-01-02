@@ -40,7 +40,7 @@
 - Modify: `build.gradle`
 
 **Interfaces:**
-- Produces: `EspVisibilityPolicy.shouldRenderEntity(boolean, boolean, boolean)` and `CriticalHitGate.canCriticalHit(float, double, boolean, boolean, boolean, boolean, boolean, boolean)`; `CriticalHitGate.shouldStartJump(boolean, boolean, boolean, boolean, boolean, boolean, boolean)`.
+- Produces: `EspVisibilityPolicy.shouldRenderEntity(boolean, boolean, boolean)` and `CriticalHitGate.canCriticalHit(double, double, boolean, boolean, boolean, boolean, boolean, boolean)`; `CriticalHitGate.shouldStartJump(boolean, boolean, boolean, boolean, boolean, boolean, boolean)`.
 
 - [ ] **Step 1: Add JUnit 5 test infrastructure and write failing tests first.**
 - [ ] **Step 2: Run `gradle test` and confirm the new tests fail because the production policy classes do not yet exist.**
