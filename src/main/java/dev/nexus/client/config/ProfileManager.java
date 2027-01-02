@@ -102,7 +102,7 @@ public final class ProfileManager {
 
             for (Map.Entry<String, JsonElement> entry : files.entrySet()) {
                 String fileName = entry.getKey();
-                if (!fileName.startsWith("nexus-") || fileName.contains("..")) continue;
+                if (!fileName.matches("nexus-[A-Za-z0-9._-]+")) continue;
                 byte[] bytes = Base64.getDecoder().decode(entry.getValue().getAsString());
                 Files.write(config.resolve(fileName), bytes);
             }
@@ -121,6 +121,7 @@ public final class ProfileManager {
             HudManager.INSTANCE.load();
             ThemeManager.INSTANCE.load();
             ClientConfig.INSTANCE.load();
+            ClientConfig.INSTANCE.applyPerformanceMode();
             writeActive(safe);
             return true;
         } catch (Exception exception) {
@@ -138,7 +139,7 @@ public final class ProfileManager {
         try {
             JsonObject json = JsonParser.parseString(Files.readString(oldPath)).getAsJsonObject();
             json.addProperty("name", newSafe);
-            writeProfile(newSafe, json);
+            if (!writeProfile(newSafe, json)) return false;
             Files.deleteIfExists(oldPath);
             if (activeProfile().equalsIgnoreCase(oldSafe)) writeActive(newSafe);
             return true;

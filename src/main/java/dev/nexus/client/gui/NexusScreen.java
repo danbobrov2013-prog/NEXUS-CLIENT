@@ -211,6 +211,7 @@ public final class NexusScreen extends Screen {
     private void applyNextProfile() {
         String profile = PROFILES[profileIndex];
         modules.applyProfile(profile);
+        ToastManager.INSTANCE.push("Profile: " + profile);
         profileIndex = (profileIndex + 1) % PROFILES.length;
         ensureSelectedModule();
         compactPage = 0;
@@ -222,6 +223,7 @@ public final class NexusScreen extends Screen {
             module.setEnabled(false);
         }
         modules.saveSettings();
+        ToastManager.INSTANCE.push("All modules disabled");
         ensureSelectedModule();
         rebuildNexusWidgets();
     }
@@ -629,6 +631,8 @@ public final class NexusScreen extends Screen {
                 ButtonKind.ACTION, selectedModule.isEnabled(), accent(), () -> {
                     selectedModule.toggle();
                     modules.saveSettings();
+                    ToastManager.INSTANCE.push(selectedModule.name() + " → "
+                            + (selectedModule.isEnabled() ? "ON" : "OFF"));
                     rebuildNexusWidgets();
                 });
 

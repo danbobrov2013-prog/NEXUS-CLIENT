@@ -2,6 +2,7 @@ package dev.nexus.client.module;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.nexus.client.NexusClient;
+import dev.nexus.client.ui.ToastManager;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -73,6 +74,8 @@ public final class KeybindManager {
                     continue;
                 }
                 module.toggle();
+                ToastManager.INSTANCE.push(module.name() + " → "
+                        + (module.isEnabled() ? "ON" : "OFF"));
                 changed = true;
             }
         }

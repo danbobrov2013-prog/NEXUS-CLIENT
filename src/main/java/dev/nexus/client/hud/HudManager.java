@@ -41,10 +41,10 @@ public final class HudManager {
         if (!elements.isEmpty()) return;
         int bottom = Math.max(32, mc.getWindow().getGuiScaledHeight() - 160);
         register(new WatermarkElement(4, 4));
-        register(new FpsElement(4, 22));
-        register(new PingElement(4, 36));
-        register(new CoordinatesElement(4, 50));
-        register(new DirectionElement(4, 64));
+        register(new FpsElement(4, 24));
+        register(new PingElement(4, 40));
+        register(new CoordinatesElement(4, 56));
+        register(new DirectionElement(4, 72));
         register(new KeystrokesElement(4, bottom));
         register(new ArmorStatusElement(4, 98));
         register(new PotionEffectsElement(4, 122));
