@@ -29,6 +29,9 @@ public final class KeybindManager {
     private final Map<String, KeyMapping> mappings = new LinkedHashMap<>();
     private String capturingModule;
     private boolean suppressNextTick;
+    private String pendingModule;
+    private String pendingConflictModule;
+    private int pendingKeyCode = GLFW.GLFW_KEY_UNKNOWN;
 
     public KeybindManager(ModuleManager modules) {
         this.modules = modules;
@@ -102,7 +105,39 @@ public final class KeybindManager {
     public void beginCapture(String moduleName) {
         if (mappings.containsKey(moduleName)) {
             capturingModule = moduleName;
+            pendingModule = null;
+            pendingConflictModule = null;
+            pendingKeyCode = GLFW.GLFW_KEY_UNKNOWN;
         }
+    }
+
+    public boolean hasPendingConflict() {
+        return pendingModule != null && pendingConflictModule != null;
+    }
+
+    public String pendingModule() {
+        return pendingModule == null ? "" : pendingModule;
+    }
+
+    public String pendingConflictModule() {
+        return pendingConflictModule == null ? "" : pendingConflictModule;
+    }
+
+    public void confirmConflictReplacement() {
+        if (!hasPendingConflict()) return;
+        String target = pendingModule;
+        int keyCode = pendingKeyCode;
+        pendingModule = null;
+        pendingConflictModule = null;
+        pendingKeyCode = GLFW.GLFW_KEY_UNKNOWN;
+        assign(target, keyCode);
+    }
+
+    public void cancelConflictReplacement() {
+        pendingModule = null;
+        pendingConflictModule = null;
+        pendingKeyCode = GLFW.GLFW_KEY_UNKNOWN;
+        suppressNextTick = true;
     }
 
     public boolean isCapturing() {
@@ -115,6 +150,7 @@ public final class KeybindManager {
 
     public void cancelCapture() {
         capturingModule = null;
+        cancelConflictReplacement();
         suppressNextTick = true;
     }
 
@@ -146,8 +182,26 @@ public final class KeybindManager {
             return true;
         }
 
+        String conflict = findConflict(keyCode, target);
+        if (conflict != null) {
+            pendingModule = target;
+            pendingConflictModule = conflict;
+            pendingKeyCode = keyCode;
+            return true;
+        }
+
         assign(target, keyCode);
         return true;
+    }
+
+    private String findConflict(int keyCode, String excludedModule) {
+        for (Map.Entry<String, KeyMapping> entry : mappings.entrySet()) {
+            if (entry.getKey().equals(excludedModule) || entry.getValue().isUnbound()) continue;
+            if (KeyMappingHelper.getBoundKeyOf(entry.getValue()).getValue() == keyCode) {
+                return entry.getKey();
+            }
+        }
+        return null;
     }
 
     public void clear(String moduleName) {

@@ -53,7 +53,8 @@ public final class NexusKeybindScreen extends Screen {
     }
 
     private int pageSize() {
-        int available = panelHeight() - 142;
+        int available = panelHeight() - 142
+                - (NexusClient.KEYBINDS != null && NexusClient.KEYBINDS.hasPendingConflict() ? 38 : 0);
         int rows = Math.max(1, available / (compactLayout() ? 39 : 42));
         return Math.min(compactLayout() ? 7 : 10, rows);
     }
@@ -72,7 +73,19 @@ public final class NexusKeybindScreen extends Screen {
         int top = panelTop();
         int rowHeight = compactLayout() ? 32 : 34;
         int gap = compactLayout() ? 6 : 7;
-        int startY = top + 104;
+        boolean conflictPending = NexusClient.KEYBINDS.hasPendingConflict();
+        if (conflictPending) {
+            addRenderableWidget(Button.builder(Component.literal("REPLACE"), button -> {
+                NexusClient.KEYBINDS.confirmConflictReplacement();
+                init();
+            }).bounds(left + 12, top + 78, 104, 32).build());
+            addRenderableWidget(Button.builder(Component.literal("CANCEL"), button -> {
+                NexusClient.KEYBINDS.cancelConflictReplacement();
+                init();
+            }).bounds(left + 122, top + 78, 92, 32).build());
+        }
+
+        int startY = top + (conflictPending ? 132 : 104);
         int bindWidth = compactLayout() ? 58 : 70;
         int clearWidth = compactLayout() ? 54 : 62;
 
@@ -119,6 +132,13 @@ public final class NexusKeybindScreen extends Screen {
     public boolean keyPressed(KeyEvent event) {
         if (NexusClient.KEYBINDS.isCapturing()) {
             NexusClient.KEYBINDS.capture(event.key());
+            init();
+            return true;
+        }
+        if (NexusClient.KEYBINDS.hasPendingConflict()
+                && event.key() == GLFW.GLFW_KEY_ESCAPE) {
+            NexusClient.KEYBINDS.cancelConflictReplacement();
+            init();
             return true;
         }
         if (event.key() == GLFW.GLFW_KEY_ESCAPE) {
@@ -142,7 +162,7 @@ public final class NexusKeybindScreen extends Screen {
         int start = page * size;
         int rowHeight = compactLayout() ? 32 : 34;
         int gap = compactLayout() ? 6 : 7;
-        int startY = panelTop() + 104;
+        int startY = panelTop() + (NexusClient.KEYBINDS.hasPendingConflict() ? 132 : 104);
         for (int i = start; i < Math.min(entries.size(), start + size); i++) {
             int y = startY + (i - start) * (rowHeight + gap);
             NexusUi.roundedFill(graphics, panelLeft() + 10, y - 2,
@@ -171,7 +191,7 @@ public final class NexusKeybindScreen extends Screen {
 
         int rowHeight = compactLayout() ? 32 : 34;
         int gap = compactLayout() ? 6 : 7;
-        int startY = top + 104;
+        int startY = top + (NexusClient.KEYBINDS.hasPendingConflict() ? 132 : 104);
         int nameWidth = Math.max(84, panelWidth() - 260);
 
         for (int i = page * size; i < Math.min(entries.size(), (page + 1) * size); i++) {
@@ -193,7 +213,12 @@ public final class NexusKeybindScreen extends Screen {
                     right - 142, y + 11, entry.enabled() ? ACCENT : MUTED, true);
         }
 
-        if (NexusClient.KEYBINDS.isCapturing()) {
+        if (NexusClient.KEYBINDS.hasPendingConflict()) {
+            graphics.text(font, "KEY ALREADY BOUND TO  " + NexusClient.KEYBINDS.pendingConflictModule(),
+                    left + 14, top + 48, DANGER, true);
+            graphics.text(font, "Replace its binding with " + NexusClient.KEYBINDS.pendingModule()
+                    + " or cancel the operation.", left + 14, top + 62, TEXT, false);
+        } else if (NexusClient.KEYBINDS.isCapturing()) {
             graphics.text(font, "PRESS A KEY  •  ESC CANCEL  •  BACKSPACE CLEAR",
                     left + 14, top + 48, DANGER, true);
             graphics.text(font, "WAITING FOR: " + NexusClient.KEYBINDS.capturingModule(),
