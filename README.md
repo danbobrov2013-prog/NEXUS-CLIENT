@@ -22,7 +22,7 @@ A client-side Fabric utility client for Minecraft Java 26.1.2.
 - Responsive layout for narrow GUI sizes and touch-sized buttons.
 - Native Screen buttons preserve normal mouse/touch activation.
 - Eight accent themes and enabled-only filter.
-- Dedicated Mob ESP, Target HUD and Mob Focus Preview settings pages.
+- Dedicated KillAura, Player/Mob ESP and Target HUD settings pages.
 - Compact top-tab layout and paging for narrow/touch screens.
 - Staggered fade/slide transitions, hover glow and animated module switches.
 - Responsive three-area layout: category navigation, module cards, and a details panel.
@@ -49,27 +49,33 @@ A client-side Fabric utility client for Minecraft Java 26.1.2.
 - Settings persist in `config/nexus-chinahat.properties`; swimming, elytra flight and crouching players are skipped.
 
 ## Mob visuals
-- Mob ESP draws screen-space boxes, optional labels, health bars and tracers.
-- Mob ESP settings: range, box visibility, filled boxes, labels, health bars, tracers and color.
+- Mob ESP and Player ESP draw screen-space boxes, labels, health bars and tracers for visible entities.
+- Shared Entity ESP settings: range, boxes, filled boxes, names, health bars, tracers and color.
 - Mob Radar settings: range, radius/size and distance labels.
 - Quick profiles: Balanced, Performance and Visuals.
 - Hitbox Viewer draws projected outlines of visible non-player entities in local singleplayer.
 - Mob Radar displays a circular, heading-relative map of visible non-player mobs.
-- ESP and hitbox overlays exclude players and require line of sight; no through-wall reveal.
+- Player ESP and Mob ESP are independent; both require line of sight and never reveal entities through walls.
 
 ## UI polish
 - Shared rounded drawing primitives for the title screen and ClickGUI.
 - Animated title screen grid and panel reveal.
 
-## Mob Focus Preview
-- Searches visible non-player living entities in local singleplayer.
-- Configurable range, FOV, sorting and visual smoothing preview.
-- Shows selected entity, distance, angular error and calculated yaw/pitch deltas.
-- Settings persist to `config/nexus-mob-focus.properties`.
-- Preview calculations never write player camera rotation and never issue attacks or interaction packets.
+## KillAura
+- Selects living player and mob entities with configurable range, FOV and priority (distance, health or angle).
+- Independent player/mob target switches; spectators, allies/friends and entities without line of sight are ignored.
+- Rotation supports smooth interpolation with a configurable rotation speed.
+- Attack cadence is configurable; vanilla client attack cooldown and the configured range/line-of-sight checks are retained.
+- Optional multi-target rotation/selection and live target diagnostics.
+- Settings persist to `config/nexus-killaura.properties`.
+- KillAura is disabled by default and must be explicitly enabled from ClickGUI.
 
-## Diagnostic scope
-Mob Focus Preview and Target HUD inspect non-player entities only in local singleplayer. They do not attack entities, change camera rotation, or send interaction packets. Block Outline remains a vanilla-style utility placeholder.
+## Entity ESP
+- Player ESP and Mob ESP are separate module switches.
+- Player outlines use a distinct accent color; mob outlines use the selected theme color.
+- Candidate entities are sorted nearest-first before the 64-entity render cap.
+- The overlay requires line of sight; it does not render through blocks.
+- Right-click a module card to open its settings. Left-click toggles the module.
 
 ## XRay compatibility
 The unsupported XRay renderer hook has been removed. The compatibility controller remains inert and does not filter block rendering.
@@ -90,7 +96,7 @@ The JAR is written to `build/libs/`.
 - Features: outline box, filled box, name, health bar, tracer, distance.
 - Supports `setColor(int argb)` and `setMaxDistance(float)`.
 - Retains existing Mob ESP settings in `config/nexus-mob-esp.properties`.
-- Local singleplayer only; Player entities are excluded and line of sight is required.
+- Visible player and mob entities are supported; line of sight is required.
 - No ImGui binding, ImGui backend, GLFW dependency or direct OpenGL calls.
 - Examples are in `EspRendererExamples`, using `Mob.class::isInstance` and `LivingEntity.class::isInstance`.
 
