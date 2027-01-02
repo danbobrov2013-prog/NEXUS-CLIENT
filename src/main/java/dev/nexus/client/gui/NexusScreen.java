@@ -372,9 +372,21 @@ public final class NexusScreen extends Screen {
                     () -> NexusClient.SPIDER.setResetFallDistance(
                             !NexusClient.SPIDER.isResetFallDistance()));
         } else {
-            addStyledButton("SCOPE: SINGLEPLAYER ONLY", x, row1,
-                    Math.max(130, buttonX - x - 8), 28,
-                    ButtonKind.ACTION, true, accent(), () -> {});
+            addStyledButton(String.format(Locale.ROOT, "SPEED PRESET: %.1fx",
+                            NexusClient.NOCLIP.getSpeed()),
+                    x, row1, Math.max(130, buttonX - x - 8), 28,
+                    ButtonKind.ACTION, false, accent(), () -> {
+                        float[] presets = {0.5F, 1.0F, 1.5F, 2.0F, 3.0F};
+                        int current = 0;
+                        for (int i = 0; i < presets.length; i++) {
+                            if (Math.abs(presets[i] - NexusClient.NOCLIP.getSpeed()) < 0.01F) {
+                                current = i;
+                                break;
+                            }
+                        }
+                        NexusClient.NOCLIP.setSpeed(presets[(current + 1) % presets.length]);
+                        rebuildNexusWidgets();
+                    });
             addStyledButton("MODE: " + NexusClient.NOCLIP.getMode().toUpperCase(Locale.ROOT),
                     x, row2, Math.max(112, buttonX - x - 8), 28,
                     ButtonKind.ACTION, false, accent(), () -> {
@@ -1633,6 +1645,13 @@ public final class NexusScreen extends Screen {
             graphics.text(font, "VISIBLE ENTITY OVERLAY", x, top + 229, MUTED, false);
             graphics.text(font, "Player and mob filters are independent.", x, top + 244, MUTED, false);
             graphics.text(font, "FILLED BOXES  " + onOff(EspRenderer.showFilledBoxes()),
+                    x, top + 262, MUTED, false);
+        } else if (selectedModule.name().equalsIgnoreCase("Auto Eat")) {
+            graphics.text(font, "HOTBAR FOOD HELPER", x, top + 229, MUTED, false);
+            graphics.text(font, "HUNGER THRESHOLD  "
+                            + NexusClient.AUTO_EAT.getHungerThreshold(),
+                    x, top + 244, MUTED, false);
+            graphics.text(font, "Integrated singleplayer only.",
                     x, top + 262, MUTED, false);
         } else if (selectedModule.name().equalsIgnoreCase("Mob Radar")) {
             graphics.text(font, "LOCAL MOB RADAR", x, top + 229, MUTED, false);
