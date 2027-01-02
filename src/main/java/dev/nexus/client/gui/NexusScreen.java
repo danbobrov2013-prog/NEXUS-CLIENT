@@ -331,6 +331,7 @@ public final class NexusScreen extends Screen {
                 ? contentLeft() + contentWidth() - 74
                 : x + Math.max(108, detailsWidth() - 91);
         boolean spider = selectedModule.name().equalsIgnoreCase("Spider");
+
         int row1 = top + (compactLayout() ? 80 : 136);
         int row2 = top + (compactLayout() ? 110 : 180);
         int row3 = top + (compactLayout() ? 140 : 224);
@@ -338,28 +339,42 @@ public final class NexusScreen extends Screen {
         int row5 = top + (compactLayout() ? 200 : 312);
 
         if (spider) {
-            addToggleButton("AUTO LOCAL PROFILE", x, row1,
+            addToggleButton("ADAPTIVE MODE", x, row1,
                     NexusClient.SPIDER.isAutoMode(),
                     () -> NexusClient.SPIDER.setAutoMode(!NexusClient.SPIDER.isAutoMode()));
             addStyledButton("MODE: " + NexusClient.SPIDER.getMode().toUpperCase(Locale.ROOT),
                     x, row2, Math.max(112, buttonX - x - 8), 28,
                     ButtonKind.ACTION, false, accent(), () -> {
-                        NexusClient.SPIDER.setMode(
-                                "Local".equals(NexusClient.SPIDER.getMode()) ? "Off" : "Local");
+                        String[] modes = {"Smooth", "Pulse", "Step"};
+                        int current = java.util.Arrays.asList(modes)
+                                .indexOf(NexusClient.SPIDER.getMode());
+                        NexusClient.SPIDER.setMode(modes[(current + 1) % modes.length]);
                         rebuildNexusWidgets();
                     });
             addSettingButton("-", buttonX, row3, () -> {
-                NexusClient.SPIDER.setClimbSpeed(NexusClient.SPIDER.getClimbSpeed() - 0.05F);
+                NexusClient.SPIDER.setClimbSpeed(NexusClient.SPIDER.getClimbSpeed() - 0.02F);
                 rebuildNexusWidgets();
             });
             addSettingButton("+", buttonX + 34, row3, () -> {
-                NexusClient.SPIDER.setClimbSpeed(NexusClient.SPIDER.getClimbSpeed() + 0.05F);
+                NexusClient.SPIDER.setClimbSpeed(NexusClient.SPIDER.getClimbSpeed() + 0.02F);
                 rebuildNexusWidgets();
             });
+            addSettingButton("-", buttonX, row4, () -> {
+                NexusClient.SPIDER.setPulseInterval(NexusClient.SPIDER.getPulseInterval() - 1);
+                rebuildNexusWidgets();
+            });
+            addSettingButton("+", buttonX + 34, row4, () -> {
+                NexusClient.SPIDER.setPulseInterval(NexusClient.SPIDER.getPulseInterval() + 1);
+                rebuildNexusWidgets();
+            });
+            addToggleButton("RESET FALL DISTANCE", x, row5,
+                    NexusClient.SPIDER.isResetFallDistance(),
+                    () -> NexusClient.SPIDER.setResetFallDistance(
+                            !NexusClient.SPIDER.isResetFallDistance()));
         } else {
-            addToggleButton("AUTO LOCAL PROFILE", x, row1,
-                    NexusClient.NOCLIP.isAutoMode(),
-                    () -> NexusClient.NOCLIP.setAutoMode(!NexusClient.NOCLIP.isAutoMode()));
+            addStyledButton("SCOPE: SINGLEPLAYER ONLY", x, row1,
+                    Math.max(130, buttonX - x - 8), 28,
+                    ButtonKind.ACTION, true, accent(), () -> {});
             addStyledButton("MODE: " + NexusClient.NOCLIP.getMode().toUpperCase(Locale.ROOT),
                     x, row2, Math.max(112, buttonX - x - 8), 28,
                     ButtonKind.ACTION, false, accent(), () -> {
