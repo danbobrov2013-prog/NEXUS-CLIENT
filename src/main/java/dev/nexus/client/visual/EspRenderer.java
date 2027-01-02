@@ -11,9 +11,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -22,6 +24,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.HashMap;
@@ -51,6 +54,21 @@ public final class EspRenderer {
     private static boolean healthBars = true;
     private static boolean tracers;
     private static boolean distance = true;
+
+    private static boolean showHp = true;
+    private static boolean showHpNumbers = true;
+    private static boolean showHpBar = true;
+    private static boolean showArmor = true;
+    private static boolean showArmorPercent = true;
+    private static boolean showWeapon = true;
+    private static boolean showOffhand;
+    private static float infoScale = 1.0F;
+
+    private static final EquipmentSlot[] ARMOR_SLOTS = {
+            EquipmentSlot.HEAD, EquipmentSlot.CHEST,
+            EquipmentSlot.LEGS, EquipmentSlot.FEET
+    };
+    private static final String[] ARMOR_LABELS = {"H", "C", "L", "B"};
 
     private float maxDistance = 128.0F;
 
@@ -207,8 +225,8 @@ public final class EspRenderer {
             if (drawMobEsp && names) {
                 drawName(gfx, mc, entity, x1, y1, x2, width);
             }
-            if (drawMobEsp && distance) {
-                drawDistance(gfx, mc, entity, x1, x2, y2, height);
+            if (drawMobEsp) {
+                drawEntityInfo(gfx, mc, entity, x1, x2, y2, height, distance);
             }
 
             rendered++;
@@ -365,6 +383,157 @@ public final class EspRenderer {
         gfx.text(mc.font, label, tx, ty, 0xFFF1F7F4, true);
     }
 
+    private static void drawEntityInfo(
+            GuiGraphicsExtractor gfx, Minecraft mc, LivingEntity entity,
+            int x1, int x2, int y2, int screenHeight, boolean showDistance
+    ) {
+        if (entity == null || mc == null) return;
+
+        List<InfoLine> lines = new ArrayList<>(5);
+        boolean drawHpBar = showHp && showHpBar;
+        float hpRatio = Mth.clamp(
+                entity.getHealth() / Math.max(1.0F, entity.getMaxHealth()),
+                0.0F, 1.0F
+        );
+
+        if (showHp && showHpNumbers) {
+            lines.add(new InfoLine(
+                    String.format(Locale.ROOT, "HP %.1f / %.1f",
+                            entity.getHealth(), entity.getMaxHealth()),
+                    healthColor(hpRatio)
+            ));
+        }
+
+        if (showArmor) {
+            String armorLine = buildArmorLine(entity);
+            if (armorLine != null) lines.add(new InfoLine(armorLine, 0xFFE5ECE9));
+        }
+
+        if (showWeapon) {
+            ItemStack mainHand = entity.getMainHandItem();
+            if (!mainHand.isEmpty()) {
+                lines.add(new InfoLine("Main: " + mainHand.getHoverName().getString(),
+                        0xFFF1F7F4));
+            }
+        }
+
+        if (showOffhand) {
+            ItemStack offhand = entity.getOffhandItem();
+            if (!offhand.isEmpty()) {
+                lines.add(new InfoLine("Offhand: " + offhand.getHoverName().getString(),
+                        0xFFB8D6FF));
+            }
+        }
+
+        if (showDistance) {
+            lines.add(new InfoLine(
+                    String.format(Locale.ROOT, "%.1fm", mc.player.distanceTo(entity)),
+                    withAlpha(color, 235)
+            ));
+        }
+
+        if (!drawHpBar && lines.isEmpty()) return;
+
+        float scale = Mth.clamp(infoScale, 0.5F, 2.0F);
+        int maxLogicalWidth = Math.max(20,
+                (int) Math.floor((screenWidth - 8.0F) / scale));
+        int maxLineWidth = 40;
+        List<InfoLine> fittedLines = new ArrayList<>(lines.size());
+        for (InfoLine line : lines) {
+            String fitted = fitInfoText(mc, line.text(), maxLogicalWidth);
+            fittedLines.add(new InfoLine(fitted, line.color()));
+            maxLineWidth = Math.max(maxLineWidth, cachedTextWidth(mc, fitted));
+        }
+
+        float scaledBlockWidth = maxLineWidth * scale;
+        float centerX = (x1 + x2) * 0.5F;
+        float halfWidth = scaledBlockWidth * 0.5F;
+        if (scaledBlockWidth >= screenWidth - 4.0F) {
+            centerX = screenWidth * 0.5F;
+        } else {
+            centerX = Mth.clamp(centerX, halfWidth + 2.0F,
+                    screenWidth - halfWidth - 2.0F);
+        }
+
+        int logicalHeight = (drawHpBar ? 5 : 0) + fittedLines.size() * 11;
+        int scaledHeight = (int) Math.ceil(logicalHeight * scale);
+        int blockTop = Math.min(y2 + 3, screenHeight - scaledHeight - 2);
+        blockTop = Math.max(2, blockTop);
+
+        gfx.pose().pushMatrix();
+        gfx.pose().translate(centerX, blockTop);
+        gfx.pose().scale(scale, scale);
+        gfx.pose().translate(-centerX, -blockTop);
+
+        int cursorY = blockTop;
+        if (drawHpBar) {
+            int barX = Math.round(centerX - 20.0F);
+            int fillWidth = Math.round(40.0F * hpRatio);
+            gfx.fill(barX, cursorY, barX + 40, cursorY + 3, 0xCC101619);
+            if (fillWidth > 0) {
+                gfx.fill(barX, cursorY, barX + fillWidth, cursorY + 3,
+                        healthColor(hpRatio));
+            }
+            cursorY += 6;
+        }
+
+        for (InfoLine line : fittedLines) {
+            int textWidth = cachedTextWidth(mc, line.text());
+            int textX = Math.round(centerX - textWidth * 0.5F);
+            textX = Mth.clamp(textX, 2, Math.max(2, screenWidth - textWidth - 2));
+            gfx.text(mc.font, line.text(), textX, cursorY, line.color(), true);
+            cursorY += 11;
+        }
+
+        gfx.pose().popMatrix();
+    }
+
+    private static String buildArmorLine(LivingEntity entity) {
+        StringBuilder value = new StringBuilder("ARMOR");
+        int equipped = 0;
+
+        for (int i = 0; i < ARMOR_SLOTS.length; i++) {
+            ItemStack stack = entity.getItemBySlot(ARMOR_SLOTS[i]);
+            if (stack.isEmpty()) continue;
+
+            equipped++;
+            value.append(' ').append(ARMOR_LABELS[i]);
+            if (showArmorPercent) {
+                int maxDamage = stack.getMaxDamage();
+                int percent = stack.isDamageableItem() && maxDamage > 0
+                        ? Math.round((maxDamage - stack.getDamageValue())
+                                * 100.0F / maxDamage)
+                        : 100;
+                value.append(' ').append(Mth.clamp(percent, 0, 100)).append('%');
+            }
+        }
+
+        if (equipped == 0) return entity instanceof Player ? "ARMOR —" : null;
+        return value.toString();
+    }
+
+    private static int healthColor(float ratio) {
+        if (ratio > 0.5F) return 0xFF35E69A;
+        if (ratio >= 0.2F) return 0xFFFFB84D;
+        return 0xFFFF6E82;
+    }
+
+    private static String fitInfoText(Minecraft mc, String value, int maxWidth) {
+        if (value == null || value.isEmpty() || cachedTextWidth(mc, value) <= maxWidth) {
+            return value == null ? "" : value;
+        }
+
+        String suffix = "…";
+        String result = value;
+        while (!result.isEmpty()
+                && cachedTextWidth(mc, result + suffix) > maxWidth) {
+            result = result.substring(0, result.length() - 1);
+        }
+        return result + suffix;
+    }
+
+    private record InfoLine(String text, int color) {}
+
     private static void drawDistance(
             GuiGraphicsExtractor gfx, Minecraft mc, LivingEntity entity,
             int x1, int x2, int y2, int screenHeight
@@ -429,6 +598,14 @@ public final class EspRenderer {
             tracers = Boolean.parseBoolean(p.getProperty("tracers", "false"));
             filledBoxes = Boolean.parseBoolean(p.getProperty("filledBoxes", "false"));
             distance = Boolean.parseBoolean(p.getProperty("distance", "true"));
+            showHp = Boolean.parseBoolean(p.getProperty("showHp", "true"));
+            showHpNumbers = Boolean.parseBoolean(p.getProperty("showHpNumbers", "true"));
+            showHpBar = Boolean.parseBoolean(p.getProperty("showHpBar", "true"));
+            showArmor = Boolean.parseBoolean(p.getProperty("showArmor", "true"));
+            showArmorPercent = Boolean.parseBoolean(p.getProperty("showArmorPercent", "true"));
+            showWeapon = Boolean.parseBoolean(p.getProperty("showWeapon", "true"));
+            showOffhand = Boolean.parseBoolean(p.getProperty("showOffhand", "false"));
+            infoScale = readFloat(p, "infoScale", 1.0F, 0.5F, 2.0F);
         } catch (IOException exception) {
             NexusClient.LOGGER.error("Could not load ESP settings", exception);
         }
@@ -445,6 +622,14 @@ public final class EspRenderer {
         p.setProperty("tracers", Boolean.toString(tracers));
         p.setProperty("filledBoxes", Boolean.toString(filledBoxes));
         p.setProperty("distance", Boolean.toString(distance));
+        p.setProperty("showHp", Boolean.toString(showHp));
+        p.setProperty("showHpNumbers", Boolean.toString(showHpNumbers));
+        p.setProperty("showHpBar", Boolean.toString(showHpBar));
+        p.setProperty("showArmor", Boolean.toString(showArmor));
+        p.setProperty("showArmorPercent", Boolean.toString(showArmorPercent));
+        p.setProperty("showWeapon", Boolean.toString(showWeapon));
+        p.setProperty("showOffhand", Boolean.toString(showOffhand));
+        p.setProperty("infoScale", Float.toString(infoScale));
 
         Path path = settingsPath();
         try {
@@ -496,6 +681,56 @@ public final class EspRenderer {
     public static boolean showDistance() { return distance; }
     public static void setShowDistance(boolean value) {
         distance = value;
+        saveSettings();
+    }
+
+    public static boolean showHp() { return showHp; }
+    public static void setShowHp(boolean value) { showHp = value; saveSettings(); }
+
+    public static boolean showHpNumbers() { return showHpNumbers; }
+    public static void setShowHpNumbers(boolean value) { showHpNumbers = value; saveSettings(); }
+
+    public static boolean showHpBar() { return showHpBar; }
+    public static void setShowHpBar(boolean value) { showHpBar = value; saveSettings(); }
+
+    public static boolean showArmor() { return showArmor; }
+    public static void setShowArmor(boolean value) { showArmor = value; saveSettings(); }
+
+    public static boolean showArmorPercent() { return showArmorPercent; }
+    public static void setShowArmorPercent(boolean value) { showArmorPercent = value; saveSettings(); }
+
+    public static boolean showWeapon() { return showWeapon; }
+    public static void setShowWeapon(boolean value) { showWeapon = value; saveSettings(); }
+
+    public static boolean showOffhand() { return showOffhand; }
+    public static void setShowOffhand(boolean value) { showOffhand = value; saveSettings(); }
+
+    public static float getInfoScale() { return infoScale; }
+    public static void setInfoScale(float value) {
+        if (Float.isFinite(value)) {
+            infoScale = Mth.clamp(value, 0.5F, 2.0F);
+            saveSettings();
+        }
+    }
+
+    public static void resetSettings() {
+        range = 64;
+        colorIndex = 0;
+        color = COLORS[0];
+        boxes = true;
+        filledBoxes = false;
+        names = true;
+        healthBars = true;
+        tracers = false;
+        distance = true;
+        showHp = true;
+        showHpNumbers = true;
+        showHpBar = true;
+        showArmor = true;
+        showArmorPercent = true;
+        showWeapon = true;
+        showOffhand = false;
+        infoScale = 1.0F;
         saveSettings();
     }
 
