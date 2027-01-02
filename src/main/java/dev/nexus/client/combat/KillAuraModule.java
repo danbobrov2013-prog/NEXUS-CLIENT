@@ -1,6 +1,7 @@
 package dev.nexus.client.combat;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -39,6 +40,9 @@ public final class KillAuraModule {
     private float hpBelow = 20.0F;
     private boolean targetHud = true;
     private boolean fovCircle = false;
+
+    private boolean smartCrits = false;
+    private boolean autoJump = false;
 
     private final TargetSelector targetSelector = new TargetSelector();
     private final RotationController rotationController = new RotationController();
@@ -112,6 +116,10 @@ public final class KillAuraModule {
             );
         }
 
+        if (autoJump && mc.player.onGround() && !mc.player.isInWater()) {
+            mc.player.jumpFromGround();
+        }
+
         if (rotate) {
             if (smoothRotation) {
                 RotationController.Rotation current =
@@ -130,12 +138,50 @@ public final class KillAuraModule {
         }
     }
 
+    private void applyRotation(Minecraft mc, float yaw, float pitch) {
+        mc.player.setYRot(yaw);
+        mc.player.setXRot(Mth.clamp(pitch, -90.0F, 90.0F));
+        syncRotationToServer(mc);
+    }
+
+    /**
+     * Отправляет пакет поворота на сервер (ServerboundMovePlayerPacket.Rot).
+     * Без этого сервер видит старый поворот и отклоняет атаки (или флагает античит).
+     */
+    private void syncRotationToServer(Minecraft mc) {
+        if (mc.getConnection() == null || mc.player == null) return;
+        try {
+            mc.getConnection().send(new ServerboundMovePlayerPacket.Rot(
+                    mc.player.getYRot(),
+                    mc.player.getXRot(),
+                    mc.player.onGround(),
+                    mc.player.horizontalCollision
+            ));
+        } catch (Exception ignored) {
+            // если сигнатура Rot отличается в конкретной версии — обсудим отдельно
+        }
+    }
+
+    private boolean critsReady(Minecraft mc) {
+        if (!smartCrits) return true;
+        if (mc.player.onGround()) return false;
+        if (mc.player.isInWater()) return false;
+        if (mc.player.onClimbable()) return false;
+        if (mc.player.isInLava()) return false;
+        if (mc.player.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS)) return false;
+        if (mc.player.hasEffect(net.minecraft.world.effect.MobEffects.SLOW_FALLING)) return false;
+        if (mc.player.getVehicle() != null) return false;
+        Vec3 m = mc.player.getDeltaMovement();
+        return mc.player.fallDistance > 0.0F || m.y < 0.0;
+    }
+
     private void tryAttack(Minecraft mc, List<LivingEntity> targets) {
         long now = System.currentTimeMillis();
         long delay = 1000L / Math.max(cps, 1);
         if (now - lastAttackMs < delay) return;
 
         if (mc.player.getAttackStrengthScale(0.5F) < 0.95F) return;
+        if (!critsReady(mc)) return;
 
         for (int i = 0; i < targets.size(); i++) {
             int idx = (attackCursor + i) % targets.size();
@@ -151,11 +197,6 @@ public final class KillAuraModule {
         }
     }
 
-    private void applyRotation(Minecraft mc, float yaw, float pitch) {
-        mc.player.setYRot(yaw);
-        mc.player.setXRot(Mth.clamp(pitch, -90.0F, 90.0F));
-    }
-
     private boolean hasArmor(LivingEntity entity) {
         if (!(entity instanceof Player p)) return false;
         return !p.getItemBySlot(EquipmentSlot.HEAD).isEmpty()
@@ -169,7 +210,6 @@ public final class KillAuraModule {
         ItemStack stack = p.getMainHandItem();
         if (stack.isEmpty()) return false;
 
-        // 26.1.2: SwordItem/AxeItem удалены, проверяем через теги предметов
         if (stack.is(ItemTags.SWORDS)) return true;
         if (stack.is(ItemTags.AXES)) return true;
         if (stack.is(ItemTags.TRIDENT_ENCHANTABLE)) return true;
@@ -234,6 +274,12 @@ public final class KillAuraModule {
     public boolean isFovCircle() { return fovCircle; }
     public void setFovCircle(boolean v) { this.fovCircle = v; saveSettings(); }
 
+    public boolean isSmartCrits() { return smartCrits; }
+    public void setSmartCrits(boolean v) { this.smartCrits = v; saveSettings(); }
+
+    public boolean isAutoJump() { return autoJump; }
+    public void setAutoJump(boolean v) { this.autoJump = v; saveSettings(); }
+
     public LivingEntity getLastTarget() { return lastTarget; }
     public List<LivingEntity> getLastTargets() { return lastTargets; }
     public float getRequiredYaw() { return requiredYaw; }
@@ -246,6 +292,7 @@ public final class KillAuraModule {
     public boolean isSmoothPreview() { return smoothPreview; }
     public float getPreviewSmoothingSpeed() { return previewSmoothingSpeed; }
     public TargetSelector getTargetSelector() { return targetSelector; }
+
     public void setSmoothPreview(boolean v) { this.smoothPreview = v; if (!v) previewInitialized = false; }
     public void setPreviewSmoothingSpeed(float speed) { this.previewSmoothingSpeed = Mth.clamp(speed, 30.0F, 720.0F); }
 
@@ -269,6 +316,8 @@ public final class KillAuraModule {
             hpBelow = readFloat(p, "hpBelow", 20.0F, 1.0F, 20.0F);
             targetHud = Boolean.parseBoolean(p.getProperty("targetHud", "true"));
             fovCircle = Boolean.parseBoolean(p.getProperty("fovCircle", "false"));
+            smartCrits = Boolean.parseBoolean(p.getProperty("smartCrits", "false"));
+            autoJump = Boolean.parseBoolean(p.getProperty("autoJump", "false"));
             try {
                 sort = TargetSelector.TargetSort.valueOf(p.getProperty("sort", "DISTANCE"));
             } catch (IllegalArgumentException ignored) {
@@ -295,6 +344,8 @@ public final class KillAuraModule {
         p.setProperty("hpBelow", Float.toString(hpBelow));
         p.setProperty("targetHud", Boolean.toString(targetHud));
         p.setProperty("fovCircle", Boolean.toString(fovCircle));
+        p.setProperty("smartCrits", Boolean.toString(smartCrits));
+        p.setProperty("autoJump", Boolean.toString(autoJump));
         p.setProperty("sort", sort.name());
 
         Path path = settingsPath();
@@ -306,6 +357,27 @@ public final class KillAuraModule {
         } catch (IOException e) {
             System.err.println("[NEXUS] Could not save KillAura settings: " + e.getMessage());
         }
+    }
+
+    public void resetSettings() {
+        range = 4.0F;
+        fov = 120.0F;
+        rotationSpeed = 360.0F;
+        cps = 10;
+        smoothRotation = true;
+        rotate = true;
+        attack = true;
+        multiTarget = false;
+        maxTargets = 2;
+        armorOnly = false;
+        weaponOnly = false;
+        hpBelow = 20.0F;
+        targetHud = true;
+        fovCircle = false;
+        smartCrits = false;
+        autoJump = false;
+        sort = TargetSelector.TargetSort.DISTANCE;
+        saveSettings();
     }
 
     private static float readFloat(Properties p, String key, float fallback, float min, float max) {
