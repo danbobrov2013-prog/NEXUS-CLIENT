@@ -2,6 +2,7 @@ package dev.nexus.client.combat;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 import net.minecraft.client.Minecraft;
@@ -16,10 +17,10 @@ import net.minecraft.world.phys.Vec3;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 
 /**
- * Singleplayer-only target diagnostics inspired by common client HUD patterns.
+ * Singleplayer-only target information HUD.
  *
- * This class only observes entities and displays diagnostic information.
- * It does not attack, change player rotation, or send interaction packets.
+ * This class observes non-player living entities and displays local diagnostics.
+ * It never attacks, changes player rotation, or sends interaction packets.
  */
 public final class TargetInspectorModule {
     public enum TargetSort {
@@ -37,7 +38,13 @@ public final class TargetInspectorModule {
     ) {}
 
     private static final Identifier HUD_ID =
-            Identifier.fromNamespaceAndPath("nexus", "target_inspector");
+            Identifier.fromNamespaceAndPath("nexus", "target_hud");
+
+    private static final int PANEL = 0xD9101420;
+    private static final int ACCENT = 0xFF8B6CFF;
+    private static final int TEXT = 0xFFF2F3FA;
+    private static final int MUTED = 0xFFADB5C8;
+    private static final int BAR_BACKGROUND = 0xFF30384A;
 
     private float range = 6.0F;
     private float fov = 180.0F;
@@ -47,7 +54,9 @@ public final class TargetInspectorModule {
 
     public void setEnabled(boolean enabled) {
         this.enabled = enabled;
-        if (!enabled) snapshot = null;
+        if (!enabled) {
+            snapshot = null;
+        }
     }
 
     public boolean isEnabled() {
@@ -101,8 +110,12 @@ public final class TargetInspectorModule {
                 .map(entity -> {
                     Vec3 toEntity = entity.getEyePosition().subtract(player.getEyePosition());
                     double distance = toEntity.length();
-                    double dot = distance < 1.0E-6 ? 1.0 : look.dot(toEntity.scale(1.0 / distance));
-                    double angle = Math.toDegrees(Math.acos(Mth.clamp(dot, -1.0, 1.0)));
+                    double dot = distance < 1.0E-6
+                            ? 1.0
+                            : look.dot(toEntity.scale(1.0 / distance));
+                    double angle = Math.toDegrees(
+                            Math.acos(Mth.clamp(dot, -1.0, 1.0))
+                    );
                     return new Candidate(entity, distance, angle);
                 })
                 .filter(candidate -> candidate.angle() <= fov * 0.5)
@@ -116,13 +129,16 @@ public final class TargetInspectorModule {
 
         filtered.stream().min(comparator).ifPresentOrElse(candidate -> {
             LivingEntity target = candidate.entity();
+
             double dx = target.getX() - player.getX();
             double dy = target.getEyeY() - player.getEyeY();
             double dz = target.getZ() - player.getZ();
             double horizontal = Math.sqrt(dx * dx + dz * dz);
 
             float targetYaw = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0);
-            float targetPitch = (float) -Math.toDegrees(Math.atan2(dy, horizontal));
+            float targetPitch = (float) -Math.toDegrees(
+                    Math.atan2(dy, horizontal)
+            );
 
             snapshot = new TargetSnapshot(
                     target.getDisplayName().getString(),
@@ -136,28 +152,72 @@ public final class TargetInspectorModule {
         }, () -> snapshot = null);
     }
 
-    private void renderHud(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
-        if (!enabled || snapshot == null) return;
+    private void renderHud(
+            GuiGraphicsExtractor graphics,
+            DeltaTracker deltaTracker
+    ) {
+        if (!enabled || snapshot == null) {
+            return;
+        }
 
+        Minecraft client = Minecraft.getInstance();
         int x = 8;
         int y = 8;
-        int width = 164;
-        int height = 54;
+        int width = 190;
+        int height = 80;
+        int innerWidth = width - 16;
 
-        graphics.fill(x, y, x + width, y + height, 0xB810121A);
-        graphics.fill(x, y, x + width, y + 2, 0xFF7C5CFF);
-        graphics.text(Minecraft.getInstance().font,
-                "NEXUS TARGET", x + 7, y + 6, 0xFFFFFFFF, true);
-        graphics.text(Minecraft.getInstance().font,
-                snapshot.name(), x + 7, y + 18, 0xFFE8E8F0, true);
-        graphics.text(Minecraft.getInstance().font,
-                String.format(java.util.Locale.ROOT, "HP %.1f / %.1f  DIST %.2f",
-                        snapshot.health(), snapshot.maxHealth(), snapshot.distance()),
-                x + 7, y + 30, 0xFFBFC4D8, true);
-        graphics.text(Minecraft.getInstance().font,
-                String.format(java.util.Locale.ROOT, "YAW %+.1f  PITCH %+.1f",
-                        snapshot.yawDelta(), snapshot.pitchDelta()),
-                x + 7, y + 42, 0xFFBFC4D8, true);
+        graphics.fill(x, y, x + width, y + height, PANEL);
+        graphics.fill(x, y, x + width, y + 2, ACCENT);
+        graphics.fill(x, y + 2, x + 2, y + height, ACCENT);
+
+        graphics.text(client.font, "NEXUS TARGET", x + 8, y + 6, ACCENT, true);
+        graphics.text(client.font, snapshot.name(), x + 8, y + 18, TEXT, true);
+
+        String rangeLine = String.format(
+                Locale.ROOT,
+                "DIST %.2fm   ANGLE %.1f",
+                snapshot.distance(),
+                snapshot.angle()
+        );
+        graphics.text(client.font, rangeLine, x + 8, y + 30, MUTED, true);
+
+        String healthLine = String.format(
+                Locale.ROOT,
+                "HP %.1f / %.1f",
+                snapshot.health(),
+                snapshot.maxHealth()
+        );
+        graphics.text(client.font, healthLine, x + 8, y + 42, TEXT, true);
+
+        float healthRatio = snapshot.maxHealth() <= 0.0F
+                ? 0.0F
+                : Mth.clamp(snapshot.health() / snapshot.maxHealth(), 0.0F, 1.0F);
+        int healthColor = healthRatio > 0.5F
+                ? 0xFF59DDA0
+                : healthRatio > 0.25F ? 0xFFFFC45C : 0xFFFF657A;
+        int barTop = y + 54;
+        int barBottom = barTop + 5;
+        int filledWidth = Math.round(innerWidth * healthRatio);
+
+        graphics.fill(x + 8, barTop, x + 8 + innerWidth, barBottom, BAR_BACKGROUND);
+        if (filledWidth > 0) {
+            graphics.fill(
+                    x + 8,
+                    barTop,
+                    x + 8 + filledWidth,
+                    barBottom,
+                    healthColor
+            );
+        }
+
+        String rotationLine = String.format(
+                Locale.ROOT,
+                "YAW %+.1f   PITCH %+.1f",
+                snapshot.yawDelta(),
+                snapshot.pitchDelta()
+        );
+        graphics.text(client.font, rotationLine, x + 8, y + 65, MUTED, true);
     }
 
     private record Candidate(LivingEntity entity, double distance, double angle) {}
