@@ -10,7 +10,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -25,10 +24,10 @@ import java.util.Properties;
 import java.util.function.Predicate;
 
 /**
- * Native Minecraft 26.1.2 HUD ESP renderer.
+ * Native Minecraft 26.1.2 HUD ESP renderer (Entity ESP — mobs + players).
  *
  * Uses GuiGraphicsExtractor.fill/text and Fabric HudElementRegistry.
- * Restricted to visible, non-player entities in local singleplayer.
+ * Renders all LivingEntity in range (local singleplayer or remote), no LOS check.
  */
 public final class EspRenderer {
     private static final int[] COLORS = {
@@ -36,10 +35,10 @@ public final class EspRenderer {
             0xFFAA7BFF, 0xFFFFB84D, 0xFFFF6E82
     };
     private static final Identifier HUD_ID =
-            Identifier.fromNamespaceAndPath(NexusClient.MOD_ID, "native_mob_esp");
+            Identifier.fromNamespaceAndPath(NexusClient.MOD_ID, "native_esp");
     private static final EspRenderer HUD_RENDERER = new EspRenderer();
 
-    private static int range = 32;
+    private static int range = 64;
     private static int colorIndex;
     private static int color = COLORS[0];
     private static boolean boxes = true;
@@ -49,7 +48,7 @@ public final class EspRenderer {
     private static boolean tracers;
     private static boolean distance = true;
 
-    private float maxDistance = 64.0F;
+    private float maxDistance = 128.0F;
 
     public EspRenderer() {}
 
@@ -64,17 +63,29 @@ public final class EspRenderer {
         Minecraft mc = Minecraft.getInstance();
         boolean mobEsp = moduleEnabled("Mob ESP");
         boolean hitboxViewer = moduleEnabled("Hitbox Viewer");
+        boolean playerEsp = moduleEnabled("Player ESP");
 
-        if ((!mobEsp && !hitboxViewer)
-                || !mc.hasSingleplayerServer()
+        if ((!mobEsp && !hitboxViewer && !playerEsp)
                 || mc.player == null
                 || mc.level == null
                 || mc.options.hideGui) {
             return;
         }
 
+        Predicate<LivingEntity> filter;
+        if (playerEsp && mobEsp) {
+            filter = entity -> true;
+        } else if (playerEsp) {
+            filter = entity -> entity instanceof net.minecraft.world.entity.player.Player;
+        } else if (mobEsp) {
+            filter = entity -> !(entity instanceof net.minecraft.world.entity.player.Player);
+        } else {
+            filter = entity -> true;
+        }
+
         HUD_RENDERER.renderInternal(
-                graphics, mc, range, entity -> true, mobEsp, hitboxViewer
+                graphics, mc, range, filter,
+                mobEsp || playerEsp, hitboxViewer
         );
     }
 
@@ -84,12 +95,6 @@ public final class EspRenderer {
                 .orElse(false);
     }
 
-    /**
-     * Native renderer entry point for custom HUD elements.
-     *
-     * Minecraft 26.1.2 calls this object GuiGraphicsExtractor rather than
-     * the pre-26.1 GuiGraphics class.
-     */
     public void render(
             GuiGraphicsExtractor gfx,
             Minecraft mc,
@@ -108,7 +113,6 @@ public final class EspRenderer {
             boolean drawHitboxes
     ) {
         if (gfx == null || mc == null
-                || !mc.hasSingleplayerServer()
                 || mc.player == null || mc.level == null
                 || mc.options.hideGui
                 || !Float.isFinite(requestedRange)
@@ -138,18 +142,16 @@ public final class EspRenderer {
                 searchBox,
                 entity -> entity != null
                         && entity != mc.player
-                        && !(entity instanceof Player)
                         && !(entity instanceof ArmorStand)
                         && entity.isAlive()
                         && entity.getHealth() > 0.0F
                         && mc.player.distanceTo(entity) <= effectiveRange
-                        && mc.player.hasLineOfSight(entity)
                         && activeFilter.test(entity)
         );
 
         int rendered = 0;
         for (LivingEntity entity : entities) {
-            if (rendered >= 32) break;
+            if (rendered >= 64) break;
 
             ScreenBounds bounds = project(entity.getBoundingBox(), projection);
             if (bounds == null) continue;
@@ -254,7 +256,6 @@ public final class EspRenderer {
     private static void drawOutline(
             GuiGraphicsExtractor gfx, int x1, int y1, int x2, int y2, int argb
     ) {
-        // Four fill strips form the rectangular border.
         gfx.fill(x1, y1, x2, y1 + 1, argb);
         gfx.fill(x1, y2 - 1, x2, y2, argb);
         gfx.fill(x1, y1, x1 + 1, y2, argb);
@@ -333,7 +334,7 @@ public final class EspRenderer {
     private static Path settingsPath() {
         return Minecraft.getInstance().gameDirectory.toPath()
                 .resolve("config")
-                .resolve("nexus-mob-esp.properties");
+                .resolve("nexus-esp.properties");
     }
 
     private static int parseInt(Properties p, String key, int fallback) {
@@ -351,7 +352,7 @@ public final class EspRenderer {
         Properties p = new Properties();
         try (InputStream input = Files.newInputStream(path)) {
             p.load(input);
-            range = Mth.clamp(parseInt(p, "range", 32), 8, 64);
+            range = Mth.clamp(parseInt(p, "range", 64), 8, 128);
             colorIndex = Math.floorMod(parseInt(p, "colorIndex", 0), COLORS.length);
             color = parseInt(p, "color", COLORS[colorIndex]);
             boxes = Boolean.parseBoolean(p.getProperty("boxes", "true"));
@@ -361,7 +362,7 @@ public final class EspRenderer {
             filledBoxes = Boolean.parseBoolean(p.getProperty("filledBoxes", "false"));
             distance = Boolean.parseBoolean(p.getProperty("distance", "true"));
         } catch (IOException exception) {
-            NexusClient.LOGGER.error("Could not load native ESP settings", exception);
+            NexusClient.LOGGER.error("Could not load ESP settings", exception);
         }
     }
 
@@ -381,16 +382,16 @@ public final class EspRenderer {
         try {
             Files.createDirectories(path.getParent());
             try (OutputStream output = Files.newOutputStream(path)) {
-                p.store(output, "NEXUS native Mob ESP settings");
+                p.store(output, "NEXUS ESP settings");
             }
         } catch (IOException exception) {
-            NexusClient.LOGGER.error("Could not save native ESP settings", exception);
+            NexusClient.LOGGER.error("Could not save ESP settings", exception);
         }
     }
 
     public static int getRange() { return range; }
     public static void setRange(int value) {
-        range = Mth.clamp(value, 8, 64);
+        range = Mth.clamp(value, 8, 128);
         saveSettings();
     }
 
