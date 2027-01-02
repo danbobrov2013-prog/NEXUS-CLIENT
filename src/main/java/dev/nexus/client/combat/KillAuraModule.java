@@ -141,7 +141,8 @@ public final class KillAuraModule {
             int idx = (attackCursor + i) % targets.size();
             LivingEntity t = targets.get(idx);
             if (t == null || !t.isAlive()) continue;
-            if (!mc.player.getBoundingBox().intersects(t.getBoundingBox().inflate(0.3))) continue;
+            if (mc.player.distanceTo(t) > range) continue;
+            if (!mc.player.hasLineOfSight(t)) continue;
 
             mc.gameMode.attack(mc.player, t);
             mc.player.swing(InteractionHand.MAIN_HAND);
@@ -181,13 +182,17 @@ public final class KillAuraModule {
 
     public void setEnabled(boolean enabled) {
         this.enabled = enabled;
-        if (!enabled) clearTarget();
+        if (!enabled) {
+            clearTarget();
+            lastAttackMs = 0L;
+            attackCursor = 0;
+        }
     }
     public boolean isEnabled() { return enabled; }
     public void toggle() { setEnabled(!enabled); }
 
     public float getRange() { return range; }
-    public void setRange(float range) { this.range = Mth.clamp(range, 1.0F, 16.0F); saveSettings(); }
+    public void setRange(float range) { this.range = Mth.clamp(range, 1.0F, 6.0F); saveSettings(); }
 
     public float getFov() { return fov; }
     public void setFov(float fov) { this.fov = Mth.clamp(fov, 10.0F, 180.0F); saveSettings(); }
@@ -246,6 +251,16 @@ public final class KillAuraModule {
     public boolean isSmoothPreview() { return smoothPreview; }
     public float getPreviewSmoothingSpeed() { return previewSmoothingSpeed; }
     public TargetSelector getTargetSelector() { return targetSelector; }
+    public boolean isTargetPlayers() { return targetSelector.isIncludePlayers(); }
+    public void setTargetPlayers(boolean value) {
+        targetSelector.setIncludePlayers(value);
+        saveSettings();
+    }
+    public boolean isTargetMobs() { return targetSelector.isIncludeMobs(); }
+    public void setTargetMobs(boolean value) {
+        targetSelector.setIncludeMobs(value);
+        saveSettings();
+    }
     public void setSmoothPreview(boolean v) { this.smoothPreview = v; if (!v) previewInitialized = false; }
     public void setPreviewSmoothingSpeed(float speed) { this.previewSmoothingSpeed = Mth.clamp(speed, 30.0F, 720.0F); }
 
@@ -255,7 +270,7 @@ public final class KillAuraModule {
         Properties p = new Properties();
         try (InputStream in = Files.newInputStream(path)) {
             p.load(in);
-            range = readFloat(p, "range", 4.0F, 1.0F, 16.0F);
+            range = readFloat(p, "range", 4.0F, 1.0F, 6.0F);
             fov = readFloat(p, "fov", 120.0F, 10.0F, 180.0F);
             rotationSpeed = readFloat(p, "rotationSpeed", 360.0F, 30.0F, 720.0F);
             cps = readInt(p, "cps", 10, 1, 25);
@@ -263,6 +278,8 @@ public final class KillAuraModule {
             rotate = Boolean.parseBoolean(p.getProperty("rotate", "true"));
             attack = Boolean.parseBoolean(p.getProperty("attack", "true"));
             multiTarget = Boolean.parseBoolean(p.getProperty("multiTarget", "false"));
+            targetSelector.setIncludePlayers(Boolean.parseBoolean(p.getProperty("targetPlayers", "true")));
+            targetSelector.setIncludeMobs(Boolean.parseBoolean(p.getProperty("targetMobs", "true")));
             maxTargets = readInt(p, "maxTargets", 2, 1, 3);
             armorOnly = Boolean.parseBoolean(p.getProperty("armorOnly", "false"));
             weaponOnly = Boolean.parseBoolean(p.getProperty("weaponOnly", "false"));
@@ -289,6 +306,8 @@ public final class KillAuraModule {
         p.setProperty("rotate", Boolean.toString(rotate));
         p.setProperty("attack", Boolean.toString(attack));
         p.setProperty("multiTarget", Boolean.toString(multiTarget));
+        p.setProperty("targetPlayers", Boolean.toString(targetSelector.isIncludePlayers()));
+        p.setProperty("targetMobs", Boolean.toString(targetSelector.isIncludeMobs()));
         p.setProperty("maxTargets", Integer.toString(maxTargets));
         p.setProperty("armorOnly", Boolean.toString(armorOnly));
         p.setProperty("weaponOnly", Boolean.toString(weaponOnly));
