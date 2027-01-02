@@ -186,7 +186,7 @@ public final class MobEspRenderer {
             return;
         }
 
-        Vec3 camera = mc.gameRenderer.getMainCamera().getPosition();
+        Vec3 camera = mc.player.getEyePosition();
         Vec3 forward = mc.player.getViewVector(1.0F).normalize();
         Vec3 right = forward.cross(new Vec3(0.0, 1.0, 0.0));
         if (right.lengthSqr() < 1.0E-6) {
