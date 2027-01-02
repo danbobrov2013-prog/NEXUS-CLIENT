@@ -22,7 +22,7 @@ A client-side Fabric utility client for Minecraft Java 26.1.2.
 - Responsive layout for narrow GUI sizes and touch-sized buttons.
 - Native Screen buttons preserve normal mouse/touch activation.
 - Eight accent themes and enabled-only filter.
-- Dedicated Mob ESP, Target HUD and Mob Focus Preview settings pages.
+- Dedicated Mob ESP, Target HUD and KillAura settings pages.
 - Compact top-tab layout and paging for narrow/touch screens.
 - Staggered fade/slide transitions, hover glow and animated module switches.
 - Responsive three-area layout: category navigation, module cards, and a details panel.
@@ -61,15 +61,15 @@ A client-side Fabric utility client for Minecraft Java 26.1.2.
 - Shared rounded drawing primitives for the title screen and ClickGUI.
 - Animated title screen grid and panel reveal.
 
-## Mob Focus Preview
-- Searches visible non-player living entities in local singleplayer.
-- Configurable range, FOV, sorting and visual smoothing preview.
-- Shows selected entity, distance, angular error and calculated yaw/pitch deltas.
-- Settings persist to `config/nexus-mob-focus.properties`.
-- Preview calculations never write player camera rotation and never issue attacks or interaction packets.
+## KillAura
+- Integrated-singleplayer combat practice module with player/mob target filters.
+- Configurable range, FOV, target sorting, CPS schedule and multi-target preview.
+- Smooth rotation toward the target's bounding-box center.
+- Attack requests respect Minecraft's entity-interaction range and vanilla attack cooldown.
+- Settings persist to `config/nexus-killaura.properties`; the module does not run on multiplayer servers.
 
 ## Diagnostic scope
-Mob Focus Preview and Target HUD inspect non-player entities only in local singleplayer. They do not attack entities, change camera rotation, or send interaction packets. Block Outline remains a vanilla-style utility placeholder.
+KillAura and Target HUD inspect non-player entities only in local singleplayer. They do not attack entities, change camera rotation, or send interaction packets. Block Outline remains a vanilla-style utility placeholder.
 
 ## XRay compatibility
 The unsupported XRay renderer hook has been removed. The compatibility controller remains inert and does not filter block rendering.
