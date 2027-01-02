@@ -87,11 +87,13 @@ public final class NexusMainMenuScreen extends Screen {
     }
 
     private int buttonHeight() {
-        return compactLayout() ? 32 : panelHeight() < 300 ? 24 : panelHeight() < 350 ? 26 : 28;
+        if (compactLayout()) return height < 500 ? 28 : 32;
+        return panelHeight() < 330 ? 20 : panelHeight() < 360 ? 24 : 28;
     }
 
     private int firstButtonY() {
-        return panelTop() + (compactLayout() ? 50 : panelHeight() < 300 ? 52 : 78);
+        if (compactLayout()) return panelTop() + 48;
+        return panelTop() + (panelHeight() < 330 ? 44 : panelHeight() < 360 ? 58 : 78);
     }
 
     private int buttonY(int index) {
@@ -132,7 +134,10 @@ public final class NexusMainMenuScreen extends Screen {
         addMenuButton("SETTINGS", 5,
                 () -> client.setScreen(new OptionsScreen(this, client.options, false)));
 
-        addMenuButton("QUIT GAME", 6, client::stop);
+        addMenuButton("RESET ALL", 6,
+                () -> client.setScreen(new NexusResetConfirmScreen(this)));
+
+        addMenuButton("QUIT GAME", 7, client::stop);
     }
 
     private void addMenuButton(String label, int index, Runnable action) {
@@ -157,21 +162,26 @@ public final class NexusMainMenuScreen extends Screen {
                 && mouseY >= y && mouseY <= y + buttonHeight;
         boolean featured = index == 2;
         boolean utility = index == 3 || index == 4;
+        boolean danger = index == 6;
 
-        int fill = featured ? 0xE51A4035 : utility ? 0xD91B2D43 : 0xD91A2529;
+        int fill = featured ? 0xE51A4035 : danger ? 0xD94A202A
+                : utility ? 0xD91B2D43 : 0xD91A2529;
         if (hovered) {
-            fill = featured ? 0xF027624C : utility ? 0xE02B4765 : 0xE52B393D;
+            fill = featured ? 0xF027624C : danger ? 0xE66B2938
+                    : utility ? 0xE02B4765 : 0xE52B393D;
         }
 
         NexusUi.roundedFill(graphics, x, y, buttonWidth, buttonHeight, 8,
                 NexusUi.withAlpha(fill, opacity));
         NexusUi.roundedFill(graphics, x + 10, y + 6, 3, buttonHeight - 12, 2,
-                NexusUi.withAlpha(featured || hovered ? ACCENT : utility ? SECONDARY : BORDER, opacity));
+                NexusUi.withAlpha(danger ? ThemeManager.INSTANCE.current().danger
+                        : featured || hovered ? ACCENT : utility ? SECONDARY : BORDER, opacity));
 
         int textWidth = font.width(label);
         int textX = x + (buttonWidth - textWidth) / 2;
         int textY = y + (buttonHeight - 9) / 2;
-        int textColor = featured || hovered ? ACCENT : utility ? SECONDARY : TEXT;
+        int textColor = danger ? ThemeManager.INSTANCE.current().danger
+                : featured || hovered ? ACCENT : utility ? SECONDARY : TEXT;
         if (hovered) {
             float glow = 0.20F + 0.16F
                     * (float) Math.sin(System.nanoTime() / 140_000_000.0);
@@ -248,10 +258,11 @@ public final class NexusMainMenuScreen extends Screen {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
 
         float opacity = animationProgress();
-        for (int i = 0; i < 7; i++) {
+        for (int i = 0; i < 8; i++) {
             drawMenuButton(graphics,
                     new String[]{"SINGLEPLAYER", "MULTIPLAYER", "NEXUS MODULES",
-                            "NEXUS TOOLS", "NEXUS KEYBINDS", "SETTINGS", "QUIT GAME"}[i],
+                            "NEXUS TOOLS", "NEXUS KEYBINDS", "SETTINGS",
+                            "RESET ALL", "QUIT GAME"}[i],
                     i, mouseX, mouseY, opacity);
         }
         int left = panelLeft();

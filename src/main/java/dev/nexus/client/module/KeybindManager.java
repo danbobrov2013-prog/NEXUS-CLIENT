@@ -174,7 +174,10 @@ public final class KeybindManager {
         if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
             return true;
         }
-        if (keyCode == GLFW.GLFW_KEY_RIGHT_SHIFT) {
+        if (keyCode == GLFW.GLFW_KEY_RIGHT_SHIFT
+                || keyCode == GLFW.GLFW_KEY_RIGHT_CONTROL
+                || keyCode == GLFW.GLFW_KEY_C) {
+            // Reserved for ClickGUI, HUD editor and Zoom.
             return true;
         }
 
