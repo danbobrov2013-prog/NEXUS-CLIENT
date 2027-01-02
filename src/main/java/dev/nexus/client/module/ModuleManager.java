@@ -160,13 +160,6 @@ public final class ModuleManager {
             for (Module module : modules) {
                 String key = "module." + module.name();
                 String saved = properties.getProperty(key);
-                if (saved == null && module.name().equalsIgnoreCase("KillAura")) {
-                    // Preserve toggles from both previous module names.
-                    saved = properties.getProperty("module.Mob Focus Preview");
-                    if (saved == null) {
-                        saved = properties.getProperty("module.Combat Diagnostics", "false");
-                    }
-                }
                 module.setEnabled(Boolean.parseBoolean(saved == null ? "false" : saved));
             }
         } catch (IOException exception) {
@@ -192,7 +185,7 @@ public final class ModuleManager {
             );
             default -> java.util.Set.of(
                     "FPS Counter", "Coordinates", "Ping Display",
-                    "Armor Status", "World Info", "KillAura"
+                    "Armor Status", "World Info"
             );
         };
 
