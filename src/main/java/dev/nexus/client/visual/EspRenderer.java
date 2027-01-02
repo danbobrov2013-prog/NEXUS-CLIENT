@@ -1,6 +1,7 @@
 package dev.nexus.client.visual;
 
 import dev.nexus.client.NexusClient;
+import dev.nexus.client.config.ClientConfig;
 import dev.nexus.client.module.Module;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.Camera;
@@ -22,6 +23,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Properties;
 import java.util.function.Predicate;
 
@@ -49,6 +52,21 @@ public final class EspRenderer {
     private static boolean distance = true;
 
     private float maxDistance = 128.0F;
+
+    // Reused for every entity label. Invalidated when the GUI width or font instance changes.
+    private static final Map<String, Integer> TEXT_WIDTH_CACHE = new HashMap<>();
+    private static net.minecraft.client.gui.Font cachedFont;
+    private static int cachedScreenWidth = -1;
+
+    private static int cachedTextWidth(Minecraft mc, String text) {
+        int currentWidth = mc.getWindow().getGuiScaledWidth();
+        if (cachedScreenWidth != currentWidth || cachedFont != mc.font) {
+            TEXT_WIDTH_CACHE.clear();
+            cachedScreenWidth = currentWidth;
+            cachedFont = mc.font;
+        }
+        return TEXT_WIDTH_CACHE.computeIfAbsent(text, value -> mc.font.width(value));
+    }
 
     public EspRenderer() {}
 
@@ -154,11 +172,16 @@ public final class EspRenderer {
                         && activeFilter.test(entity)
         );
 
+        boolean performanceMode = ClientConfig.INSTANCE.isPerformanceMode();
+
         int rendered = 0;
         for (LivingEntity entity : entities) {
             if (rendered >= 64) break;
 
-            ScreenBounds bounds = project(entity.getBoundingBox(), projection);
+            AABB entityBox = entity.getBoundingBox();
+            if (!roughlyInView(entityBox, projection, 10.0)) continue;
+
+            ScreenBounds bounds = project(entityBox, projection);
             if (bounds == null) continue;
 
             int x1 = Mth.clamp((int) Math.floor(bounds.minX), 0, width - 1);
@@ -167,10 +190,10 @@ public final class EspRenderer {
             int y2 = Mth.clamp((int) Math.ceil(bounds.maxY), 0, height - 1);
             if (x2 - x1 < 2 || y2 - y1 < 3) continue;
 
-            if (drawMobEsp && tracers) {
+            if (drawMobEsp && tracers && !performanceMode) {
                 drawLine(gfx, width / 2, height - 4, (x1 + x2) / 2, y2, color);
             }
-            if (drawMobEsp && boxes && filledBoxes) {
+            if (drawMobEsp && boxes && filledBoxes && !performanceMode) {
                 gfx.fill(x1 + 1, y1 + 1, x2 - 1, y2 - 1, withAlpha(color, 42));
             }
             if ((drawMobEsp && boxes) || drawHitboxes) {
@@ -219,6 +242,37 @@ public final class EspRenderer {
                 camPos, forward, right, up,
                 tanHalfFov, aspect, width, height
         );
+    }
+
+    /**
+     * Conservative view-cone test. The AABB is approximated by a bounding sphere,
+     * so entities touching the edge of the frustum are retained rather than clipped.
+     * FOV margin is added in both camera axes to avoid popping while panning.
+     */
+    private static boolean roughlyInView(AABB box, Projection p, double marginDegrees) {
+        double cx = (box.minX + box.maxX) * 0.5;
+        double cy = (box.minY + box.maxY) * 0.5;
+        double cz = (box.minZ + box.maxZ) * 0.5;
+
+        Vec3 relative = new Vec3(cx, cy, cz).subtract(p.camera);
+        double depth = relative.dot(p.forward);
+
+        double halfX = (box.maxX - box.minX) * 0.5;
+        double halfY = (box.maxY - box.minY) * 0.5;
+        double halfZ = (box.maxZ - box.minZ) * 0.5;
+        double radius = Math.sqrt(halfX * halfX + halfY * halfY + halfZ * halfZ);
+
+        if (depth + radius <= 0.05) return false;
+
+        double safeDepth = Math.max(0.05, depth);
+        double margin = Math.tan(Math.toRadians(Math.max(0.0, marginDegrees))) * safeDepth;
+        double horizontalLimit = safeDepth * p.tanHalfFov * p.aspect + radius + margin;
+        double verticalLimit = safeDepth * p.tanHalfFov + radius + margin;
+
+        double horizontal = Math.abs(relative.dot(p.right));
+        double vertical = Math.abs(relative.dot(p.up));
+
+        return horizontal <= horizontalLimit && vertical <= verticalLimit;
     }
 
     private static ScreenBounds project(AABB box, Projection p) {
@@ -298,7 +352,7 @@ public final class EspRenderer {
             int x1, int y1, int x2, int screenWidth
     ) {
         String label = entity.getDisplayName().getString();
-        int textWidth = mc.font.width(label);
+        int textWidth = cachedTextWidth(mc, label);
         int tx = Mth.clamp(
                 (x1 + x2 - textWidth) / 2,
                 2,
@@ -315,7 +369,7 @@ public final class EspRenderer {
     ) {
         String label = String.format(Locale.ROOT, "%.1fm",
                 mc.player.distanceTo(entity));
-        int textWidth = mc.font.width(label);
+        int textWidth = cachedTextWidth(mc, label);
         int tx = (x1 + x2 - textWidth) / 2;
         int ty = Math.min(screenHeight - 10, y2 + 3);
         gfx.text(mc.font, label, tx, ty, withAlpha(color, 235), true);
