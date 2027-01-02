@@ -1,6 +1,7 @@
 package dev.nexus.client.combat;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodData;
@@ -27,8 +28,9 @@ public class AutoEatModule {
         int foodSlot = findFoodSlot(p);
         if (foodSlot < 0) return;
 
-        if (p.getInventory().selected != foodSlot) {
-            p.getInventory().selected = foodSlot;
+        // В 26.1.2 selectedSlot приватный — используем сеттер
+        if (p.getInventory().getSelectedSlot() != foodSlot) {
+            p.getInventory().setSelectedSlot(foodSlot);
         }
 
         long now = System.currentTimeMillis();
@@ -49,12 +51,12 @@ public class AutoEatModule {
         // сначала хотбар
         for (int i = 0; i < 9; i++) {
             ItemStack s = p.getInventory().getItem(i);
-            if (!s.isEmpty() && s.getItem().isEdible()) return i;
+            if (!s.isEmpty() && s.has(DataComponents.FOOD)) return i;
         }
         // потом инвентарь
         for (int i = 9; i < 36; i++) {
             ItemStack s = p.getInventory().getItem(i);
-            if (!s.isEmpty() && s.getItem().isEdible()) return i;
+            if (!s.isEmpty() && s.has(DataComponents.FOOD)) return i;
         }
         return -1;
     }
