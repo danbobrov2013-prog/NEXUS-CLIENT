@@ -1,9 +1,18 @@
 package dev.nexus.client.combat;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Properties;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.DeltaTracker;
@@ -17,10 +26,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Singleplayer-only target information HUD.
- *
- * This class observes non-player living entities and displays local diagnostics.
- * It never attacks, changes player rotation, or sends interaction packets.
+ * Singleplayer-only target information HUD with editable placement.
+ * It observes non-player entities only; it never attacks or changes camera rotation.
  */
 public final class TargetInspectorModule {
     public enum TargetSort {
@@ -59,6 +66,7 @@ public final class TargetInspectorModule {
             double angle
     ) {}
 
+    private static final Logger LOGGER = LoggerFactory.getLogger("nexus");
     private static final Identifier HUD_ID =
             Identifier.fromNamespaceAndPath("nexus", "target_hud");
 
@@ -72,11 +80,18 @@ public final class TargetInspectorModule {
     private static final float DEFAULT_FOV = 180.0F;
     private static final TargetSort DEFAULT_SORT = TargetSort.DISTANCE;
     private static final HudAnchor DEFAULT_ANCHOR = HudAnchor.TOP_LEFT;
+    private static final float DEFAULT_SCALE = 1.0F;
+    private static final float MIN_SCALE = 0.75F;
+    private static final float MAX_SCALE = 1.50F;
 
     private float range = DEFAULT_RANGE;
     private float fov = DEFAULT_FOV;
     private TargetSort sort = DEFAULT_SORT;
     private HudAnchor hudAnchor = DEFAULT_ANCHOR;
+    private float scale = DEFAULT_SCALE;
+    private boolean customPosition;
+    private float customX = 8.0F;
+    private float customY = 8.0F;
     private boolean enabled;
     private TargetSnapshot snapshot;
 
@@ -117,10 +132,59 @@ public final class TargetInspectorModule {
 
     public void setHudAnchor(HudAnchor hudAnchor) {
         this.hudAnchor = hudAnchor == null ? DEFAULT_ANCHOR : hudAnchor;
+        customPosition = false;
     }
 
     public HudAnchor getHudAnchor() {
         return hudAnchor;
+    }
+
+    public void setScale(float scale) {
+        this.scale = Mth.clamp(scale, MIN_SCALE, MAX_SCALE);
+    }
+
+    public float getScale() {
+        return scale;
+    }
+
+    public int getHudWidth() {
+        return Math.round(190.0F * scale);
+    }
+
+    public int getHudHeight() {
+        return Math.round(80.0F * scale);
+    }
+
+    public int getHudX(int screenWidth) {
+        int width = getHudWidth();
+        if (customPosition) {
+            return Mth.clamp(Math.round(customX), 0, Math.max(0, screenWidth - width));
+        }
+        return switch (hudAnchor) {
+            case TOP_LEFT, BOTTOM_LEFT -> 8;
+            case TOP_RIGHT, BOTTOM_RIGHT -> Math.max(8, screenWidth - width - 8);
+        };
+    }
+
+    public int getHudY(int screenHeight) {
+        int height = getHudHeight();
+        if (customPosition) {
+            return Mth.clamp(Math.round(customY), 0, Math.max(0, screenHeight - height));
+        }
+        return switch (hudAnchor) {
+            case TOP_LEFT, TOP_RIGHT -> 8;
+            case BOTTOM_LEFT, BOTTOM_RIGHT -> Math.max(8, screenHeight - height - 8);
+        };
+    }
+
+    public void setHudPosition(float x, float y, int screenWidth, int screenHeight) {
+        customPosition = true;
+        customX = Mth.clamp(x, 0.0F, Math.max(0.0F, screenWidth - getHudWidth()));
+        customY = Mth.clamp(y, 0.0F, Math.max(0.0F, screenHeight - getHudHeight()));
+    }
+
+    public void useAnchorPosition() {
+        customPosition = false;
     }
 
     public void resetSettings() {
@@ -128,11 +192,96 @@ public final class TargetInspectorModule {
         fov = DEFAULT_FOV;
         sort = DEFAULT_SORT;
         hudAnchor = DEFAULT_ANCHOR;
+        scale = DEFAULT_SCALE;
+        customPosition = false;
+        customX = 8.0F;
+        customY = 8.0F;
         snapshot = null;
     }
 
     public Optional<TargetSnapshot> getSnapshot() {
         return Optional.ofNullable(snapshot);
+    }
+
+    public void loadSettings() {
+        Path path = getSettingsPath();
+        if (!Files.isRegularFile(path)) {
+            return;
+        }
+
+        Properties properties = new Properties();
+        try (InputStream input = Files.newInputStream(path)) {
+            properties.load(input);
+
+            setRange(readFloat(properties, "range", DEFAULT_RANGE, 1.0F, 16.0F));
+            setFov(readFloat(properties, "fov", DEFAULT_FOV, 10.0F, 360.0F));
+            setScale(readFloat(properties, "scale", DEFAULT_SCALE, MIN_SCALE, MAX_SCALE));
+
+            try {
+                setSort(TargetSort.valueOf(properties.getProperty("sort", DEFAULT_SORT.name())));
+            } catch (IllegalArgumentException ignored) {
+                setSort(DEFAULT_SORT);
+            }
+
+            try {
+                hudAnchor = HudAnchor.valueOf(
+                        properties.getProperty("anchor", DEFAULT_ANCHOR.name())
+                );
+            } catch (IllegalArgumentException ignored) {
+                hudAnchor = DEFAULT_ANCHOR;
+            }
+
+            customPosition = Boolean.parseBoolean(
+                    properties.getProperty("customPosition", "false")
+            );
+            customX = readFloat(properties, "x", 8.0F, 0.0F, 8192.0F);
+            customY = readFloat(properties, "y", 8.0F, 0.0F, 8192.0F);
+        } catch (IOException exception) {
+            LOGGER.error("Could not load NEXUS Target HUD settings", exception);
+        }
+    }
+
+    public void saveSettings() {
+        Path path = getSettingsPath();
+        Properties properties = new Properties();
+
+        properties.setProperty("range", Float.toString(range));
+        properties.setProperty("fov", Float.toString(fov));
+        properties.setProperty("sort", sort.name());
+        properties.setProperty("anchor", hudAnchor.name());
+        properties.setProperty("scale", Float.toString(scale));
+        properties.setProperty("customPosition", Boolean.toString(customPosition));
+        properties.setProperty("x", Float.toString(customX));
+        properties.setProperty("y", Float.toString(customY));
+
+        try {
+            Files.createDirectories(path.getParent());
+            try (OutputStream output = Files.newOutputStream(path)) {
+                properties.store(output, "NEXUS Target HUD settings");
+            }
+        } catch (IOException exception) {
+            LOGGER.error("Could not save NEXUS Target HUD settings", exception);
+        }
+    }
+
+    private Path getSettingsPath() {
+        return Minecraft.getInstance().gameDirectory.toPath()
+                .resolve("config")
+                .resolve("nexus-target-hud.properties");
+    }
+
+    private float readFloat(
+            Properties properties,
+            String key,
+            float fallback,
+            float minimum,
+            float maximum
+    ) {
+        try {
+            return Mth.clamp(Float.parseFloat(properties.getProperty(key)), minimum, maximum);
+        } catch (RuntimeException ignored) {
+            return fallback;
+        }
     }
 
     public void registerHud() {
@@ -208,6 +357,24 @@ public final class TargetInspectorModule {
         }, () -> snapshot = null);
     }
 
+    public void renderEditorPreview(
+            GuiGraphicsExtractor graphics,
+            int x,
+            int y
+    ) {
+        drawPanel(
+                graphics,
+                x,
+                y,
+                "NEXUS TARGET",
+                "Example Entity",
+                "DIST 3.25m   ANGLE 12.0",
+                "HP 16.0 / 20.0",
+                "YAW +12.0   PITCH -3.0",
+                0.80F
+        );
+    }
+
     private void renderHud(
             GuiGraphicsExtractor graphics,
             DeltaTracker deltaTracker
@@ -217,74 +384,76 @@ public final class TargetInspectorModule {
         }
 
         Minecraft client = Minecraft.getInstance();
-        int width = 190;
-        int height = 80;
-        int margin = 8;
-        int screenWidth = client.getWindow().getGuiScaledWidth();
-        int screenHeight = client.getWindow().getGuiScaledHeight();
+        int x = getHudX(client.getWindow().getGuiScaledWidth());
+        int y = getHudY(client.getWindow().getGuiScaledHeight());
 
-        int x = switch (hudAnchor) {
-            case TOP_LEFT, BOTTOM_LEFT -> margin;
-            case TOP_RIGHT, BOTTOM_RIGHT -> Math.max(margin, screenWidth - width - margin);
-        };
-        int y = switch (hudAnchor) {
-            case TOP_LEFT, TOP_RIGHT -> margin;
-            case BOTTOM_LEFT, BOTTOM_RIGHT -> Math.max(margin, screenHeight - height - margin);
-        };
-
-        int innerWidth = width - 16;
-
-        graphics.fill(x, y, x + width, y + height, PANEL);
-        graphics.fill(x, y, x + width, y + 2, ACCENT);
-        graphics.fill(x, y + 2, x + 2, y + height, ACCENT);
-
-        graphics.text(client.font, "NEXUS TARGET", x + 8, y + 6, ACCENT, true);
-        graphics.text(client.font, snapshot.name(), x + 8, y + 18, TEXT, true);
-
-        String rangeLine = String.format(
-                Locale.ROOT,
-                "DIST %.2fm   ANGLE %.1f",
-                snapshot.distance(),
-                snapshot.angle()
-        );
-        graphics.text(client.font, rangeLine, x + 8, y + 30, MUTED, true);
-
-        String healthLine = String.format(
-                Locale.ROOT,
-                "HP %.1f / %.1f",
-                snapshot.health(),
-                snapshot.maxHealth()
-        );
-        graphics.text(client.font, healthLine, x + 8, y + 42, TEXT, true);
-
-        float healthRatio = snapshot.maxHealth() <= 0.0F
+        float ratio = snapshot.maxHealth() <= 0.0F
                 ? 0.0F
                 : Mth.clamp(snapshot.health() / snapshot.maxHealth(), 0.0F, 1.0F);
+
+        drawPanel(
+                graphics,
+                x,
+                y,
+                "NEXUS TARGET",
+                snapshot.name(),
+                String.format(Locale.ROOT, "DIST %.2fm   ANGLE %.1f",
+                        snapshot.distance(), snapshot.angle()),
+                String.format(Locale.ROOT, "HP %.1f / %.1f",
+                        snapshot.health(), snapshot.maxHealth()),
+                String.format(Locale.ROOT, "YAW %+.1f   PITCH %+.1f",
+                        snapshot.yawDelta(), snapshot.pitchDelta()),
+                ratio
+        );
+    }
+
+    private void drawPanel(
+            GuiGraphicsExtractor graphics,
+            int x,
+            int y,
+            String title,
+            String name,
+            String distanceLine,
+            String healthLine,
+            String rotationLine,
+            float healthRatio
+    ) {
+        float s = scale;
+        int width = getHudWidth();
+        int height = getHudHeight();
+        int pad = Math.round(8.0F * s);
+        int innerWidth = width - pad * 2;
+
+        graphics.fill(x, y, x + width, y + height, PANEL);
+        graphics.fill(x, y, x + width, y + Math.max(1, Math.round(2.0F * s)), ACCENT);
+        graphics.fill(x, y, x + Math.max(1, Math.round(2.0F * s)), y + height, ACCENT);
+
+        Minecraft client = Minecraft.getInstance();
+        graphics.text(client.font, title, x + pad, y + Math.round(6.0F * s), ACCENT, true);
+        graphics.text(client.font, name, x + pad, y + Math.round(18.0F * s), TEXT, true);
+        graphics.text(client.font, distanceLine, x + pad, y + Math.round(30.0F * s), MUTED, true);
+        graphics.text(client.font, healthLine, x + pad, y + Math.round(42.0F * s), TEXT, true);
+
+        int barTop = y + Math.round(54.0F * s);
+        int barBottom = barTop + Math.max(3, Math.round(5.0F * s));
+        int filledWidth = Math.round(innerWidth * Mth.clamp(healthRatio, 0.0F, 1.0F));
         int healthColor = healthRatio > 0.5F
                 ? 0xFF59DDA0
                 : healthRatio > 0.25F ? 0xFFFFC45C : 0xFFFF657A;
-        int barTop = y + 54;
-        int barBottom = barTop + 5;
-        int filledWidth = Math.round(innerWidth * healthRatio);
 
-        graphics.fill(x + 8, barTop, x + 8 + innerWidth, barBottom, BAR_BACKGROUND);
+        graphics.fill(x + pad, barTop, x + pad + innerWidth, barBottom, BAR_BACKGROUND);
         if (filledWidth > 0) {
-            graphics.fill(
-                    x + 8,
-                    barTop,
-                    x + 8 + filledWidth,
-                    barBottom,
-                    healthColor
-            );
+            graphics.fill(x + pad, barTop, x + pad + filledWidth, barBottom, healthColor);
         }
 
-        String rotationLine = String.format(
-                Locale.ROOT,
-                "YAW %+.1f   PITCH %+.1f",
-                snapshot.yawDelta(),
-                snapshot.pitchDelta()
+        graphics.text(
+                client.font,
+                rotationLine,
+                x + pad,
+                y + Math.round(65.0F * s),
+                MUTED,
+                true
         );
-        graphics.text(client.font, rotationLine, x + 8, y + 65, MUTED, true);
     }
 
     private record Candidate(LivingEntity entity, double distance, double angle) {}
