@@ -61,7 +61,7 @@ public final class NexusResetConfirmScreen extends Screen {
         }
         HudManager.INSTANCE.resetPositions();
         HudManager.INSTANCE.save();
-        ThemeManager.INSTANCE.setTheme(ThemeManager.Theme.DARK);
+        ThemeManager.INSTANCE.setTheme(ThemeManager.Theme.NOVA);
         ClientConfig.INSTANCE.setPerformanceMode(false);
 
         EspRenderer.setShowTracers(false);
