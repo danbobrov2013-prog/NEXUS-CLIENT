@@ -1568,18 +1568,18 @@ public final class NexusScreen extends Screen {
             graphics.text(font, "Visible non-player mobs only.", x, top + 244, MUTED, false);
             graphics.text(font, "Range and size are configurable.", x, top + 262, MUTED, false);
         } else if (selectedModule.name().equalsIgnoreCase("KillAura")) {
-            KillAuraModule focus = NexusClient.KILLAURA;
-            var target = focus.getLastTarget();
-            graphics.text(font, "LOCAL SINGLEPLAYER • MOB-ONLY",
+            KillAuraModule aura = NexusClient.KILLAURA;
+            var target = aura.getLastTarget();
+            graphics.text(font, "PLAYER + MOB TARGETING",
                     x, top + 229, MUTED, false);
             graphics.text(font, target == null ? "TARGET  NOT FOUND"
-                            : "TARGET  " + target.getDisplayName().getString(),
+                            : "TARGET  " + fit(target.getDisplayName().getString(), maxWidth),
                     x, top + 244, target == null ? MUTED : accent(), true);
             graphics.text(font, String.format(Locale.ROOT,
-                    "RANGE %.1f  FOV %.0f°  ΔYAW %+.1f°",
-                    focus.getRange(), focus.getFov(), focus.getYawDelta()),
+                    "RANGE %.1f  FOV %.0f°  CPS %d",
+                    aura.getRange(), aura.getFov(), aura.getCps()),
                     x, top + 262, MUTED, false);
-            graphics.text(font, "Visual preview only. Camera stays under player control.",
+            graphics.text(font, "Visible targets only; vanilla attack cooldown is respected.",
                     x, top + 280, MUTED, false);
         } else if (selectedModule.name().equalsIgnoreCase("Hitbox Viewer")) {
             graphics.text(font, "ENTITY HITBOX OUTLINES", x, top + 229, MUTED, false);
