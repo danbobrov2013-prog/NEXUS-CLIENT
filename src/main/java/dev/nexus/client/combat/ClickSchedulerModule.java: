@@ -1,0 +1,112 @@
+package dev.nexus.client.combat;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.InteractionHand;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Properties;
+import java.util.Random;
+
+/**
+ * ClickSchedulerModule — автокликер для локального тестирования.
+ * Повторяет swing(MAIN_HAND) с частотой CPS при удержании ЛКМ/ПКМ.
+ */
+public final class ClickSchedulerModule {
+    private boolean enabled;
+    private int cps = 10;
+    private int randomDelayMs = 20;
+    private int bind = -1;
+
+    private long lastActionMs = 0L;
+    private final Random rng = new Random();
+
+    public void onTick(Minecraft mc, float dt) {
+        if (!enabled || mc == null || mc.player == null || mc.screen != null) {
+            return;
+        }
+
+        boolean holding = isLeftDown(mc) || isRightDown(mc);
+        if (!holding) {
+            lastActionMs = 0L;
+            return;
+        }
+
+        long now = System.currentTimeMillis();
+        long baseDelay = 1000L / Math.max(1, cps);
+        long jitter = randomDelayMs > 0 ? rng.nextInt(randomDelayMs + 1) : 0;
+        if (now - lastActionMs < baseDelay + jitter) {
+            return;
+        }
+
+        mc.player.swing(InteractionHand.MAIN_HAND);
+        lastActionMs = now;
+    }
+
+    private boolean isLeftDown(Minecraft mc) {
+        long window = mc.getWindow().getWindow();
+        return InputConstants.isKeyDown(window, 0); // GLFW_MOUSE_BUTTON_LEFT = 0
+    }
+
+    private boolean isRightDown(Minecraft mc) {
+        long window = mc.getWindow().getWindow();
+        return InputConstants.isKeyDown(window, 1); // GLFW_MOUSE_BUTTON_RIGHT = 1
+    }
+
+    public void setEnabled(boolean v) { this.enabled = v; if (!v) lastActionMs = 0L; }
+    public boolean isEnabled() { return enabled; }
+    public void toggle() { setEnabled(!enabled); }
+
+    public int getCps() { return cps; }
+    public void setCps(int v) { this.cps = Math.max(1, Math.min(25, v)); saveSettings(); }
+
+    public int getRandomDelayMs() { return randomDelayMs; }
+    public void setRandomDelayMs(int v) { this.randomDelayMs = Math.max(0, Math.min(50, v)); saveSettings(); }
+
+    public int getBind() { return bind; }
+    public void setBind(int v) { this.bind = v; saveSettings(); }
+
+    public void loadSettings() {
+        Path path = settingsPath();
+        if (!Files.isRegularFile(path)) return;
+        Properties p = new Properties();
+        try (InputStream in = Files.newInputStream(path)) {
+            p.load(in);
+            cps = clampInt(p.getProperty("cps"), 10, 1, 25);
+            randomDelayMs = clampInt(p.getProperty("randomDelayMs"), 20, 0, 50);
+            bind = clampInt(p.getProperty("bind"), -1, -1, 1000);
+        } catch (IOException ignored) {}
+    }
+
+    public void saveSettings() {
+        Properties p = new Properties();
+        p.setProperty("cps", Integer.toString(cps));
+        p.setProperty("randomDelayMs", Integer.toString(randomDelayMs));
+        p.setProperty("bind", Integer.toString(bind));
+        Path path = settingsPath();
+        try {
+            Files.createDirectories(path.getParent());
+            try (OutputStream out = Files.newOutputStream(path)) {
+                p.store(out, "NEXUS ClickScheduler settings");
+            }
+        } catch (IOException ignored) {}
+    }
+
+    private Path settingsPath() {
+        return Minecraft.getInstance().gameDirectory.toPath()
+                .resolve("config")
+                .resolve("nexus-clickscheduler.properties");
+    }
+
+    private static int clampInt(String s, int fallback, int min, int max) {
+        try {
+            return Math.max(min, Math.min(max, Integer.parseInt(s)));
+        } catch (Exception e) {
+            return fallback;
+        }
+    }
+}
