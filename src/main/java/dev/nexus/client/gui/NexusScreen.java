@@ -29,13 +29,13 @@ import java.util.Locale;
 import java.util.Map;
 
 public final class NexusScreen extends Screen {
-    private static final int PANEL = 0xF0141D22;
-    private static final int PANEL_LIGHT = 0xE91A2529;
-    private static final int PANEL_DARK = 0xF00A0E12;
-    private static final int TEXT = 0xFFF1F7F4;
-    private static final int MUTED = 0xFF91A39E;
-    private static final int BORDER = 0x66335C50;
-    private static final int DANGER = 0xFFFF6E82;
+    private static int PANEL = 0xF0141D22;
+    private static int PANEL_LIGHT = 0xE91A2529;
+    private static int PANEL_DARK = 0xF00A0E12;
+    private static int TEXT = 0xFFF1F7F4;
+    private static int MUTED = 0xFF91A39E;
+    private static int BORDER = 0x66335C50;
+    private static int DANGER = 0xFFFF6E82;
 
     private static final int[] THEMES = {
             0xFF35E69A, 0xFF33C7B8, 0xFF45A7F5, 0xFF8B6CFF,
@@ -84,6 +84,32 @@ public final class NexusScreen extends Screen {
 
     private static int accent() {
         return ThemeManager.INSTANCE.current().accent1;
+    }
+
+    private static void syncTheme() {
+        ThemeManager.Theme theme = ThemeManager.INSTANCE.current();
+        PANEL = withAlpha(theme.background, 0.96F);
+        PANEL_LIGHT = withAlpha(theme.background, 0.91F);
+        PANEL_DARK = theme.background;
+        TEXT = theme.text;
+        MUTED = blend(theme.text, theme.background, 0.52F);
+        BORDER = withAlpha(theme.accent1, 0.42F);
+        DANGER = theme.danger;
+    }
+
+    private static int withAlpha(int color, float multiplier) {
+        int alpha = Math.max(0, Math.min(255,
+                Math.round(((color >>> 24) & 255) * multiplier)));
+        return (color & 0x00FFFFFF) | (alpha << 24);
+    }
+
+    private static int blend(int first, int second, float amount) {
+        float t = Math.max(0.0F, Math.min(1.0F, amount));
+        int a = (int) (((first >>> 24) & 255) * (1 - t) + ((second >>> 24) & 255) * t);
+        int r = (int) (((first >>> 16) & 255) * (1 - t) + ((second >>> 16) & 255) * t);
+        int g = (int) (((first >>> 8) & 255) * (1 - t) + ((second >>> 8) & 255) * t);
+        int b = (int) ((first & 255) * (1 - t) + (second & 255) * t);
+        return (a << 24) | (r << 16) | (g << 8) | b;
     }
 
     private int searchX() {
@@ -379,6 +405,7 @@ public final class NexusScreen extends Screen {
     }
 
     private void rebuildNexusWidgets() {
+        syncTheme();
         clearWidgets();
         styledButtons.clear();
         transitionStartedAtNanos = System.nanoTime();
@@ -1012,6 +1039,7 @@ public final class NexusScreen extends Screen {
     public void extractBackground(
             GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick
     ) {
+        syncTheme();
         super.extractBackground(graphics, mouseX, mouseY, partialTick);
 
         int left = panelLeft();

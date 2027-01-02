@@ -13,7 +13,6 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-import java.nio.file.Files;
 
 public final class NexusResetConfirmScreen extends Screen {
     private final Screen parent;
@@ -43,8 +42,7 @@ public final class NexusResetConfirmScreen extends Screen {
         for (var module : NexusClient.MODULES.all()) {
             module.setEnabled(false);
         }
-        NexusClient.MODULES.find("FPS Counter").ifPresent(m -> m.setEnabled(false));
-        NexusClient.MODULES.saveSettings();
+        NexusClient.MODULES.find("FPS Counter").ifPresent(m -> m.setEnabled(true));
 
         if (NexusClient.KEYBINDS != null) {
             for (var entry : NexusClient.KEYBINDS.entries()) NexusClient.KEYBINDS.clear(entry.moduleName());
@@ -63,13 +61,9 @@ public final class NexusResetConfirmScreen extends Screen {
         EspRenderer.setShowDistance(true);
         EspRenderer.saveSettings();
 
-        String[] files = {"nexus-modules.properties", "nexus-keybinds.properties",
-                "nexus-hud.properties", "nexus-theme.properties", "nexus-client.properties"};
-        for (String file : files) {
-            try {
-                Files.deleteIfExists(mc.gameDirectory.toPath().resolve("config").resolve(file));
-            } catch (Exception ignored) {}
-        }
+        NexusClient.MODULES.saveSettings();
+        if (NexusClient.KEYBINDS != null) NexusClient.KEYBINDS.saveSettings();
+        HudManager.INSTANCE.save();
 
         ToastManager.INSTANCE.push("NEXUS reset to defaults");
         Minecraft.getInstance().setScreen(parent);

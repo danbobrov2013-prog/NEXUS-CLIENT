@@ -35,7 +35,11 @@ public final class NexusToolsScreen extends Screen {
     }
 
     private int pageSize() {
-        return Math.max(1, Math.min(9, (height - 190) / 34));
+        return Math.max(1, Math.min(9, (height - 220) / 34));
+    }
+
+    private ThemeManager.Theme theme() {
+        return ThemeManager.INSTANCE.current();
     }
 
     @Override
@@ -75,7 +79,7 @@ public final class NexusToolsScreen extends Screen {
         int maxPages = Math.max(1, (elements.size() + size - 1) / size);
         listPage = Math.max(0, Math.min(listPage, maxPages - 1));
         int start = listPage * size;
-        int rowY = 76;
+        int rowY = 110;
         int rowGap = 34;
         int toggleWidth = 74;
 
@@ -116,7 +120,7 @@ public final class NexusToolsScreen extends Screen {
                 (ClientConfig.INSTANCE.isPerformanceMode() ? "ON" : "OFF")), b -> {
             ClientConfig.INSTANCE.setPerformanceMode(!ClientConfig.INSTANCE.isPerformanceMode());
             init();
-        }).bounds(width - 116, 64, 106, 30).build());
+        }) .bounds(width - 116, 64, 106, 30).build());
     }
 
     private void buildProfilesPage() {
@@ -178,13 +182,13 @@ public final class NexusToolsScreen extends Screen {
     private void buildAboutPage() {
         int footerY = height - 80;
         int w = Math.max(74, (width - 28) / 3);
+        int themeY = Math.max(228, height - 120);
         for (int i = 0; i < ThemeManager.Theme.values().length; i++) {
-            ThemeManager.Theme theme = ThemeManager.Theme.values()[i];
-            final ThemeManager.Theme selected = theme;
-            addRenderableWidget(Button.builder(Component.literal(theme.name()), b -> {
+            ThemeManager.Theme selected = ThemeManager.Theme.values()[i];
+            addRenderableWidget(Button.builder(Component.literal(selected.name()), b -> {
                 ThemeManager.INSTANCE.setTheme(selected);
                 init();
-            }).bounds(10 + i * (w + 6), 90, w, 32).build());
+            }).bounds(10 + i * (w + 6), themeY, w, 32).build());
         }
 
         addRenderableWidget(Button.builder(Component.literal("RESET ALL"), b ->
@@ -218,43 +222,44 @@ public final class NexusToolsScreen extends Screen {
     @Override
     public void extractBackground(GuiGraphicsExtractor gfx, int mouseX, int mouseY, float partialTick) {
         super.extractBackground(gfx, mouseX, mouseY, partialTick);
-        gfx.fill(0, 0, width, height, 0xFF0A0E12);
-        gfx.fill(0, 0, width, 22, 0xFF35E69A);
-        gfx.text(font, "NEXUS TOOLS  /  " + page.name(), 10, 7, 0xFF0A0E12, true);
+        gfx.fill(0, 0, width, height, theme().background);
+        gfx.fill(0, 0, width, 22, theme().accent1);
+        gfx.text(font, "NEXUS TOOLS  /  " + page.name(), 10, 7, theme().background, true);
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor gfx, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(gfx, mouseX, mouseY, partialTick);
-        gfx.text(font, "NEXUS CLIENT  " + NexusClient.VERSION, 10, 12, 0xFF91A39E, false);
+        gfx.text(font, "NEXUS CLIENT  " + NexusClient.VERSION, 10, 12,
+                theme().text, false);
 
         if (page == Page.HUD) {
-            gfx.text(font, "HUD ELEMENTS", 10, 64, 0xFF35E69A, true);
+            gfx.text(font, "HUD ELEMENTS", 10, 64, theme().accent1, true);
             List<HudElement> elements = HudManager.INSTANCE.getAll();
             int size = pageSize();
             int start = listPage * size;
             for (int i = start; i < Math.min(elements.size(), start + size); i++) {
                 HudElement element = elements.get(i);
-                int y = 88 + (i - start) * 34;
-                gfx.fill(8, y - 3, width - 8, y + 29, 0xCC141D22);
-                gfx.text(font, element.getDisplayName(), 16, y + 9, 0xFFF1F7F4, true);
+                int y = 122 + (i - start) * 34;
+                gfx.fill(8, y - 3, width - 8, y + 29, theme().background | 0xCC000000);
+                gfx.text(font, element.getDisplayName(), 16, y + 9, theme().text, true);
             }
         } else if (page == Page.PROFILES) {
-            gfx.text(font, "PROFILE NAME  (TYPE HERE)", 10, 64, 0xFF35E69A, true);
+            gfx.text(font, "PROFILE NAME  (TYPE HERE)", 10, 64, theme().accent1, true);
             gfx.fill(8, 82, width - 8, 114, 0xCC141D22);
-            gfx.text(font, profileName + "_", 16, 94, 0xFFF1F7F4, true);
-            gfx.text(font, "ACTIVE: " + profiles.activeProfile(), 10, 164, 0xFF91A39E, false);
-            gfx.text(font, "SAVED: " + String.join(", ", profiles.listProfiles()), 10, 180, 0xFF91A39E, false);
+            gfx.text(font, profileName + "_", 16, 94, theme().text, true);
+            gfx.text(font, "ACTIVE: " + profiles.activeProfile(), 10, 164, theme().text, false);
+            gfx.text(font, "SAVED: " + String.join(", ", profiles.listProfiles()), 10, 180, theme().text, false);
         } else {
-            gfx.text(font, "VERSION  " + NexusClient.VERSION, 10, 64, 0xFF35E69A, true);
+            gfx.text(font, "VERSION  " + NexusClient.VERSION, 10, 64, theme().accent1, true);
             gfx.text(font, "AUTHORS  NEXUS CONTRIBUTORS", 10, 84, 0xFFF1F7F4, false);
             gfx.text(font, "GITHUB  github.com/danbobrov2013-prog/NEXUS-CLIENT",
-                    10, 104, 0xFF4C9FFF, false);
-            gfx.text(font, "CHANGELOG", 10, 138, 0xFF35E69A, true);
-            gfx.text(font, "• Native HUD registry and touch HUD editor", 10, 158, 0xFF91A39E, false);
-            gfx.text(font, "• JSON profiles, theme presets and toast queue", 10, 174, 0xFF91A39E, false);
-            gfx.text(font, "• FCL sizing, keybinds and performance option", 10, 190, 0xFF91A39E, false);
-            gfx.text(font, "• Local Zoom, Fullbright, AutoTool and Sprint", 10, 206, 0xFF91A39E, false);
+                    10, 104, theme().accent2, false);
+            gfx.text(font, "CHANGELOG", 10, 138, theme().accent1, true);
+            gfx.text(font, "• Native HUD registry and touch HUD editor", 10, 158, theme().text, false);
+            gfx.text(font, "• JSON profiles, theme presets and toast queue", 10, 174, theme().text, false);
+            gfx.text(font, "• FCL sizing, keybinds and performance option", 10, 190, theme().text, false);
+            gfx.text(font, "• Local Zoom, Fullbright, AutoTool and Sprint", 10, 206, theme().text, false);
         }
     }
 

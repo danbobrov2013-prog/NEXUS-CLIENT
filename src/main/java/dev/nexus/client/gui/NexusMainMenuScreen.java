@@ -2,6 +2,7 @@ package dev.nexus.client.gui;
 
 import dev.nexus.client.NexusClient;
 import dev.nexus.client.hud.HudStatus;
+import dev.nexus.client.config.ThemeManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -17,17 +18,39 @@ import java.util.Locale;
  * Responsive NEXUS title screen with a custom theme and native Minecraft flows.
  */
 public final class NexusMainMenuScreen extends Screen {
-    private static final int BACKGROUND = 0xFF0A0E12;
-    private static final int PANEL = 0xF0141D22;
-    private static final int PANEL_DARK = 0xF00A0E12;
-    private static final int BORDER = 0xFF24473D;
-    private static final int SECONDARY = 0xFF4C9FFF;
-    private static final int TEXT = 0xFFF0F7F4;
-    private static final int MUTED = 0xFF91A39E;
-    private static final int ACCENT = 0xFF35E69A;
-    private static final int ACCENT_DARK = 0xFF173E32;
+    private static int BACKGROUND = 0xFF0A0E12;
+    private static int PANEL = 0xF0141D22;
+    private static int PANEL_DARK = 0xF00A0E12;
+    private static int BORDER = 0xFF24473D;
+    private static int SECONDARY = 0xFF4C9FFF;
+    private static int TEXT = 0xFFF0F7F4;
+    private static int MUTED = 0xFF91A39E;
+    private static int ACCENT = 0xFF35E69A;
+    private static int ACCENT_DARK = 0xFF173E32;
 
     private final long openedAtNanos = System.nanoTime();
+
+    private static void syncTheme() {
+        ThemeManager.Theme theme = ThemeManager.INSTANCE.current();
+        BACKGROUND = theme.background;
+        PANEL = (theme.background & 0x00FFFFFF) | 0xF0000000;
+        PANEL_DARK = (theme.background & 0x00FFFFFF) | 0xF0000000;
+        BORDER = theme.accent1;
+        SECONDARY = theme.accent2;
+        TEXT = theme.text;
+        MUTED = blend(theme.text, theme.background, 0.52F);
+        ACCENT = theme.accent1;
+        ACCENT_DARK = blend(theme.background, theme.accent1, 0.22F);
+    }
+
+    private static int blend(int first, int second, float amount) {
+        float t = Math.max(0.0F, Math.min(1.0F, amount));
+        int a = (int) (((first >>> 24) & 255) * (1 - t) + ((second >>> 24) & 255) * t);
+        int r = (int) (((first >>> 16) & 255) * (1 - t) + ((second >>> 16) & 255) * t);
+        int g = (int) (((first >>> 8) & 255) * (1 - t) + ((second >>> 8) & 255) * t);
+        int b = (int) ((first & 255) * (1 - t) + (second & 255) * t);
+        return (a << 24) | (r << 16) | (g << 8) | b;
+    }
 
     private int panelWidth() {
         return Math.max(300, Math.min(620, width - 20));
@@ -64,15 +87,15 @@ public final class NexusMainMenuScreen extends Screen {
     }
 
     private int buttonHeight() {
-        return compactLayout() ? 32 : panelHeight() < 310 ? 27 : 31;
+        return compactLayout() ? 32 : panelHeight() < 300 ? 24 : panelHeight() < 350 ? 26 : 28;
     }
 
     private int firstButtonY() {
-        return panelTop() + (compactLayout() ? 50 : 112);
+        return panelTop() + (compactLayout() ? 50 : panelHeight() < 300 ? 52 : 78);
     }
 
     private int buttonY(int index) {
-        int gap = compactLayout() ? 5 : 8;
+        int gap = 5;
         return firstButtonY() + index * (buttonHeight() + gap);
     }
 
@@ -100,13 +123,16 @@ public final class NexusMainMenuScreen extends Screen {
         addMenuButton("NEXUS MODULES", 2,
                 () -> client.setScreen(new NexusScreen(NexusClient.MODULES)));
 
-        addMenuButton("NEXUS KEYBINDS", 3,
+        addMenuButton("NEXUS TOOLS", 3,
+                () -> client.setScreen(new NexusToolsScreen(this)));
+
+        addMenuButton("NEXUS KEYBINDS", 4,
                 () -> client.setScreen(new NexusKeybindScreen(this)));
 
-        addMenuButton("SETTINGS", 4,
+        addMenuButton("SETTINGS", 5,
                 () -> client.setScreen(new OptionsScreen(this, client.options, false)));
 
-        addMenuButton("QUIT GAME", 5, client::stop);
+        addMenuButton("QUIT GAME", 6, client::stop);
     }
 
     private void addMenuButton(String label, int index, Runnable action) {
@@ -130,7 +156,7 @@ public final class NexusMainMenuScreen extends Screen {
         boolean hovered = mouseX >= x && mouseX <= x + buttonWidth
                 && mouseY >= y && mouseY <= y + buttonHeight;
         boolean featured = index == 2;
-        boolean utility = index == 3;
+        boolean utility = index == 3 || index == 4;
 
         int fill = featured ? 0xE51A4035 : utility ? 0xD91B2D43 : 0xD91A2529;
         if (hovered) {
@@ -168,6 +194,7 @@ public final class NexusMainMenuScreen extends Screen {
             int mouseY,
             float partialTick
     ) {
+        syncTheme();
         super.extractBackground(graphics, mouseX, mouseY, partialTick);
 
         float opacity = animationProgress();
@@ -221,10 +248,10 @@ public final class NexusMainMenuScreen extends Screen {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
 
         float opacity = animationProgress();
-        for (int i = 0; i < 6; i++) {
+        for (int i = 0; i < 7; i++) {
             drawMenuButton(graphics,
                     new String[]{"SINGLEPLAYER", "MULTIPLAYER", "NEXUS MODULES",
-                            "NEXUS KEYBINDS", "SETTINGS", "QUIT GAME"}[i],
+                            "NEXUS TOOLS", "NEXUS KEYBINDS", "SETTINGS", "QUIT GAME"}[i],
                     i, mouseX, mouseY, opacity);
         }
         int left = panelLeft();
