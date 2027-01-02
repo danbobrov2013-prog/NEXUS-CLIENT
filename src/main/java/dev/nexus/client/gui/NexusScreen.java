@@ -7,7 +7,7 @@ import dev.nexus.client.combat.TargetInspectorModule;
 import dev.nexus.client.module.Module;
 import dev.nexus.client.module.ModuleCategory;
 import dev.nexus.client.module.ModuleManager;
-import dev.nexus.client.visual.MobEspRenderer;
+import dev.nexus.client.visual.EspRenderer;
 import dev.nexus.client.visual.MobRadarRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -495,49 +495,54 @@ public final class NexusScreen extends Screen {
         int row1 = top + (compactLayout() ? 82 : 140);
 
         addSettingButton("-", buttonX, row1, () -> {
-            MobEspRenderer.setRange(MobEspRenderer.getRange() - 4);
+            EspRenderer.setRange(EspRenderer.getRange() - 4);
             rebuildNexusWidgets();
         });
         addSettingButton("+", buttonX + 34, row1, () -> {
-            MobEspRenderer.setRange(MobEspRenderer.getRange() + 4);
+            EspRenderer.setRange(EspRenderer.getRange() + 4);
             rebuildNexusWidgets();
         });
 
         if (compactLayout()) {
             int toggleWidth = Math.max(95, (contentWidth() - 30) / 2);
             int secondX = x + toggleWidth + 8;
-            addToggleButton("BOXES", x, top + 108, MobEspRenderer.showBoxes(),
-                    () -> MobEspRenderer.setShowBoxes(!MobEspRenderer.showBoxes()));
-            addToggleButton("NAMES", secondX, top + 108, MobEspRenderer.showNames(),
-                    () -> MobEspRenderer.setShowNames(!MobEspRenderer.showNames()));
-            addToggleButton("HEALTH", x, top + 132, MobEspRenderer.showHealthBars(),
-                    () -> MobEspRenderer.setShowHealthBars(!MobEspRenderer.showHealthBars()));
-            addToggleButton("TRACERS", secondX, top + 132, MobEspRenderer.showTracers(),
-                    () -> MobEspRenderer.setShowTracers(!MobEspRenderer.showTracers()));
-            addToggleButton("FILL", x, top + 156, MobEspRenderer.showFilledBoxes(),
-                    () -> MobEspRenderer.setShowFilledBoxes(!MobEspRenderer.showFilledBoxes()));
+            addToggleButton("BOXES", x, top + 108, EspRenderer.showBoxes(),
+                    () -> EspRenderer.setShowBoxes(!EspRenderer.showBoxes()));
+            addToggleButton("NAMES", secondX, top + 108, EspRenderer.showNames(),
+                    () -> EspRenderer.setShowNames(!EspRenderer.showNames()));
+            addToggleButton("HEALTH", x, top + 132, EspRenderer.showHealthBars(),
+                    () -> EspRenderer.setShowHealthBars(!EspRenderer.showHealthBars()));
+            addToggleButton("TRACERS", secondX, top + 132, EspRenderer.showTracers(),
+                    () -> EspRenderer.setShowTracers(!EspRenderer.showTracers()));
+            addToggleButton("FILL", x, top + 156, EspRenderer.showFilledBoxes(),
+                    () -> EspRenderer.setShowFilledBoxes(!EspRenderer.showFilledBoxes()));
+            addToggleButton("DIST", secondX, top + 156, EspRenderer.showDistance(),
+                    () -> EspRenderer.setShowDistance(!EspRenderer.showDistance()));
         } else {
             int rowGap = 38;
-            addToggleButton("BOXES", x, top + 190, MobEspRenderer.showBoxes(),
-                    () -> MobEspRenderer.setShowBoxes(!MobEspRenderer.showBoxes()));
+            addToggleButton("BOXES", x, top + 190, EspRenderer.showBoxes(),
+                    () -> EspRenderer.setShowBoxes(!EspRenderer.showBoxes()));
             addToggleButton("NAMES + DISTANCE", x, top + 190 + rowGap,
-                    MobEspRenderer.showNames(),
-                    () -> MobEspRenderer.setShowNames(!MobEspRenderer.showNames()));
+                    EspRenderer.showNames(),
+                    () -> EspRenderer.setShowNames(!EspRenderer.showNames()));
             addToggleButton("HEALTH BARS", x, top + 190 + rowGap * 2,
-                    MobEspRenderer.showHealthBars(),
-                    () -> MobEspRenderer.setShowHealthBars(!MobEspRenderer.showHealthBars()));
+                    EspRenderer.showHealthBars(),
+                    () -> EspRenderer.setShowHealthBars(!EspRenderer.showHealthBars()));
             addToggleButton("TRACERS", x, top + 190 + rowGap * 3,
-                    MobEspRenderer.showTracers(),
-                    () -> MobEspRenderer.setShowTracers(!MobEspRenderer.showTracers()));
+                    EspRenderer.showTracers(),
+                    () -> EspRenderer.setShowTracers(!EspRenderer.showTracers()));
             addToggleButton("FILLED BOXES", x, top + 190 + rowGap * 4,
-                    MobEspRenderer.showFilledBoxes(),
-                    () -> MobEspRenderer.setShowFilledBoxes(!MobEspRenderer.showFilledBoxes()));
+                    EspRenderer.showFilledBoxes(),
+                    () -> EspRenderer.setShowFilledBoxes(!EspRenderer.showFilledBoxes()));
+            addToggleButton("DISTANCE LABELS", x, top + 190 + rowGap * 5,
+                    EspRenderer.showDistance(),
+                    () -> EspRenderer.setShowDistance(!EspRenderer.showDistance()));
         }
 
         int actionY = top + panelHeight() - (compactLayout() ? 26 : 92);
         addStyledButton("COLOR", x, actionY, compactLayout() ? 62 : 108, 25,
-                ButtonKind.ACTION, false, MobEspRenderer.getColor(), () -> {
-                    MobEspRenderer.nextColor();
+                ButtonKind.ACTION, false, EspRenderer.getColor(), () -> {
+                    EspRenderer.nextColor();
                     rebuildNexusWidgets();
                 });
         addStyledButton("BACK", x + (compactLayout() ? 70 : 116), actionY,
@@ -901,7 +906,7 @@ public final class NexusScreen extends Screen {
         } else if (selectedModule.name().equalsIgnoreCase("Mob ESP")) {
             graphics.text(font, "VISIBLE MOBS • SINGLEPLAYER", x, top + 229, MUTED, false);
             graphics.text(font, "No player outlines or through-wall reveal.", x, top + 244, MUTED, false);
-            graphics.text(font, "FILLED BOXES  " + onOff(MobEspRenderer.showFilledBoxes()),
+            graphics.text(font, "FILLED BOXES  " + onOff(EspRenderer.showFilledBoxes()),
                     x, top + 262, MUTED, false);
         } else if (selectedModule.name().equalsIgnoreCase("Mob Radar")) {
             graphics.text(font, "LOCAL MOB RADAR", x, top + 229, MUTED, false);
@@ -951,23 +956,25 @@ public final class NexusScreen extends Screen {
     private void drawMobEspDetails(GuiGraphicsExtractor graphics, int top) {
         int x = compactLayout() ? contentLeft() + 8 : detailsLeft() + 12;
         if (compactLayout()) {
-            graphics.text(font, "MOB ESP  •  RANGE " + MobEspRenderer.getRange()
+            graphics.text(font, "MOB ESP  •  RANGE " + EspRenderer.getRange()
                     + " BLOCKS", x, top + 68, TEXT, true);
         } else {
             graphics.text(font, "MOB ESP SETTINGS", x, top + 84, TEXT, true);
-            graphics.text(font, "RANGE  " + MobEspRenderer.getRange() + " BLOCKS",
+            graphics.text(font, "RANGE  " + EspRenderer.getRange() + " BLOCKS",
                     x, top + 144, MUTED, false);
-            graphics.text(font, "BOXES  " + onOff(MobEspRenderer.showBoxes()),
+            graphics.text(font, "BOXES  " + onOff(EspRenderer.showBoxes()),
                     x, top + 196, MUTED, false);
-            graphics.text(font, "NAMES  " + onOff(MobEspRenderer.showNames()),
+            graphics.text(font, "NAMES  " + onOff(EspRenderer.showNames()),
                     x, top + 234, MUTED, false);
-            graphics.text(font, "HEALTH  " + onOff(MobEspRenderer.showHealthBars()),
+            graphics.text(font, "HEALTH  " + onOff(EspRenderer.showHealthBars()),
                     x, top + 272, MUTED, false);
-            graphics.text(font, "TRACERS  " + onOff(MobEspRenderer.showTracers()),
+            graphics.text(font, "TRACERS  " + onOff(EspRenderer.showTracers()),
                     x, top + 310, MUTED, false);
-            graphics.fill(x, top + 340, x + 24, top + 346, MobEspRenderer.getColor());
-            graphics.text(font, "Singleplayer; visible non-player mobs only.",
-                    x, top + 355, MUTED, false);
+            graphics.text(font, "DISTANCE  " + onOff(EspRenderer.showDistance()),
+                    x, top + 328, MUTED, false);
+            graphics.fill(x, top + 352, x + 24, top + 358, EspRenderer.getColor());
+            graphics.text(font, "Native HUD; local visible non-player mobs only.",
+                    x, top + 366, MUTED, false);
         }
     }
 

@@ -8,7 +8,7 @@ import dev.nexus.client.gui.NexusScreen;
 import dev.nexus.client.hud.NexusHudFeatures;
 import dev.nexus.client.module.Module;
 import dev.nexus.client.module.ModuleManager;
-import dev.nexus.client.visual.MobEspRenderer;
+import dev.nexus.client.visual.EspRenderer;
 import dev.nexus.client.visual.MobRadarRenderer;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -51,8 +51,8 @@ public final class NexusClient implements ClientModInitializer {
         TARGET_HUD.loadSettings();
         TARGET_HUD.registerHud();
         NexusHudFeatures.register();
-        MobEspRenderer.loadSettings();
-        MobEspRenderer.register();
+        EspRenderer.loadSettings();
+        EspRenderer.register();
         MobRadarRenderer.loadSettings();
         MobRadarRenderer.register();
 
