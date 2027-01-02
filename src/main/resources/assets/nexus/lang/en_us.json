@@ -1,4 +1,6 @@
 {
   "key.category.nexus.main": "NEXUS CLIENT",
-  "key.nexus.open_menu": "Open ClickGUI"
+  "key.nexus.open_menu": "Open ClickGUI",
+  "key.nexus.hud_editor": "Open HUD Editor",
+  "key.nexus.zoom": "Zoom"
 }

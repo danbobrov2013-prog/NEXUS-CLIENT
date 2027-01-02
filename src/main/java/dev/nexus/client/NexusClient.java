@@ -4,8 +4,15 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.nexus.client.combat.KillAuraModule;
 import dev.nexus.client.combat.TargetInspectorModule;
 import dev.nexus.client.gui.NexusMainMenuScreen;
+import dev.nexus.client.gui.HudEditor;
+import dev.nexus.client.config.ClientConfig;
+import dev.nexus.client.config.ThemeManager;
 import dev.nexus.client.gui.NexusScreen;
 import dev.nexus.client.hud.NexusHudFeatures;
+import dev.nexus.client.hud.HudManager;
+import dev.nexus.client.hud.HudRenderer;
+import dev.nexus.client.hud.CpsTracker;
+import dev.nexus.client.qol.QoLModules;
 import dev.nexus.client.module.KeybindManager;
 import dev.nexus.client.module.ProfileManager;
 import dev.nexus.client.module.Module;
@@ -25,6 +32,7 @@ import org.slf4j.LoggerFactory;
 
 public final class NexusClient implements ClientModInitializer {
     public static final String MOD_ID = "nexus";
+    public static final String VERSION = "0.9.0";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
     public static final ModuleManager MODULES = new ModuleManager();
@@ -32,16 +40,24 @@ public final class NexusClient implements ClientModInitializer {
     public static final KillAuraModule COMBAT_DIAGNOSTICS = new KillAuraModule();
     public static KeybindManager KEYBINDS;
     public static ProfileManager PROFILES;
+    public static dev.nexus.client.config.ProfileManager CONFIG_PROFILES;
+    public static final QoLModules QOL = QoLModules.INSTANCE;
 
     private static KeyMapping openMenuKey;
+    private static KeyMapping hudEditorKey;
+    private static KeyMapping zoomKey;
     private long lastTickNanos = System.nanoTime();
 
     @Override
     public void onInitializeClient() {
         MODULES.registerDefaults();
+        MODULES.register(new Module("Fullbright", "Brightness override for local visual testing.", dev.nexus.client.module.ModuleCategory.MISC));
+        MODULES.register(new Module("Auto Tool", "Selects a useful hotbar tool while mining in singleplayer.", dev.nexus.client.module.ModuleCategory.MISC));
+        MODULES.register(new Module("Sprint", "Convenience sprint toggle for local movement tests.", dev.nexus.client.module.ModuleCategory.MISC));
         MODULES.loadSettings();
         KEYBINDS = new KeybindManager(MODULES);
         PROFILES = new ProfileManager(MODULES);
+        CONFIG_PROFILES = new dev.nexus.client.config.ProfileManager();
         COMBAT_DIAGNOSTICS.loadSettings();
 
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
@@ -58,6 +74,14 @@ public final class NexusClient implements ClientModInitializer {
         TARGET_HUD.registerHud();
         NexusHudFeatures.register();
         EspRenderer.loadSettings();
+        HudManager.INSTANCE.registerDefaults(Minecraft.getInstance());
+        HudManager.INSTANCE.load();
+        ThemeManager.INSTANCE.load();
+        ClientConfig.INSTANCE.load();
+        ClientConfig.INSTANCE.applyPerformanceMode();
+        CONFIG_PROFILES.ensureDefault();
+        CONFIG_PROFILES.switchProfile(CONFIG_PROFILES.activeProfile());
+        HudRenderer.register();
         EspRenderer.register();
         MobRadarRenderer.loadSettings();
         MobRadarRenderer.register();
@@ -72,9 +96,30 @@ public final class NexusClient implements ClientModInitializer {
                 GLFW.GLFW_KEY_RIGHT_SHIFT,
                 category
         ));
+        hudEditorKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.nexus.hud_editor",
+                InputConstants.Type.KEYSYM,
+                GLFW.GLFW_KEY_RIGHT_CONTROL,
+                category
+        ));
+        zoomKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.nexus.zoom",
+                InputConstants.Type.KEYSYM,
+                GLFW.GLFW_KEY_C,
+                category
+        ));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             KEYBINDS.tick(client);
+            CpsTracker.INSTANCE.tick(client);
+            while (hudEditorKey.consumeClick()) {
+                if (client.screen == null) client.setScreen(new HudEditor(null));
+            }
+            boolean fullbright = MODULES.find("Fullbright").map(Module::isEnabled).orElse(false);
+            boolean autoTool = MODULES.find("Auto Tool").map(Module::isEnabled).orElse(false);
+            boolean sprint = MODULES.find("Sprint").map(Module::isEnabled).orElse(false);
+            QOL.tick(client, client.screen == null && client.player != null && zoomKey.isDown(),
+                    fullbright, autoTool, sprint);
             while (openMenuKey.consumeClick()) {
                 if (client.screen == null) {
                     client.setScreen(new NexusScreen(MODULES));
