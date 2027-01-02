@@ -88,6 +88,10 @@ public final class NexusScreen extends Screen {
     private int longPressStartX;
     private int longPressStartY;
     private boolean longPressTriggered;
+    private boolean draggingEspInfoScale;
+    private int espInfoScaleX;
+    private int espInfoScaleY;
+    private int espInfoScaleWidth;
 
     private static final String[] PROFILES = {"Balanced", "Performance", "Visuals"};
 
@@ -449,16 +453,7 @@ public final class NexusScreen extends Screen {
             case "Spider" -> NexusClient.SPIDER.resetSettings();
             case "NoClip" -> NexusClient.NOCLIP.resetSettings();
             case "Target HUD" -> NexusClient.TARGET_HUD.resetSettings();
-            case "Mob ESP" -> {
-                EspRenderer.setRange(64);
-                EspRenderer.setShowBoxes(true);
-                EspRenderer.setShowNames(true);
-                EspRenderer.setShowHealthBars(true);
-                EspRenderer.setShowTracers(false);
-                EspRenderer.setShowFilledBoxes(false);
-                EspRenderer.setShowDistance(true);
-                EspRenderer.saveSettings();
-            }
+            case "Mob ESP", "Player ESP" -> EspRenderer.resetSettings();
             case "Mob Radar" -> {
                 MobRadarRenderer.setRange(32);
                 MobRadarRenderer.setSize(48);
@@ -471,6 +466,21 @@ public final class NexusScreen extends Screen {
         modules.saveSettings();
         ToastManager.INSTANCE.push(selectedModule.name() + " reset");
         rebuildNexusWidgets();
+    }
+
+    private boolean isEspInfoScaleAt(double mouseX, double mouseY) {
+        return espInfoScaleWidth > 0
+                && mouseX >= espInfoScaleX
+                && mouseX <= espInfoScaleX + espInfoScaleWidth
+                && mouseY >= espInfoScaleY - 8
+                && mouseY <= espInfoScaleY + 10;
+    }
+
+    private void updateEspInfoScaleAt(double mouseX) {
+        if (espInfoScaleWidth <= 0) return;
+        float ratio = (float) ((mouseX - espInfoScaleX) / espInfoScaleWidth);
+        ratio = Math.max(0.0F, Math.min(1.0F, ratio));
+        EspRenderer.setInfoScale(0.5F + ratio * 1.5F);
     }
 
     private void updateLongPress() {
@@ -489,6 +499,27 @@ public final class NexusScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (event.button() == GLFW.GLFW_MOUSE_BUTTON_2) {
+            for (StyledButton button : styledButtons) {
+                if (button.kind() != ButtonKind.MODULE) continue;
+                if (event.x() >= button.x() && event.x() <= button.x() + button.width()
+                        && event.y() >= button.y() && event.y() <= button.y() + button.height()) {
+                    selectedModule = modules.find(button.label()).orElse(null);
+                    if (selectedModule != null) openSelectedSettings();
+                    return true;
+                }
+            }
+            return super.mouseClicked(event, doubleClick);
+        }
+
+        if (event.button() == GLFW.GLFW_MOUSE_BUTTON_1
+                && mobEspSettings
+                && isEspInfoScaleAt(event.x(), event.y())) {
+            draggingEspInfoScale = true;
+            updateEspInfoScaleAt(event.x());
+            return true;
+        }
+
         if (event.button() == GLFW.GLFW_MOUSE_BUTTON_1) {
             int headerLeft = panelLeft();
             int headerTop = panelTop();
@@ -546,6 +577,10 @@ public final class NexusScreen extends Screen {
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (draggingEspInfoScale && event.button() == GLFW.GLFW_MOUSE_BUTTON_1) {
+            updateEspInfoScaleAt(event.x());
+            return true;
+        }
         if (draggingPanel && event.button() == GLFW.GLFW_MOUSE_BUTTON_1) {
             panelOffsetX = (int) Math.round(event.x() - panelDragOffsetX - (width - panelWidth()) / 2.0);
             panelOffsetY = (int) Math.round(event.y() - panelDragOffsetY - (height - panelHeight()) / 2.0);
@@ -571,6 +606,11 @@ public final class NexusScreen extends Screen {
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
+        if (draggingEspInfoScale && event.button() == GLFW.GLFW_MOUSE_BUTTON_1) {
+            draggingEspInfoScale = false;
+            rebuildNexusWidgets();
+            return true;
+        }
         if (draggingPanel && event.button() == GLFW.GLFW_MOUSE_BUTTON_1) {
             draggingPanel = false;
             rebuildNexusWidgets();
@@ -924,7 +964,8 @@ public final class NexusScreen extends Screen {
                         mobEspSettings = false;
                         rebuildNexusWidgets();
                     });
-        } else if (selectedModule.name().equalsIgnoreCase("Mob ESP")) {
+        } else if (selectedModule.name().equalsIgnoreCase("Mob ESP")
+                || selectedModule.name().equalsIgnoreCase("Player ESP")) {
             addStyledButton("ESP SETTINGS", x, top + panelHeight() - 57,
                     buttonWidth, 28, ButtonKind.ACTION, false, accent(), () -> {
                         mobEspSettings = true;
@@ -962,6 +1003,7 @@ public final class NexusScreen extends Screen {
         String name = module.name();
         return name.equalsIgnoreCase("Target HUD")
                 || name.equalsIgnoreCase("Mob ESP")
+                || name.equalsIgnoreCase("Player ESP")
                 || name.equalsIgnoreCase("Mob Focus Preview")
                 || name.equalsIgnoreCase("Mob Radar")
                 || name.equalsIgnoreCase("Spider")
@@ -971,7 +1013,8 @@ public final class NexusScreen extends Screen {
     private void openSelectedSettings() {
         if (selectedModule == null) return;
         targetHudSettings = selectedModule.name().equalsIgnoreCase("Target HUD");
-        mobEspSettings = selectedModule.name().equalsIgnoreCase("Mob ESP");
+        mobEspSettings = selectedModule.name().equalsIgnoreCase("Mob ESP")
+                || selectedModule.name().equalsIgnoreCase("Player ESP");
         mobFocusSettings = selectedModule.name().equalsIgnoreCase("Mob Focus Preview");
         mobRadarSettings = selectedModule.name().equalsIgnoreCase("Mob Radar");
         movementSettings = selectedModule.name().equalsIgnoreCase("Spider")
@@ -1054,55 +1097,70 @@ public final class NexusScreen extends Screen {
 
     private void addMobEspSettingsWidgets(int top) {
         int x = compactLayout() ? contentLeft() + 8 : detailsLeft() + 12;
+        int content = compactLayout() ? contentWidth() - 16 : detailsWidth() - 24;
+        int pairGap = 8;
+        int pairWidth = Math.max(82, (content - pairGap) / 2);
+        int secondX = x + pairWidth + pairGap;
         int buttonX = compactLayout()
                 ? contentLeft() + contentWidth() - 74
-                : x + Math.max(108, detailsWidth() - 94);
-        int row1 = top + (compactLayout() ? 82 : 140);
+                : x + Math.max(108, detailsWidth() - 91);
+        int rowRange = top + (compactLayout() ? 78 : 140);
+        int optionsY = top + (compactLayout() ? 112 : 190);
+        int step = compactLayout() ? 29 : 32;
 
-        addSettingButton("-", buttonX, row1, () -> {
+        addSettingButton("-", buttonX, rowRange, () -> {
             EspRenderer.setRange(EspRenderer.getRange() - 4);
             rebuildNexusWidgets();
         });
-        addSettingButton("+", buttonX + 34, row1, () -> {
+        addSettingButton("+", buttonX + 34, rowRange, () -> {
             EspRenderer.setRange(EspRenderer.getRange() + 4);
             rebuildNexusWidgets();
         });
 
-        if (compactLayout()) {
-            int toggleWidth = Math.max(95, (contentWidth() - 30) / 2);
-            int secondX = x + toggleWidth + 8;
-            addToggleButton("BOXES", x, top + 108, EspRenderer.showBoxes(),
-                    () -> EspRenderer.setShowBoxes(!EspRenderer.showBoxes()));
-            addToggleButton("NAMES", secondX, top + 108, EspRenderer.showNames(),
-                    () -> EspRenderer.setShowNames(!EspRenderer.showNames()));
-            addToggleButton("HEALTH", x, top + 136, EspRenderer.showHealthBars(),
-                    () -> EspRenderer.setShowHealthBars(!EspRenderer.showHealthBars()));
-            addToggleButton("TRACERS", secondX, top + 136, EspRenderer.showTracers(),
-                    () -> EspRenderer.setShowTracers(!EspRenderer.showTracers()));
-            addToggleButton("FILL", x, top + 164, EspRenderer.showFilledBoxes(),
-                    () -> EspRenderer.setShowFilledBoxes(!EspRenderer.showFilledBoxes()));
-            addToggleButton("DIST", secondX, top + 164, EspRenderer.showDistance(),
-                    () -> EspRenderer.setShowDistance(!EspRenderer.showDistance()));
-        } else {
-            int rowGap = 38;
-            addToggleButton("BOXES", x, top + 190, EspRenderer.showBoxes(),
-                    () -> EspRenderer.setShowBoxes(!EspRenderer.showBoxes()));
-            addToggleButton("NAMES + DISTANCE", x, top + 190 + rowGap,
-                    EspRenderer.showNames(),
-                    () -> EspRenderer.setShowNames(!EspRenderer.showNames()));
-            addToggleButton("HEALTH BARS", x, top + 190 + rowGap * 2,
-                    EspRenderer.showHealthBars(),
-                    () -> EspRenderer.setShowHealthBars(!EspRenderer.showHealthBars()));
-            addToggleButton("TRACERS", x, top + 190 + rowGap * 3,
-                    EspRenderer.showTracers(),
-                    () -> EspRenderer.setShowTracers(!EspRenderer.showTracers()));
-            addToggleButton("FILLED BOXES", x, top + 190 + rowGap * 4,
-                    EspRenderer.showFilledBoxes(),
-                    () -> EspRenderer.setShowFilledBoxes(!EspRenderer.showFilledBoxes()));
-            addToggleButton("DISTANCE LABELS", x, top + 190 + rowGap * 5,
-                    EspRenderer.showDistance(),
-                    () -> EspRenderer.setShowDistance(!EspRenderer.showDistance()));
-        }
+        addEspTogglePair("BOXES", EspRenderer.showBoxes(),
+                () -> EspRenderer.setShowBoxes(!EspRenderer.showBoxes()),
+                "NAMES", EspRenderer.showNames(),
+                () -> EspRenderer.setShowNames(!EspRenderer.showNames()),
+                x, secondX, pairWidth, optionsY);
+
+        addEspTogglePair("LEGACY HP BAR", EspRenderer.showHealthBars(),
+                () -> EspRenderer.setShowHealthBars(!EspRenderer.showHealthBars()),
+                "TRACERS", EspRenderer.showTracers(),
+                () -> EspRenderer.setShowTracers(!EspRenderer.showTracers()),
+                x, secondX, pairWidth, optionsY + step);
+
+        addEspTogglePair("FILLED BOXES", EspRenderer.showFilledBoxes(),
+                () -> EspRenderer.setShowFilledBoxes(!EspRenderer.showFilledBoxes()),
+                "DISTANCE", EspRenderer.showDistance(),
+                () -> EspRenderer.setShowDistance(!EspRenderer.showDistance()),
+                x, secondX, pairWidth, optionsY + step * 2);
+
+        addEspTogglePair("SHOW HP", EspRenderer.showHp(),
+                () -> EspRenderer.setShowHp(!EspRenderer.showHp()),
+                "HP NUMBERS", EspRenderer.showHpNumbers(),
+                () -> EspRenderer.setShowHpNumbers(!EspRenderer.showHpNumbers()),
+                x, secondX, pairWidth, optionsY + step * 3);
+
+        addEspTogglePair("HP BAR", EspRenderer.showHpBar(),
+                () -> EspRenderer.setShowHpBar(!EspRenderer.showHpBar()),
+                "ARMOR", EspRenderer.showArmor(),
+                () -> EspRenderer.setShowArmor(!EspRenderer.showArmor()),
+                x, secondX, pairWidth, optionsY + step * 4);
+
+        addEspTogglePair("ARMOR %", EspRenderer.showArmorPercent(),
+                () -> EspRenderer.setShowArmorPercent(!EspRenderer.showArmorPercent()),
+                "WEAPON", EspRenderer.showWeapon(),
+                () -> EspRenderer.setShowWeapon(!EspRenderer.showWeapon()),
+                x, secondX, pairWidth, optionsY + step * 5);
+
+        addEspToggleButton("OFFHAND", EspRenderer.showOffhand(),
+                () -> EspRenderer.setShowOffhand(!EspRenderer.showOffhand()),
+                x, optionsY + step * 6, pairWidth);
+
+        // Native 0.5x–2.0x slider. Mouse click and drag update the persisted property.
+        espInfoScaleX = x;
+        espInfoScaleWidth = Math.max(60, content);
+        espInfoScaleY = optionsY + step * 7 + 17;
 
         int actionY = top + panelHeight() - (compactLayout() ? 26 : 92);
         addStyledButton("COLOR", x, actionY, compactLayout() ? 62 : 108, 28,
@@ -1110,9 +1168,34 @@ public final class NexusScreen extends Screen {
                     EspRenderer.nextColor();
                     rebuildNexusWidgets();
                 });
-        addStyledButton("BACK", x + (compactLayout() ? 70 : 116), actionY,
+        addStyledButton("RESET", x + (compactLayout() ? 70 : 116), actionY,
+                compactLayout() ? 56 : 72, 28, ButtonKind.ACTION, false, DANGER, () -> {
+                    EspRenderer.resetSettings();
+                    rebuildNexusWidgets();
+                });
+        addStyledButton("BACK", x + (compactLayout() ? 132 : 194), actionY,
                 compactLayout() ? 56 : 72, 28, ButtonKind.ACTION, false, accent(), () -> {
                     mobEspSettings = false;
+                    rebuildNexusWidgets();
+                });
+    }
+
+    private void addEspTogglePair(
+            String leftLabel, boolean leftActive, Runnable leftAction,
+            String rightLabel, boolean rightActive, Runnable rightAction,
+            int leftX, int rightX, int width, int y
+    ) {
+        addEspToggleButton(leftLabel, leftActive, leftAction, leftX, y, width);
+        addEspToggleButton(rightLabel, rightActive, rightAction, rightX, y, width);
+    }
+
+    private void addEspToggleButton(
+            String label, boolean active, Runnable action,
+            int x, int y, int width
+    ) {
+        addStyledButton(label + "  " + onOff(active), x, y, width, 27,
+                ButtonKind.ACTION, active, accent(), () -> {
+                    action.run();
                     rebuildNexusWidgets();
                 });
     }
@@ -1525,10 +1608,12 @@ public final class NexusScreen extends Screen {
             graphics.text(font, "Players are excluded.", x, top + 244, MUTED, false);
         } else if (selectedModule.name().equalsIgnoreCase("Target HUD")) {
             graphics.text(font, "Non-player entity information", x, top + 229, MUTED, false);
-        } else if (selectedModule.name().equalsIgnoreCase("Mob ESP")) {
-            graphics.text(font, "VISIBLE MOBS • SINGLEPLAYER", x, top + 229, MUTED, false);
-            graphics.text(font, "No player outlines or through-wall reveal.", x, top + 244, MUTED, false);
-            graphics.text(font, "FILLED BOXES  " + onOff(EspRenderer.showFilledBoxes()),
+        } else if (selectedModule.name().equalsIgnoreCase("Mob ESP")
+                || selectedModule.name().equalsIgnoreCase("Player ESP")) {
+            graphics.text(font, selectedModule.name().toUpperCase(Locale.ROOT),
+                    x, top + 229, MUTED, false);
+            graphics.text(font, "Native projected entity ESP.", x, top + 244, MUTED, false);
+            graphics.text(font, "HP / ARMOR / HELD ITEMS INFO",
                     x, top + 262, MUTED, false);
         } else if (selectedModule.name().equalsIgnoreCase("Mob Radar")) {
             graphics.text(font, "LOCAL MOB RADAR", x, top + 229, MUTED, false);
@@ -1577,27 +1662,39 @@ public final class NexusScreen extends Screen {
 
     private void drawMobEspDetails(GuiGraphicsExtractor graphics, int top) {
         int x = compactLayout() ? contentLeft() + 8 : detailsLeft() + 12;
+        boolean playerPage = selectedModule != null
+                && selectedModule.name().equalsIgnoreCase("Player ESP");
+        String title = playerPage ? "PLAYER ESP" : "MOB ESP";
+
         if (compactLayout()) {
-            graphics.text(font, "MOB ESP  •  RANGE " + EspRenderer.getRange()
+            graphics.text(font, title + "  •  RANGE " + EspRenderer.getRange()
                     + " BLOCKS", x, top + 68, TEXT, true);
         } else {
-            graphics.text(font, "MOB ESP SETTINGS", x, top + 84, TEXT, true);
+            graphics.text(font, title + " SETTINGS", x, top + 84, TEXT, true);
             graphics.text(font, "RANGE  " + EspRenderer.getRange() + " BLOCKS",
                     x, top + 144, MUTED, false);
-            graphics.text(font, "BOXES  " + onOff(EspRenderer.showBoxes()),
-                    x, top + 196, MUTED, false);
-            graphics.text(font, "NAMES  " + onOff(EspRenderer.showNames()),
-                    x, top + 234, MUTED, false);
-            graphics.text(font, "HEALTH  " + onOff(EspRenderer.showHealthBars()),
-                    x, top + 272, MUTED, false);
-            graphics.text(font, "TRACERS  " + onOff(EspRenderer.showTracers()),
-                    x, top + 310, MUTED, false);
-            graphics.text(font, "DISTANCE  " + onOff(EspRenderer.showDistance()),
-                    x, top + 328, MUTED, false);
-            graphics.fill(x, top + 352, x + 24, top + 358, EspRenderer.getColor());
-            graphics.text(font, "Native HUD; local visible non-player mobs only.",
-                    x, top + 366, MUTED, false);
+            graphics.text(font, "HP INFO  " + onOff(EspRenderer.showHp())
+                            + "  •  ARMOR " + onOff(EspRenderer.showArmor()),
+                    x, top + 166, MUTED, false);
+            graphics.text(font, "WEAPON  " + onOff(EspRenderer.showWeapon())
+                            + "  •  OFFHAND " + onOff(EspRenderer.showOffhand()),
+                    x, top + 188, MUTED, false);
         }
+
+        graphics.text(font, String.format(Locale.ROOT, "INFO SCALE  %.1fx",
+                        EspRenderer.getInfoScale()),
+                espInfoScaleX, espInfoScaleY - 12, MUTED, true);
+
+        int trackY = espInfoScaleY;
+        int trackWidth = Math.max(1, espInfoScaleWidth);
+        int filled = Math.round(trackWidth
+                * (EspRenderer.getInfoScale() - 0.5F) / 1.5F);
+        graphics.fill(espInfoScaleX, trackY, espInfoScaleX + trackWidth,
+                trackY + 4, 0xFF35413E);
+        graphics.fill(espInfoScaleX, trackY, espInfoScaleX + filled,
+                trackY + 4, accent());
+        int knobX = espInfoScaleX + MthSafeRound(filled) - 3;
+        graphics.fill(knobX, trackY - 3, knobX + 6, trackY + 7, TEXT);
     }
 
     private void drawMobFocusDetails(GuiGraphicsExtractor graphics, int top) {
@@ -1642,6 +1739,10 @@ public final class NexusScreen extends Screen {
             graphics.text(font, "Singleplayer; visible mobs only.",
                     x, top + 268, MUTED, false);
         }
+    }
+
+    private int MthSafeRound(float value) {
+        return Math.round(value);
     }
 
     private String onOff(boolean value) {
