@@ -508,7 +508,10 @@ public final class NexusScreen extends Screen {
             x += controlWidth + gap;
             addStyledButton("THEME", x, footerY, controlWidth, 28,
                     ButtonKind.ACTION, false, accent(), () -> {
-                        themeIndex = (themeIndex + 1) % THEMES.length;
+                        ThemeManager.Theme[] themes = ThemeManager.Theme.values();
+                        ThemeManager.INSTANCE.setTheme(themes[
+                                (ThemeManager.INSTANCE.current().ordinal() + 1) % themes.length
+                        ]);
                         rebuildNexusWidgets();
                     });
             x += controlWidth + gap;
