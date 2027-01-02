@@ -243,7 +243,7 @@ public final class NexusToolsScreen extends Screen {
             gfx.fill(8, 82, width - 8, 114, 0xCC141D22);
             gfx.text(font, profileName + "_", 16, 94, 0xFFF1F7F4, true);
             gfx.text(font, "ACTIVE: " + profiles.activeProfile(), 10, 164, 0xFF91A39E, false);
-            gfx.text(font, "SAVED: " + String.join(", ", profiles.list()), 10, 180, 0xFF91A39E, false);
+            gfx.text(font, "SAVED: " + String.join(", ", profiles.listProfiles()), 10, 180, 0xFF91A39E, false);
         } else {
             gfx.text(font, "VERSION  " + NexusClient.VERSION, 10, 64, 0xFF35E69A, true);
             gfx.text(font, "AUTHORS  NEXUS CONTRIBUTORS", 10, 84, 0xFFF1F7F4, false);

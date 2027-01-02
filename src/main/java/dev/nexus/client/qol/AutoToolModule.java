@@ -12,7 +12,7 @@ public final class AutoToolModule {
                 || !(mc.hitResult instanceof BlockHitResult hit)) return;
 
         BlockState state = mc.level.getBlockState(hit.getBlockPos());
-        int bestSlot = mc.player.getInventory().selected;
+        int bestSlot = mc.player.getInventory().getSelectedSlot();
         float bestSpeed = -1.0F;
 
         for (int slot = 0; slot < 9; slot++) {
@@ -23,6 +23,6 @@ public final class AutoToolModule {
                 bestSlot = slot;
             }
         }
-        mc.player.getInventory().selected = bestSlot;
+        mc.player.getInventory().setSelectedSlot(bestSlot);
     }
 }

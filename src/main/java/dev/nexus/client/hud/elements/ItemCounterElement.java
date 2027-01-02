@@ -20,7 +20,7 @@ public final class ItemCounterElement extends AbstractHudElement {
         int arrows = 0;
         int food = 0;
         int totems = 0;
-        for (ItemStack stack : mc.player.getInventory().items) {
+        for (ItemStack stack : mc.player.getInventory().getNonEquipmentItems()) {
             if (stack.isEmpty()) continue;
             if (stack.is(Items.ARROW) || stack.is(Items.SPECTRAL_ARROW)
                     || stack.is(Items.TIPPED_ARROW)) arrows += stack.getCount();
