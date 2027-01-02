@@ -20,33 +20,40 @@ import java.util.List;
 import java.util.Properties;
 import java.util.function.Predicate;
 
+/**
+ * Local combat module for an integrated singleplayer test world.
+ * It uses Minecraft's normal entity-interaction range and attack cooldown.
+ */
 public final class KillAuraModule {
-    private boolean enabled;
+    private static final float DEFAULT_RANGE = 4.0F;
+    private static final float DEFAULT_FOV = 120.0F;
+    private static final int DEFAULT_CPS = 10;
 
-    private float range = 4.0F;
-    private float fov = 120.0F;
+    private boolean enabled;
+    private float range = DEFAULT_RANGE;
+    private float fov = DEFAULT_FOV;
     private boolean smoothRotation = true;
     private float rotationSpeed = 360.0F;
     private boolean rotate = true;
     private boolean attack = true;
-    private int cps = 10;
+    private int cps = DEFAULT_CPS;
     private TargetSelector.TargetSort sort = TargetSelector.TargetSort.DISTANCE;
 
-    private boolean multiTarget = false;
+    private boolean multiTarget;
     private int maxTargets = 2;
-    private boolean armorOnly = false;
-    private boolean weaponOnly = false;
+    private boolean armorOnly;
+    private boolean weaponOnly;
     private float hpBelow = 20.0F;
     private boolean targetHud = true;
-    private boolean fovCircle = false;
+    private boolean fovCircle;
 
     private final TargetSelector targetSelector = new TargetSelector();
     private final RotationController rotationController = new RotationController();
 
     private LivingEntity lastTarget;
     private final List<LivingEntity> lastTargets = new ArrayList<>();
-    private long lastAttackMs = 0L;
-    private int attackCursor = 0;
+    private long lastAttackNanos;
+    private int attackCursor;
     private float requiredYaw;
     private float requiredPitch;
     private float yawDelta;
@@ -63,6 +70,7 @@ public final class KillAuraModule {
     public void onTick(Minecraft mc, float deltaTimeSec) {
         if (!enabled
                 || mc == null
+                || !mc.hasSingleplayerServer()
                 || mc.player == null
                 || mc.level == null
                 || mc.gameMode == null
@@ -75,12 +83,13 @@ public final class KillAuraModule {
         Predicate<LivingEntity> extra = entity -> {
             if (armorOnly && !hasArmor(entity)) return false;
             if (weaponOnly && !hasWeapon(entity)) return false;
-            if (hpBelow < 20.0F && entity.getHealth() > hpBelow) return false;
-            return true;
+            return hpBelow >= 20.0F || entity.getHealth() <= hpBelow;
         };
 
-        int max = multiTarget ? Math.max(1, Math.min(3, maxTargets)) : 1;
-        List<LivingEntity> targets = targetSelector.findTargets(mc, range, fov, sort, max, extra);
+        int count = multiTarget ? maxTargets : 1;
+        List<LivingEntity> targets = targetSelector.findTargets(
+                mc, range, fov, sort, count, extra
+        );
         if (targets.isEmpty()) {
             clearTarget();
             return;
@@ -91,38 +100,38 @@ public final class KillAuraModule {
         lastTarget = targets.get(0);
         lastTargetDistance = mc.player.distanceTo(lastTarget);
 
-        Vec3 toTarget = lastTarget.getEyePosition().subtract(mc.player.getEyePosition());
+        Vec3 toTarget = aimPoint(lastTarget).subtract(mc.player.getEyePosition());
         double length = toTarget.length();
         Vec3 look = mc.player.getViewVector(1.0F).normalize();
-        double dot = length < 1.0E-6 ? 1.0 : Mth.clamp(look.dot(toTarget.scale(1.0 / length)), -1.0, 1.0);
+        double dot = length < 1.0E-6
+                ? 1.0
+                : Mth.clamp(look.dot(toTarget.scale(1.0 / length)), -1.0, 1.0);
         lastTargetAngle = (float) Math.toDegrees(Math.acos(dot));
 
-        RotationController.Rotation calculated = rotationController.calculate(mc, lastTarget);
+        RotationController.Rotation calculated =
+                rotationController.calculate(mc, lastTarget);
         requiredYaw = calculated.yaw();
         requiredPitch = calculated.pitch();
         yawDelta = Mth.wrapDegrees(requiredYaw - mc.player.getYRot());
         pitchDelta = requiredPitch - mc.player.getXRot();
 
+        float dt = Mth.clamp(deltaTimeSec, 0.0F, 0.1F);
         if (!smoothPreview || !previewInitialized) {
             previewRotation = calculated;
             previewInitialized = true;
         } else {
             previewRotation = rotationController.smooth(
-                    previewRotation, calculated, previewSmoothingSpeed, deltaTimeSec
+                    previewRotation, calculated, previewSmoothingSpeed, dt
             );
         }
 
         if (rotate) {
-            if (smoothRotation) {
-                RotationController.Rotation current =
-                        new RotationController.Rotation(mc.player.getYRot(), mc.player.getXRot());
-                RotationController.Rotation smoothed = rotationController.smooth(
-                        current, calculated, rotationSpeed, deltaTimeSec
-                );
-                applyRotation(mc, smoothed.yaw(), smoothed.pitch());
-            } else {
-                applyRotation(mc, requiredYaw, requiredPitch);
-            }
+            RotationController.Rotation current =
+                    new RotationController.Rotation(mc.player.getYRot(), mc.player.getXRot());
+            RotationController.Rotation next = smoothRotation
+                    ? rotationController.smooth(current, calculated, rotationSpeed, dt)
+                    : calculated;
+            applyRotation(mc, next.yaw(), next.pitch());
         }
 
         if (attack) {
@@ -131,24 +140,41 @@ public final class KillAuraModule {
     }
 
     private void tryAttack(Minecraft mc, List<LivingEntity> targets) {
-        long now = System.currentTimeMillis();
-        long delay = 1000L / Math.max(cps, 1);
-        if (now - lastAttackMs < delay) return;
+        long now = System.nanoTime();
+        long delayNanos = 1_000_000_000L / Math.max(1, cps);
+        if (lastAttackNanos != 0L && now - lastAttackNanos < delayNanos) return;
 
+        // Keep the vanilla weapon cooldown; CPS does not bypass it.
         if (mc.player.getAttackStrengthScale(0.5F) < 0.95F) return;
 
         for (int i = 0; i < targets.size(); i++) {
-            int idx = (attackCursor + i) % targets.size();
-            LivingEntity t = targets.get(idx);
-            if (t == null || !t.isAlive()) continue;
-            if (!mc.player.getBoundingBox().intersects(t.getBoundingBox().inflate(0.3))) continue;
+            int index = (attackCursor + i) % targets.size();
+            LivingEntity target = targets.get(index);
+            if (!isAttackable(mc, target)) continue;
 
-            mc.gameMode.attack(mc.player, t);
+            mc.gameMode.attack(mc.player, target);
             mc.player.swing(InteractionHand.MAIN_HAND);
-            lastAttackMs = now;
-            attackCursor = (idx + 1) % targets.size();
+            lastAttackNanos = now;
+            attackCursor = (index + 1) % targets.size();
             return;
         }
+    }
+
+    private boolean isAttackable(Minecraft mc, LivingEntity target) {
+        if (target == null || !target.isAlive() || target == mc.player) return false;
+        if (target instanceof Player player && (player.isSpectator() || player.isCreative())) {
+            return false;
+        }
+        if (targetSelector.isRequireLineOfSight() && !mc.player.hasLineOfSight(target)) {
+            return false;
+        }
+
+        // Use the player's actual entity interaction attribute/range.
+        return mc.player.canInteractWithEntity(target, 0.0D);
+    }
+
+    private static Vec3 aimPoint(LivingEntity entity) {
+        return entity.getBoundingBox().getCenter();
     }
 
     private void applyRotation(Minecraft mc, float yaw, float pitch) {
@@ -157,85 +183,142 @@ public final class KillAuraModule {
     }
 
     private boolean hasArmor(LivingEntity entity) {
-        if (!(entity instanceof Player p)) return false;
-        return !p.getItemBySlot(EquipmentSlot.HEAD).isEmpty()
-                || !p.getItemBySlot(EquipmentSlot.CHEST).isEmpty()
-                || !p.getItemBySlot(EquipmentSlot.LEGS).isEmpty()
-                || !p.getItemBySlot(EquipmentSlot.FEET).isEmpty();
+        if (!(entity instanceof Player player)) return false;
+        return !player.getItemBySlot(EquipmentSlot.HEAD).isEmpty()
+                || !player.getItemBySlot(EquipmentSlot.CHEST).isEmpty()
+                || !player.getItemBySlot(EquipmentSlot.LEGS).isEmpty()
+                || !player.getItemBySlot(EquipmentSlot.FEET).isEmpty();
     }
 
     private boolean hasWeapon(LivingEntity entity) {
-        if (!(entity instanceof Player p)) return false;
-        ItemStack stack = p.getMainHandItem();
+        if (!(entity instanceof Player player)) return false;
+        ItemStack stack = player.getMainHandItem();
         if (stack.isEmpty()) return false;
-
-        // 26.1.2: SwordItem/AxeItem удалены, проверяем через теги предметов
-        if (stack.is(ItemTags.SWORDS)) return true;
-        if (stack.is(ItemTags.AXES)) return true;
-        if (stack.is(ItemTags.TRIDENT_ENCHANTABLE)) return true;
-        if (stack.is(ItemTags.BOW_ENCHANTABLE)) return true;
-        if (stack.is(ItemTags.CROSSBOW_ENCHANTABLE)) return true;
-
-        return false;
+        return stack.is(ItemTags.SWORDS)
+                || stack.is(ItemTags.AXES)
+                || stack.is(ItemTags.TRIDENT_ENCHANTABLE)
+                || stack.is(ItemTags.BOW_ENCHANTABLE)
+                || stack.is(ItemTags.CROSSBOW_ENCHANTABLE);
     }
 
-    public void setEnabled(boolean enabled) {
-        this.enabled = enabled;
-        if (!enabled) clearTarget();
+    public void setEnabled(boolean value) {
+        enabled = value;
+        if (!value) clearTarget();
     }
+
     public boolean isEnabled() { return enabled; }
     public void toggle() { setEnabled(!enabled); }
 
     public float getRange() { return range; }
-    public void setRange(float range) { this.range = Mth.clamp(range, 1.0F, 16.0F); saveSettings(); }
+    public void setRange(float value) {
+        range = Mth.clamp(value, 1.0F, 16.0F);
+        saveSettings();
+    }
 
     public float getFov() { return fov; }
-    public void setFov(float fov) { this.fov = Mth.clamp(fov, 10.0F, 180.0F); saveSettings(); }
+    public void setFov(float value) {
+        fov = Mth.clamp(value, 10.0F, 180.0F);
+        saveSettings();
+    }
 
     public boolean isSmoothRotation() { return smoothRotation; }
-    public void setSmoothRotation(boolean v) { this.smoothRotation = v; saveSettings(); }
+    public void setSmoothRotation(boolean value) {
+        smoothRotation = value;
+        saveSettings();
+    }
 
     public float getRotationSpeed() { return rotationSpeed; }
-    public void setRotationSpeed(float v) { this.rotationSpeed = Mth.clamp(v, 30.0F, 720.0F); saveSettings(); }
+    public void setRotationSpeed(float value) {
+        rotationSpeed = Mth.clamp(value, 30.0F, 720.0F);
+        saveSettings();
+    }
 
     public boolean isRotate() { return rotate; }
-    public void setRotate(boolean v) { this.rotate = v; saveSettings(); }
+    public void setRotate(boolean value) {
+        rotate = value;
+        saveSettings();
+    }
 
     public boolean isAttack() { return attack; }
-    public void setAttack(boolean v) { this.attack = v; saveSettings(); }
+    public void setAttack(boolean value) {
+        attack = value;
+        saveSettings();
+    }
 
     public int getCps() { return cps; }
-    public void setCps(int cps) { this.cps = Mth.clamp(cps, 1, 25); saveSettings(); }
+    public void setCps(int value) {
+        cps = Mth.clamp(value, 1, 25);
+        saveSettings();
+    }
 
     public TargetSelector.TargetSort getSort() { return sort; }
-    public void setSort(TargetSelector.TargetSort sort) {
-        this.sort = sort == null ? TargetSelector.TargetSort.DISTANCE : sort;
+    public void setSort(TargetSelector.TargetSort value) {
+        sort = value == null ? TargetSelector.TargetSort.DISTANCE : value;
         saveSettings();
     }
 
     public boolean isMultiTarget() { return multiTarget; }
-    public void setMultiTarget(boolean v) { this.multiTarget = v; saveSettings(); }
+    public void setMultiTarget(boolean value) {
+        multiTarget = value;
+        saveSettings();
+    }
 
     public int getMaxTargets() { return maxTargets; }
-    public void setMaxTargets(int v) { this.maxTargets = Mth.clamp(v, 1, 3); saveSettings(); }
+    public void setMaxTargets(int value) {
+        maxTargets = Mth.clamp(value, 1, 3);
+        saveSettings();
+    }
 
     public boolean isArmorOnly() { return armorOnly; }
-    public void setArmorOnly(boolean v) { this.armorOnly = v; saveSettings(); }
+    public void setArmorOnly(boolean value) {
+        armorOnly = value;
+        saveSettings();
+    }
 
     public boolean isWeaponOnly() { return weaponOnly; }
-    public void setWeaponOnly(boolean v) { this.weaponOnly = v; saveSettings(); }
+    public void setWeaponOnly(boolean value) {
+        weaponOnly = value;
+        saveSettings();
+    }
 
     public float getHpBelow() { return hpBelow; }
-    public void setHpBelow(float v) { this.hpBelow = Mth.clamp(v, 1.0F, 20.0F); saveSettings(); }
+    public void setHpBelow(float value) {
+        hpBelow = Mth.clamp(value, 1.0F, 20.0F);
+        saveSettings();
+    }
 
     public boolean isTargetHud() { return targetHud; }
-    public void setTargetHud(boolean v) { this.targetHud = v; saveSettings(); }
+    public void setTargetHud(boolean value) {
+        targetHud = value;
+        saveSettings();
+    }
 
     public boolean isFovCircle() { return fovCircle; }
-    public void setFovCircle(boolean v) { this.fovCircle = v; saveSettings(); }
+    public void setFovCircle(boolean value) {
+        fovCircle = value;
+        saveSettings();
+    }
+
+    public boolean isIncludePlayers() { return targetSelector.isIncludePlayers(); }
+    public void setIncludePlayers(boolean value) {
+        targetSelector.setIncludePlayers(value);
+        saveSettings();
+    }
+
+    public boolean isIncludeMobs() { return targetSelector.isIncludeMobs(); }
+    public void setIncludeMobs(boolean value) {
+        targetSelector.setIncludeMobs(value);
+        saveSettings();
+    }
+
+    public boolean isRequireLineOfSight() { return targetSelector.isRequireLineOfSight(); }
+    public void setRequireLineOfSight(boolean value) {
+        targetSelector.setRequireLineOfSight(value);
+        saveSettings();
+    }
 
     public LivingEntity getLastTarget() { return lastTarget; }
-    public List<LivingEntity> getLastTargets() { return lastTargets; }
+    public List<LivingEntity> getLastTargets() { return List.copyOf(lastTargets); }
     public float getRequiredYaw() { return requiredYaw; }
     public float getRequiredPitch() { return requiredPitch; }
     public float getYawDelta() { return yawDelta; }
@@ -246,8 +329,40 @@ public final class KillAuraModule {
     public boolean isSmoothPreview() { return smoothPreview; }
     public float getPreviewSmoothingSpeed() { return previewSmoothingSpeed; }
     public TargetSelector getTargetSelector() { return targetSelector; }
-    public void setSmoothPreview(boolean v) { this.smoothPreview = v; if (!v) previewInitialized = false; }
-    public void setPreviewSmoothingSpeed(float speed) { this.previewSmoothingSpeed = Mth.clamp(speed, 30.0F, 720.0F); }
+
+    public void setSmoothPreview(boolean value) {
+        smoothPreview = value;
+        if (!value) previewInitialized = false;
+        saveSettings();
+    }
+
+    public void setPreviewSmoothingSpeed(float value) {
+        previewSmoothingSpeed = Mth.clamp(value, 30.0F, 720.0F);
+        saveSettings();
+    }
+
+    public void resetSettings() {
+        range = DEFAULT_RANGE;
+        fov = DEFAULT_FOV;
+        smoothRotation = true;
+        rotationSpeed = 360.0F;
+        rotate = true;
+        attack = true;
+        cps = DEFAULT_CPS;
+        sort = TargetSelector.TargetSort.DISTANCE;
+        multiTarget = false;
+        maxTargets = 2;
+        armorOnly = false;
+        weaponOnly = false;
+        hpBelow = 20.0F;
+        targetHud = true;
+        fovCircle = false;
+        smoothPreview = true;
+        previewSmoothingSpeed = 240.0F;
+        targetSelector.resetSettings();
+        clearTarget();
+        saveSettings();
+    }
 
     public void loadSettings() {
         Path path = settingsPath();
@@ -255,20 +370,25 @@ public final class KillAuraModule {
         Properties p = new Properties();
         try (InputStream in = Files.newInputStream(path)) {
             p.load(in);
-            range = readFloat(p, "range", 4.0F, 1.0F, 16.0F);
-            fov = readFloat(p, "fov", 120.0F, 10.0F, 180.0F);
+            range = readFloat(p, "range", DEFAULT_RANGE, 1.0F, 16.0F);
+            fov = readFloat(p, "fov", DEFAULT_FOV, 10.0F, 180.0F);
             rotationSpeed = readFloat(p, "rotationSpeed", 360.0F, 30.0F, 720.0F);
-            cps = readInt(p, "cps", 10, 1, 25);
+            previewSmoothingSpeed = readFloat(p, "previewSmoothingSpeed", 240.0F, 30.0F, 720.0F);
+            cps = readInt(p, "cps", DEFAULT_CPS, 1, 25);
+            maxTargets = readInt(p, "maxTargets", 2, 1, 3);
+            hpBelow = readFloat(p, "hpBelow", 20.0F, 1.0F, 20.0F);
             smoothRotation = Boolean.parseBoolean(p.getProperty("smoothRotation", "true"));
             rotate = Boolean.parseBoolean(p.getProperty("rotate", "true"));
             attack = Boolean.parseBoolean(p.getProperty("attack", "true"));
             multiTarget = Boolean.parseBoolean(p.getProperty("multiTarget", "false"));
-            maxTargets = readInt(p, "maxTargets", 2, 1, 3);
             armorOnly = Boolean.parseBoolean(p.getProperty("armorOnly", "false"));
             weaponOnly = Boolean.parseBoolean(p.getProperty("weaponOnly", "false"));
-            hpBelow = readFloat(p, "hpBelow", 20.0F, 1.0F, 20.0F);
             targetHud = Boolean.parseBoolean(p.getProperty("targetHud", "true"));
             fovCircle = Boolean.parseBoolean(p.getProperty("fovCircle", "false"));
+            smoothPreview = Boolean.parseBoolean(p.getProperty("smoothPreview", "true"));
+            targetSelector.setIncludePlayers(Boolean.parseBoolean(p.getProperty("includePlayers", "true")));
+            targetSelector.setIncludeMobs(Boolean.parseBoolean(p.getProperty("includeMobs", "true")));
+            targetSelector.setRequireLineOfSight(Boolean.parseBoolean(p.getProperty("requireLineOfSight", "true")));
             try {
                 sort = TargetSelector.TargetSort.valueOf(p.getProperty("sort", "DISTANCE"));
             } catch (IllegalArgumentException ignored) {
@@ -284,24 +404,29 @@ public final class KillAuraModule {
         p.setProperty("range", Float.toString(range));
         p.setProperty("fov", Float.toString(fov));
         p.setProperty("rotationSpeed", Float.toString(rotationSpeed));
+        p.setProperty("previewSmoothingSpeed", Float.toString(previewSmoothingSpeed));
         p.setProperty("cps", Integer.toString(cps));
+        p.setProperty("maxTargets", Integer.toString(maxTargets));
+        p.setProperty("hpBelow", Float.toString(hpBelow));
         p.setProperty("smoothRotation", Boolean.toString(smoothRotation));
         p.setProperty("rotate", Boolean.toString(rotate));
         p.setProperty("attack", Boolean.toString(attack));
         p.setProperty("multiTarget", Boolean.toString(multiTarget));
-        p.setProperty("maxTargets", Integer.toString(maxTargets));
         p.setProperty("armorOnly", Boolean.toString(armorOnly));
         p.setProperty("weaponOnly", Boolean.toString(weaponOnly));
-        p.setProperty("hpBelow", Float.toString(hpBelow));
         p.setProperty("targetHud", Boolean.toString(targetHud));
         p.setProperty("fovCircle", Boolean.toString(fovCircle));
+        p.setProperty("smoothPreview", Boolean.toString(smoothPreview));
+        p.setProperty("includePlayers", Boolean.toString(targetSelector.isIncludePlayers()));
+        p.setProperty("includeMobs", Boolean.toString(targetSelector.isIncludeMobs()));
+        p.setProperty("requireLineOfSight", Boolean.toString(targetSelector.isRequireLineOfSight()));
         p.setProperty("sort", sort.name());
 
         Path path = settingsPath();
         try {
             Files.createDirectories(path.getParent());
             try (OutputStream out = Files.newOutputStream(path)) {
-                p.store(out, "NEXUS KillAura settings");
+                p.store(out, "NEXUS KillAura local settings");
             }
         } catch (IOException e) {
             System.err.println("[NEXUS] Could not save KillAura settings: " + e.getMessage());
@@ -312,6 +437,7 @@ public final class KillAuraModule {
         try { return Mth.clamp(Float.parseFloat(p.getProperty(key)), min, max); }
         catch (RuntimeException ignored) { return fallback; }
     }
+
     private static int readInt(Properties p, String key, int fallback, int min, int max) {
         try { return Mth.clamp(Integer.parseInt(p.getProperty(key)), min, max); }
         catch (RuntimeException ignored) { return fallback; }
@@ -334,5 +460,7 @@ public final class KillAuraModule {
         lastTargetAngle = 0.0F;
         previewRotation = new RotationController.Rotation(0.0F, 0.0F);
         previewInitialized = false;
+        lastAttackNanos = 0L;
+        attackCursor = 0;
     }
 }
