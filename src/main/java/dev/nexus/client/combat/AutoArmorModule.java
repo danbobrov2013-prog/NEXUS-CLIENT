@@ -1,6 +1,7 @@
 package dev.nexus.client.combat;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickType;
@@ -11,7 +12,6 @@ public class AutoArmorModule {
     private long lastSwapMs = 0L;
     private static final long SWAP_COOLDOWN = 250L;
 
-    // armor slots in player inventory container
     private static final EquipmentSlot[] ARMOR_SLOTS = {
             EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
     };
@@ -44,11 +44,20 @@ public class AutoArmorModule {
         for (int i = 0; i < 36; i++) {
             ItemStack stack = p.getInventory().getItem(i);
             if (stack.isEmpty()) continue;
-            if (stack.getItem() instanceof net.minecraft.world.item.ArmorItem armor) {
-                if (armor.getEquipmentSlot() == slot) return i;
-            }
+            if (isArmorForSlot(stack, slot)) return i;
         }
         return -1;
+    }
+
+    private boolean isArmorForSlot(ItemStack stack, EquipmentSlot slot) {
+        // ArmorItem удалён в 26.1.2 — проверяем по тегам предметов
+        return switch (slot) {
+            case HEAD -> stack.is(ItemTags.HEAD_ARMOR);
+            case CHEST -> stack.is(ItemTags.CHEST_ARMOR);
+            case LEGS -> stack.is(ItemTags.LEG_ARMOR);
+            case FEET -> stack.is(ItemTags.FOOT_ARMOR);
+            default -> false;
+        };
     }
 
     public boolean isEnabled() { return enabled; }
