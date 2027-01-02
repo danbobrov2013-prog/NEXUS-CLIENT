@@ -49,6 +49,11 @@ public final class ModuleManager {
                 "Displays visible non-player entity hitbox outlines in a local singleplayer test world.",
                 ModuleCategory.VISUALS
         ));
+        register(new Module(
+                "Mob Radar",
+                "Circular radar for visible non-player entities in local singleplayer.",
+                ModuleCategory.VISUALS
+        ));
 
         register(new Module(
                 "Coordinates",
@@ -149,6 +154,33 @@ public final class ModuleManager {
             System.err.println("[NEXUS] Could not load module settings: "
                     + exception.getMessage());
         }
+    }
+
+    public void applyProfile(String profileName) {
+        if (profileName == null) {
+            return;
+        }
+
+        java.util.Set<String> enabledNames = switch (profileName.toLowerCase(java.util.Locale.ROOT)) {
+            case "performance" -> java.util.Set.of(
+                    "FPS Counter", "Coordinates", "Ping Display",
+                    "Keystrokes", "Movement Stats", "Session Timer"
+            );
+            case "visuals" -> java.util.Set.of(
+                    "FPS Counter", "Coordinates", "Mob ESP", "Hitbox Viewer",
+                    "Mob Radar", "Target HUD", "Armor Status", "Potion Effects",
+                    "Direction", "World Info"
+            );
+            default -> java.util.Set.of(
+                    "FPS Counter", "Coordinates", "Ping Display",
+                    "Armor Status", "World Info", "Mob Focus Preview"
+            );
+        };
+
+        for (Module module : modules) {
+            module.setEnabled(enabledNames.contains(module.name()));
+        }
+        saveSettings();
     }
 
     public void saveSettings() {

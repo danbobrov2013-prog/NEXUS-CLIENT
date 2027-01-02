@@ -48,6 +48,7 @@ public final class MobEspRenderer {
     private static boolean names = true;
     private static boolean healthBars = true;
     private static boolean tracers;
+    private static boolean filledBoxes;
 
     private MobEspRenderer() {}
 
@@ -100,6 +101,15 @@ public final class MobEspRenderer {
         saveSettings();
     }
 
+    public static boolean showFilledBoxes() {
+        return filledBoxes;
+    }
+
+    public static void setShowFilledBoxes(boolean value) {
+        filledBoxes = value;
+        saveSettings();
+    }
+
     public static int getColor() {
         return COLORS[Math.floorMod(colorIndex, COLORS.length)];
     }
@@ -124,6 +134,7 @@ public final class MobEspRenderer {
             names = Boolean.parseBoolean(properties.getProperty("names", "true"));
             healthBars = Boolean.parseBoolean(properties.getProperty("healthBars", "true"));
             tracers = Boolean.parseBoolean(properties.getProperty("tracers", "false"));
+            filledBoxes = Boolean.parseBoolean(properties.getProperty("filledBoxes", "false"));
         } catch (IOException exception) {
             NexusClient.LOGGER.error("Could not load Mob ESP settings", exception);
         }
@@ -137,6 +148,7 @@ public final class MobEspRenderer {
         properties.setProperty("names", Boolean.toString(names));
         properties.setProperty("healthBars", Boolean.toString(healthBars));
         properties.setProperty("tracers", Boolean.toString(tracers));
+        properties.setProperty("filledBoxes", Boolean.toString(filledBoxes));
 
         Path path = settingsPath();
         try {
@@ -254,6 +266,11 @@ public final class MobEspRenderer {
             if (mobEspEnabled && tracers) {
                 drawLine(graphics, screenWidth / 2, screenHeight - 8,
                         (x1 + x2) / 2, y2, color);
+            }
+
+            if (mobEspEnabled && boxes && filledBoxes) {
+                int fillColor = (color & 0x00FFFFFF) | 0x38000000;
+                graphics.fill(x1 + 1, y1 + 1, x2 - 1, y2 - 1, fillColor);
             }
 
             if ((mobEspEnabled && boxes) || hitboxesEnabled) {

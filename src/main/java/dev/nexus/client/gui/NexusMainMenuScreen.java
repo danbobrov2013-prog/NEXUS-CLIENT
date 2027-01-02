@@ -140,6 +140,13 @@ public final class NexusMainMenuScreen extends Screen {
         int textX = x + (buttonWidth - textWidth) / 2;
         int textY = y + (buttonHeight - 9) / 2;
         int textColor = featured || hovered ? ACCENT : TEXT;
+        if (hovered) {
+            float glow = 0.20F + 0.16F
+                    * (float) Math.sin(System.nanoTime() / 140_000_000.0);
+            NexusUi.roundedFill(graphics, x - 2, y - 2,
+                    buttonWidth + 4, buttonHeight + 4, 10,
+                    NexusUi.withAlpha(ACCENT, opacity * glow));
+        }
         graphics.text(font, label, textX, textY,
                 NexusUi.withAlpha(textColor, opacity), true);
 
