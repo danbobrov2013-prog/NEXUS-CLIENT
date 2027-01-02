@@ -34,6 +34,7 @@ import java.util.function.Predicate;
  * Uses real render camera + partial tick + camera FOV for projection.
  */
 public final class EspRenderer {
+    private static final int PLAYER_COLOR = 0xFFFF8A65;
     private static final int[] COLORS = {
             0xFF35E69A, 0xFF36C8D2, 0xFF4C9FFF,
             0xFFAA7BFF, 0xFFFFB84D, 0xFFFF6E82
@@ -66,6 +67,7 @@ public final class EspRenderer {
             cachedScreenWidth = currentWidth;
             cachedFont = mc.font;
         }
+        if (TEXT_WIDTH_CACHE.size() > 512) TEXT_WIDTH_CACHE.clear();
         return TEXT_WIDTH_CACHE.computeIfAbsent(text, value -> mc.font.width(value));
     }
 
@@ -92,16 +94,11 @@ public final class EspRenderer {
             return;
         }
 
-        Predicate<LivingEntity> filter;
-        if (playerEsp && mobEsp) {
-            filter = entity -> true;
-        } else if (playerEsp) {
-            filter = entity -> entity instanceof Player;
-        } else if (mobEsp) {
-            filter = entity -> !(entity instanceof Player);
-        } else {
-            filter = entity -> true;
-        }
+        // Hitbox Viewer defaults to mobs; Player ESP must be explicitly enabled.
+        boolean includePlayers = playerEsp;
+        boolean includeMobs = mobEsp || hitboxViewer;
+        Predicate<LivingEntity> filter = entity ->
+                entity instanceof Player ? includePlayers : includeMobs;
 
         float partialTick = deltaTracker != null
                 ? deltaTracker.getGameTimeDeltaPartialTick(false)
@@ -171,8 +168,11 @@ public final class EspRenderer {
                         && entity.isAlive()
                         && entity.getHealth() > 0.0F
                         && mc.player.distanceTo(entity) <= effectiveRange
+                        && mc.player.hasLineOfSight(entity)
                         && activeFilter.test(entity)
         );
+        // Keep the nearest entities when the safety/performance cap is reached.
+        entities.sort(java.util.Comparator.comparingDouble(mc.player::distanceTo));
 
         boolean performanceMode = ClientConfig.INSTANCE.isPerformanceMode();
 
@@ -183,6 +183,7 @@ public final class EspRenderer {
             AABB entityBox = entity.getBoundingBox();
             if (!roughlyInView(entityBox, projection, 10.0)) continue;
 
+            int entityColor = entity instanceof Player ? PLAYER_COLOR : color;
             ScreenBounds bounds = project(entityBox, projection);
             if (bounds == null) continue;
 
@@ -193,13 +194,13 @@ public final class EspRenderer {
             if (x2 - x1 < 2 || y2 - y1 < 3) continue;
 
             if (drawMobEsp && tracers && !performanceMode) {
-                drawLine(gfx, width / 2, height - 4, (x1 + x2) / 2, y2, color);
+                drawLine(gfx, width / 2, height - 4, (x1 + x2) / 2, y2, entityColor);
             }
             if (drawMobEsp && boxes && filledBoxes && !performanceMode) {
-                gfx.fill(x1 + 1, y1 + 1, x2 - 1, y2 - 1, withAlpha(color, 42));
+                gfx.fill(x1 + 1, y1 + 1, x2 - 1, y2 - 1, withAlpha(entityColor, 42));
             }
             if ((drawMobEsp && boxes) || drawHitboxes) {
-                drawOutline(gfx, x1, y1, x2, y2, color);
+                drawOutline(gfx, x1, y1, x2, y2, entityColor);
             }
             if (drawMobEsp && healthBars) {
                 drawHealthBar(gfx, entity, x1, y1, y2);
@@ -208,7 +209,7 @@ public final class EspRenderer {
                 drawName(gfx, mc, entity, x1, y1, x2, width);
             }
             if (drawMobEsp && distance) {
-                drawDistance(gfx, mc, entity, x1, x2, y2, height);
+                drawDistance(gfx, mc, entity, x1, x2, y2, height, entityColor);
             }
 
             rendered++;
@@ -367,14 +368,14 @@ public final class EspRenderer {
 
     private static void drawDistance(
             GuiGraphicsExtractor gfx, Minecraft mc, LivingEntity entity,
-            int x1, int x2, int y2, int screenHeight
+            int x1, int x2, int y2, int screenHeight, int textColor
     ) {
         String label = String.format(Locale.ROOT, "%.1fm",
                 mc.player.distanceTo(entity));
         int textWidth = cachedTextWidth(mc, label);
         int tx = (x1 + x2 - textWidth) / 2;
         int ty = Math.min(screenHeight - 10, y2 + 3);
-        gfx.text(mc.font, label, tx, ty, withAlpha(color, 235), true);
+        gfx.text(mc.font, label, tx, ty, withAlpha(textColor, 235), true);
     }
 
     private static void drawLine(

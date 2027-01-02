@@ -5,7 +5,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 
 /**
- * Calculates display-only rotation values. It never changes player camera angles.
+ * Calculates target rotation values and smooth interpolation. The caller decides whether to apply them.
  */
 public final class RotationController {
     public record Rotation(float yaw, float pitch) {}

@@ -22,8 +22,8 @@ public final class ModuleManager {
         }
 
         register(new Module(
-                "Mob Focus Preview",
-                "Visual-only mob selection and yaw/pitch diagnostics in a local singleplayer test world.",
+                "KillAura",
+                "Selects visible player or mob targets, applies configurable rotation and range-checked attacks.",
                 ModuleCategory.COMBAT
         ));
 
@@ -45,7 +45,13 @@ public final class ModuleManager {
 
         register(new Module(
                 "Mob ESP",
-                "Local mob boxes, labels and tracers for visible non-player entities in singleplayer.",
+                "Boxes, labels, health bars and tracers for visible mobs.",
+                ModuleCategory.VISUALS
+        ));
+
+        register(new Module(
+                "Player ESP",
+                "Boxes, labels, health bars and tracers for visible player entities.",
                 ModuleCategory.VISUALS
         ));
         register(new Module(
@@ -74,6 +80,12 @@ public final class ModuleManager {
         register(new Module(
                 "Coordinates",
                 "Displays the player's current XYZ block coordinates.",
+                ModuleCategory.PLAYER
+        ));
+
+        register(new Module(
+                "Auto Eat",
+                "Consumes hotbar food below a configurable hunger threshold in integrated singleplayer.",
                 ModuleCategory.PLAYER
         ));
 
@@ -160,9 +172,10 @@ public final class ModuleManager {
             for (Module module : modules) {
                 String key = "module." + module.name();
                 String saved = properties.getProperty(key);
-                if (saved == null && module.name().equalsIgnoreCase("Mob Focus Preview")) {
-                    // Migrate the previous Combat Diagnostics toggle without losing user settings.
-                    saved = properties.getProperty("module.Combat Diagnostics", "false");
+                if (saved == null && module.name().equalsIgnoreCase("KillAura")) {
+                    // Never inherit an old preview toggle as an active combat toggle.
+                    // The operator must explicitly enable KillAura after upgrading.
+                    saved = "false";
                 }
                 module.setEnabled(Boolean.parseBoolean(saved == null ? "false" : saved));
             }
@@ -183,13 +196,13 @@ public final class ModuleManager {
                     "Keystrokes", "Movement Stats", "Session Timer"
             );
             case "visuals" -> java.util.Set.of(
-                    "FPS Counter", "Coordinates", "Mob ESP", "Hitbox Viewer",
+                    "FPS Counter", "Coordinates", "Mob ESP", "Player ESP", "Hitbox Viewer",
                     "Mob Radar", "Target HUD", "Armor Status", "Potion Effects",
                     "Direction", "World Info"
             );
             default -> java.util.Set.of(
                     "FPS Counter", "Coordinates", "Ping Display",
-                    "Armor Status", "World Info", "Mob Focus Preview"
+                    "Armor Status", "World Info"
             );
         };
 

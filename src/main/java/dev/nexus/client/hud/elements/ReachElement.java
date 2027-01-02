@@ -12,12 +12,12 @@ public final class ReachElement extends AbstractHudElement {
     private String cached = "REACH: —";
     public ReachElement(int x, int y) { super("reach", "Reach Preview", false, x, y); }
     @Override public void update(Minecraft mc) {
-        if (NexusClient.COMBAT_DIAGNOSTICS == null
-                || NexusClient.COMBAT_DIAGNOSTICS.getLastTarget() == null) {
+        if (NexusClient.KILLAURA == null
+                || NexusClient.KILLAURA.getLastTarget() == null) {
             cached = "REACH: —";
         } else {
             cached = String.format(Locale.ROOT, "REACH: %.2f",
-                    NexusClient.COMBAT_DIAGNOSTICS.getLastTargetDistance());
+                    NexusClient.KILLAURA.getLastTargetDistance());
         }
     }
     @Override public int getWidth(Minecraft mc) { return HudRenderUtil.width(mc, cached); }

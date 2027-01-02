@@ -308,13 +308,13 @@ public final class NexusHudFeatures {
             DeltaTracker deltaTracker
     ) {
         Minecraft mc = client();
-        if (!enabled("Mob Focus Preview")
+        if (!enabled("KillAura")
                 || !mc.hasSingleplayerServer()
                 || mc.player == null) {
             return;
         }
 
-        KillAuraModule focus = NexusClient.COMBAT_DIAGNOSTICS;
+        KillAuraModule focus = NexusClient.KILLAURA;
         var target = focus.getLastTarget();
         if (target == null) {
             return;

@@ -1,6 +1,7 @@
 package dev.nexus.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.nexus.client.combat.AutoEatModule;
 import dev.nexus.client.combat.KillAuraModule;
 import dev.nexus.client.combat.TargetInspectorModule;
 import dev.nexus.client.gui.NexusMainMenuScreen;
@@ -24,7 +25,6 @@ import dev.nexus.client.util.CrashGuard;
 import dev.nexus.client.visual.MobRadarRenderer;
 import dev.nexus.client.visual.ChinaHatModule;
 import dev.nexus.client.movement.NoClipModule;
-import dev.nexus.client.movement.ServerProfileManager;
 import dev.nexus.client.movement.SpiderModule;
 import dev.nexus.client.update.UpdateChecker;
 import net.fabricmc.api.ClientModInitializer;
@@ -42,12 +42,16 @@ import org.slf4j.LoggerFactory;
 
 public final class NexusClient implements ClientModInitializer {
     public static final String MOD_ID = "nexus";
-    public static final String VERSION = "0.9.6";
+    public static final String VERSION = "0.9.8";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
     public static final ModuleManager MODULES = new ModuleManager();
     public static final TargetInspectorModule TARGET_HUD = new TargetInspectorModule();
-    public static final KillAuraModule COMBAT_DIAGNOSTICS = new KillAuraModule();
+    public static final KillAuraModule KILLAURA = new KillAuraModule();
+    public static final AutoEatModule AUTO_EAT = new AutoEatModule();
+    /** @deprecated Kept for compatibility with existing HUD widgets. */
+    @Deprecated
+    public static final KillAuraModule COMBAT_DIAGNOSTICS = KILLAURA;
     public static KeybindManager KEYBINDS;
     public static ProfileManager PROFILES;
     public static dev.nexus.client.config.ProfileManager CONFIG_PROFILES;
@@ -68,7 +72,6 @@ public final class NexusClient implements ClientModInitializer {
         MODULES.register(new Module("Auto Tool", "Selects a useful hotbar tool while mining in singleplayer.", dev.nexus.client.module.ModuleCategory.MISC));
         MODULES.register(new Module("Sprint", "Auto sprint while moving forward in a local singleplayer test world.", dev.nexus.client.module.ModuleCategory.MOVEMENT));
         MODULES.loadSettings();
-        ServerProfileManager.get().loadSettings();
         SPIDER.loadSettings();
         NOCLIP.loadSettings();
         ChinaHatModule.INSTANCE.loadSettings();
@@ -76,14 +79,13 @@ public final class NexusClient implements ClientModInitializer {
         PROFILES = new ProfileManager(MODULES);
         CONFIG_PROFILES = new dev.nexus.client.config.ProfileManager();
         NexusChatCommands.register();
-        COMBAT_DIAGNOSTICS.loadSettings();
+        KILLAURA.loadSettings();
+        AUTO_EAT.loadSettings();
 
-        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
-                ServerProfileManager.get().onJoin(client));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             SPIDER.setEnabled(false);
             NOCLIP.setEnabled(false);
-            ServerProfileManager.get().onLeave();
+            AUTO_EAT.onDisable();
         });
 
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
@@ -168,24 +170,29 @@ public final class NexusClient implements ClientModInitializer {
             TARGET_HUD.setEnabled(targetHudEnabled);
             TARGET_HUD.tick(client);
 
-            boolean diagnosticsEnabled = MODULES.find("Mob Focus Preview")
+            boolean killAuraEnabled = MODULES.find("KillAura")
                     .map(Module::isEnabled)
                     .orElse(false);
 
-            COMBAT_DIAGNOSTICS.setEnabled(diagnosticsEnabled);
+            KILLAURA.setEnabled(killAuraEnabled);
 
             long now = System.nanoTime();
             float deltaTimeSec = (float) ((now - lastTickNanos) / 1_000_000_000.0);
             lastTickNanos = now;
             deltaTimeSec = Math.max(0.0F, Math.min(deltaTimeSec, 0.1F));
 
-            ServerProfileManager.get().refresh(client);
             SPIDER.setEnabled(MODULES.find("Spider").map(Module::isEnabled).orElse(false));
             NOCLIP.setEnabled(MODULES.find("NoClip").map(Module::isEnabled).orElse(false));
             SPIDER.onTick(client, deltaTimeSec);
             NOCLIP.onTick(client, deltaTimeSec);
 
-            COMBAT_DIAGNOSTICS.onTick(client, deltaTimeSec);
+            boolean autoEatEnabled = MODULES.find("Auto Eat")
+                    .map(Module::isEnabled)
+                    .orElse(false);
+            AUTO_EAT.setEnabled(autoEatEnabled);
+            AUTO_EAT.onTick(client, deltaTimeSec);
+
+            KILLAURA.onTick(client, deltaTimeSec);
         });
 
         LOGGER.info("NEXUS CLIENT initialized for Minecraft 26.1.2");

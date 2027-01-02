@@ -53,59 +53,64 @@ public final class NexusMainMenuScreen extends Screen {
     }
 
     private int panelWidth() {
-        return Math.max(300, Math.min(620, width - 20));
+        return Math.max(288, Math.min(980, width - 16));
     }
 
     private boolean compactLayout() {
-        return width < 560 || height < 330;
+        return width < 700 || height < 430;
     }
 
     private int panelHeight() {
         return compactLayout()
-                ? Math.max(160, height - 12)
-                : Math.max(270, Math.min(390, height - 20));
+                ? Math.max(180, height - 12)
+                : Math.max(320, Math.min(560, height - 24));
     }
 
     private int panelLeft() {
-        return Math.max(10, (width - panelWidth()) / 2);
+        return Math.max(6, (width - panelWidth()) / 2);
     }
 
     private int panelTop() {
-        return Math.max(10, (height - panelHeight()) / 2);
+        return Math.max(6, (height - panelHeight()) / 2);
     }
 
     private int sidebarWidth() {
-        return compactLayout() ? 0 : Math.min(190, Math.max(112, panelWidth() * 31 / 100));
+        return compactLayout() ? 0 : Math.min(214, Math.max(176, panelWidth() / 5));
     }
 
-    private int buttonX() {
-        return panelLeft() + (compactLayout() ? 14 : sidebarWidth() + 22);
+    private int contentX() {
+        return panelLeft() + (compactLayout() ? 14 : sidebarWidth() + 24);
+    }
+
+    private int contentWidth() {
+        return Math.max(1, panelLeft() + panelWidth() - contentX()
+                - (compactLayout() ? 14 : 22));
+    }
+
+    private int buttonX(int index) {
+        int gap = compactLayout() ? 8 : 12;
+        int columnWidth = Math.max(1, (contentWidth() - gap) / 2);
+        return contentX() + (index % 2) * (columnWidth + gap);
     }
 
     private int buttonWidth() {
-        return Math.max(96, panelWidth() - (compactLayout() ? 28 : sidebarWidth() + 44));
+        return Math.max(1, (contentWidth() - (compactLayout() ? 8 : 12)) / 2);
     }
 
     private int buttonHeight() {
-        if (compactLayout()) return height < 500 ? 28 : 32;
-        return 28;
+        return compactLayout() ? 34 : 58;
     }
 
     private int buttonGap() {
-        return panelHeight() < 360 ? 2 : 5;
+        return compactLayout() ? 8 : 12;
     }
 
     private int firstButtonY() {
-        if (compactLayout() && height >= 500) return panelTop() + 48;
-        if (panelHeight() < 300) return panelTop() + 12;
-        if (panelHeight() < 330) return panelTop() + 40;
-        if (panelHeight() < 360) return panelTop() + 42;
-        return panelTop() + (compactLayout() ? 48 : 65);
+        return panelTop() + (compactLayout() ? 76 : 128);
     }
 
     private int buttonY(int index) {
-        int gap = buttonGap();
-        return firstButtonY() + index * (buttonHeight() + gap);
+        return firstButtonY() + (index / 2) * (buttonHeight() + buttonGap());
     }
 
     private float animationProgress() {
@@ -149,7 +154,7 @@ public final class NexusMainMenuScreen extends Screen {
 
     private void addMenuButton(String label, int index, Runnable action) {
         addRenderableWidget(Button.builder(Component.literal(""), button -> action.run())
-                .bounds(buttonX(), buttonY(index), buttonWidth(), buttonHeight())
+                .bounds(buttonX(index), buttonY(index), buttonWidth(), buttonHeight())
                 .build());
     }
 
@@ -161,47 +166,73 @@ public final class NexusMainMenuScreen extends Screen {
             int mouseY,
             float opacity
     ) {
-        int x = buttonX();
+        int x = buttonX(index);
         int y = buttonY(index);
-        int buttonWidth = buttonWidth();
-        int buttonHeight = buttonHeight();
-        boolean hovered = mouseX >= x && mouseX <= x + buttonWidth
-                && mouseY >= y && mouseY <= y + buttonHeight;
+        int tileWidth = buttonWidth();
+        int tileHeight = buttonHeight();
+        boolean hovered = mouseX >= x && mouseX <= x + tileWidth
+                && mouseY >= y && mouseY <= y + tileHeight;
         boolean featured = index == 2;
-        boolean utility = index == 3 || index == 4;
-        boolean danger = index == 6;
+        boolean utility = index == 3 || index == 4 || index == 5;
+        boolean danger = index >= 6;
 
-        int fill = featured ? 0xE51A4035 : danger ? 0xD94A202A
+        int fill = featured ? 0xE51A4035 : danger ? 0xD92B1D29
                 : utility ? 0xD91B2D43 : 0xD91A2529;
         if (hovered) {
-            fill = featured ? 0xF027624C : danger ? 0xE66B2938
+            fill = featured ? 0xF027624C : danger ? 0xEA633044
                     : utility ? 0xE02B4765 : 0xE52B393D;
         }
 
-        NexusUi.roundedFill(graphics, x, y, buttonWidth, buttonHeight, 8,
+        NexusUi.roundedFill(graphics, x, y, tileWidth, tileHeight, 9,
                 NexusUi.withAlpha(fill, opacity));
-        NexusUi.roundedFill(graphics, x + 10, y + 6, 3, buttonHeight - 12, 2,
+        NexusUi.roundedBorder(graphics, x, y, tileWidth, tileHeight, 9, 1,
+                NexusUi.withAlpha(hovered || featured ? ACCENT : BORDER, opacity),
+                NexusUi.withAlpha(fill, opacity));
+        NexusUi.roundedFill(graphics, x + 10, y + 8, 3, tileHeight - 16, 2,
                 NexusUi.withAlpha(danger ? ThemeManager.INSTANCE.current().danger
                         : featured || hovered ? ACCENT : utility ? SECONDARY : BORDER, opacity));
 
-        int textWidth = font.width(label);
-        int textX = x + (buttonWidth - textWidth) / 2;
-        int textY = y + (buttonHeight - 9) / 2;
-        int textColor = danger ? ThemeManager.INSTANCE.current().danger
-                : featured || hovered ? ACCENT : utility ? SECONDARY : TEXT;
         if (hovered) {
-            float glow = 0.20F + 0.16F
+            float glow = 0.14F + 0.12F
                     * (float) Math.sin(System.nanoTime() / 140_000_000.0);
             NexusUi.roundedFill(graphics, x - 2, y - 2,
-                    buttonWidth + 4, buttonHeight + 4, 10,
+                    tileWidth + 4, tileHeight + 4, 11,
                     NexusUi.withAlpha(ACCENT, opacity * glow));
         }
-        graphics.text(font, label, textX, textY,
-                NexusUi.withAlpha(textColor, opacity), true);
 
-        String arrow = "›";
-        graphics.text(font, arrow, x + buttonWidth - 19, textY,
+        String number = String.format(Locale.ROOT, "%02d", index + 1);
+        int textColor = danger ? ThemeManager.INSTANCE.current().danger
+                : featured || hovered ? ACCENT : utility ? SECONDARY : TEXT;
+        if (compactLayout()) {
+            graphics.text(font, number, x + 22, y + 5,
+                    NexusUi.withAlpha(MUTED, opacity), false);
+            graphics.text(font, fitText(label, tileWidth - 54),
+                    x + 22, y + (tileHeight - 9) / 2 + 3,
+                    NexusUi.withAlpha(textColor, opacity), true);
+        } else {
+            graphics.text(font, number, x + 22, y + 8,
+                    NexusUi.withAlpha(MUTED, opacity), false);
+            graphics.text(font, label, x + 22, y + 22,
+                    NexusUi.withAlpha(textColor, opacity), true);
+            graphics.text(font, fitText(menuDescription(index), tileWidth - 56),
+                    x + 22, y + 40, NexusUi.withAlpha(MUTED, opacity), false);
+        }
+        graphics.text(font, "›", x + tileWidth - 18,
+                y + (tileHeight - 9) / 2 + 3,
                 NexusUi.withAlpha(MUTED, opacity), true);
+    }
+
+    private String menuDescription(int index) {
+        return switch (index) {
+            case 0 -> "Open your saved and new worlds";
+            case 1 -> "Browse multiplayer servers";
+            case 2 -> "Modules, ESP and movement tools";
+            case 3 -> "Profiles, themes and performance";
+            case 4 -> "Set module shortcuts";
+            case 5 -> "Minecraft video and control options";
+            case 6 -> "Restore client defaults";
+            default -> "Close the game";
+        };
     }
 
     @Override
@@ -239,14 +270,16 @@ public final class NexusMainMenuScreen extends Screen {
                 16, 1, NexusUi.withAlpha(BORDER, opacity),
                 NexusUi.withAlpha(PANEL, opacity));
 
-        // Brand column and divider.
-        NexusUi.roundedFill(graphics, left + 2, top + 2,
-                sidebar, cardHeight - 4, 14,
-                NexusUi.withAlpha(PANEL_DARK, opacity));
-        NexusUi.roundedFill(graphics, left + sidebar, top + 20,
-                1, cardHeight - 40, 0, NexusUi.withAlpha(BORDER, opacity));
-        NexusUi.roundedFill(graphics, left + 22, top + 91,
-                sidebar - 44, 1, 0, NexusUi.withAlpha(BORDER, opacity));
+        // Brand column and divider are omitted on compact layouts.
+        if (sidebar > 0) {
+            NexusUi.roundedFill(graphics, left + 2, top + 2,
+                    sidebar - 2, cardHeight - 4, 14,
+                    NexusUi.withAlpha(PANEL_DARK, opacity));
+            NexusUi.roundedFill(graphics, left + sidebar, top + 20,
+                    1, cardHeight - 40, 0, NexusUi.withAlpha(BORDER, opacity));
+            NexusUi.roundedFill(graphics, left + 22, top + 91,
+                    sidebar - 44, 1, 0, NexusUi.withAlpha(BORDER, opacity));
+        }
 
         // Animated accent rail.
         NexusUi.roundedFill(graphics, left + 22, top + 2,
@@ -290,6 +323,8 @@ public final class NexusMainMenuScreen extends Screen {
                     left + 14, bottom - 27, NexusUi.withAlpha(MUTED, opacity), false);
             graphics.text(font, "BUILD " + NexusClient.VERSION + "  •  FABRIC 26.1.2",
                     left + 14, bottom - 13, NexusUi.withAlpha(MUTED, opacity), false);
+            graphics.text(font, "RSHIFT  MODULES  •  RCTRL  HUD EDITOR",
+                    left + 14, top + 54, NexusUi.withAlpha(MUTED, opacity), false);
         } else {
             drawLogoMark(graphics, left + 22, top + 18, opacity);
             graphics.text(font, "NEXUS", left + 22, top + 55,
@@ -312,6 +347,28 @@ public final class NexusMainMenuScreen extends Screen {
                     NexusUi.withAlpha(TEXT, opacity), true);
             graphics.text(font, "Worlds, servers and client tools",
                     contentX, top + 66, NexusUi.withAlpha(MUTED, opacity), false);
+
+            int statY = top + 88;
+            int statGap = 8;
+            int statWidth = Math.max(74, (contentWidth() - statGap * 2) / 3);
+            String pingValue = status.ping() < 0 ? "--" : status.ping() + " ms";
+            String[] statLabels = {
+                    "FPS  " + status.fps(),
+                    "ACTIVE  " + status.enabledModules(),
+                    "PING  " + pingValue
+            };
+            for (int i = 0; i < statLabels.length; i++) {
+                int statX = contentX + i * (statWidth + statGap);
+                NexusUi.roundedFill(graphics, statX, statY, statWidth, 25, 6,
+                        NexusUi.withAlpha(PANEL_DARK, opacity));
+                NexusUi.roundedBorder(graphics, statX, statY, statWidth, 25, 6, 1,
+                        NexusUi.withAlpha(BORDER, opacity * 0.55F),
+                        NexusUi.withAlpha(PANEL_DARK, opacity));
+                graphics.text(font, fitText(statLabels[i], statWidth - 12),
+                        statX + 7, statY + 8,
+                        NexusUi.withAlpha(i == 1 ? ACCENT : MUTED, opacity), true);
+            }
+
             graphics.text(font, "PLAYER  " + fitText(status.playerName(), 180),
                     contentX, bottom - 42, NexusUi.withAlpha(TEXT, opacity), false);
             String ping = status.ping() < 0 ? "--" : status.ping() + " ms";
