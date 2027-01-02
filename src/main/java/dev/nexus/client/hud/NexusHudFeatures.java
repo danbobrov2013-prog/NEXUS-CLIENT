@@ -37,7 +37,7 @@ public final class NexusHudFeatures {
         HudElementRegistry.addLast(id("armor_status"), NexusHudFeatures::renderArmorStatus);
         HudElementRegistry.addLast(id("potion_effects"), NexusHudFeatures::renderPotionEffects);
         HudElementRegistry.addLast(id("session_timer"), NexusHudFeatures::renderSessionTimer);
-        HudElementRegistry.addLast(id("mob_focus_preview"), NexusHudFeatures::renderMobFocusPreview);
+        HudElementRegistry.addLast(id("killaura_hud"), NexusHudFeatures::renderKillAuraHud);
     }
 
     private static Identifier id(String path) {
@@ -300,10 +300,10 @@ public final class NexusHudFeatures {
     }
 
     /**
-     * Display-only focus card. It is intentionally local-singleplayer-only.
-     * Preview yaw/pitch values are never written to player rotation.
+     * Target information card for the local KillAura practice module.
+     * The card is rendered only while an integrated singleplayer world is active.
      */
-    private static void renderMobFocusPreview(
+    private static void renderKillAuraHud(
             GuiGraphicsExtractor graphics,
             DeltaTracker deltaTracker
     ) {
