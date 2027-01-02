@@ -19,6 +19,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
+import java.util.Random;
 import java.util.function.Predicate;
 
 public final class KillAuraModule {
@@ -30,7 +31,16 @@ public final class KillAuraModule {
     private float rotationSpeed = 360.0F;
     private boolean rotate = true;
     private boolean attack = true;
-    private int cps = 10;
+
+    private int minCps = 8;
+    private int maxCps = 12;
+    private int cps = 10; // fallback, если minCps==maxCps
+
+    private boolean randomizeCps = true;
+    private int hitChance = 100;
+    private float reachBonus = 0.0F; // 0.0 .. 0.5
+    private int switchDelayMs = 0;
+
     private TargetSelector.TargetSort sort = TargetSelector.TargetSort.DISTANCE;
 
     private boolean multiTarget = false;
@@ -46,10 +56,12 @@ public final class KillAuraModule {
 
     private final TargetSelector targetSelector = new TargetSelector();
     private final RotationController rotationController = new RotationController();
+    private final Random rng = new Random();
 
     private LivingEntity lastTarget;
     private final List<LivingEntity> lastTargets = new ArrayList<>();
     private long lastAttackMs = 0L;
+    private long lastSwitchMs = 0L;
     private int attackCursor = 0;
     private float requiredYaw;
     private float requiredPitch;
@@ -90,9 +102,14 @@ public final class KillAuraModule {
             return;
         }
 
+        LivingEntity newPrimary = targets.get(0);
+        if (lastTarget != newPrimary) {
+            lastSwitchMs = System.currentTimeMillis();
+        }
+
         lastTargets.clear();
         lastTargets.addAll(targets);
-        lastTarget = targets.get(0);
+        lastTarget = newPrimary;
         lastTargetDistance = mc.player.distanceTo(lastTarget);
 
         Vec3 toTarget = lastTarget.getEyePosition().subtract(mc.player.getEyePosition());
@@ -144,10 +161,6 @@ public final class KillAuraModule {
         syncRotationToServer(mc);
     }
 
-    /**
-     * Отправляет пакет поворота на сервер (ServerboundMovePlayerPacket.Rot).
-     * Без этого сервер видит старый поворот и отклоняет атаки (или флагает античит).
-     */
     private void syncRotationToServer(Minecraft mc) {
         if (mc.getConnection() == null || mc.player == null) return;
         try {
@@ -157,9 +170,7 @@ public final class KillAuraModule {
                     mc.player.onGround(),
                     mc.player.horizontalCollision
             ));
-        } catch (Exception ignored) {
-            // если сигнатура Rot отличается в конкретной версии — обсудим отдельно
-        }
+        } catch (Exception ignored) {}
     }
 
     private boolean critsReady(Minecraft mc) {
@@ -175,19 +186,31 @@ public final class KillAuraModule {
         return mc.player.fallDistance > 0.0F || m.y < 0.0;
     }
 
+    private int currentCps() {
+        if (!randomizeCps || minCps >= maxCps) return cps;
+        return minCps + rng.nextInt(maxCps - minCps + 1);
+    }
+
     private void tryAttack(Minecraft mc, List<LivingEntity> targets) {
         long now = System.currentTimeMillis();
-        long delay = 1000L / Math.max(cps, 1);
+
+        if (switchDelayMs > 0 && now - lastSwitchMs < switchDelayMs) return;
+
+        long delay = 1000L / Math.max(1, currentCps());
         if (now - lastAttackMs < delay) return;
 
         if (mc.player.getAttackStrengthScale(0.5F) < 0.95F) return;
         if (!critsReady(mc)) return;
 
+        if (hitChance < 100 && rng.nextInt(100) >= hitChance) return;
+
+        float reach = 0.3F + reachBonus;
+
         for (int i = 0; i < targets.size(); i++) {
             int idx = (attackCursor + i) % targets.size();
             LivingEntity t = targets.get(idx);
             if (t == null || !t.isAlive()) continue;
-            if (!mc.player.getBoundingBox().intersects(t.getBoundingBox().inflate(0.3))) continue;
+            if (!mc.player.getBoundingBox().intersects(t.getBoundingBox().inflate(reach))) continue;
 
             mc.gameMode.attack(mc.player, t);
             mc.player.swing(InteractionHand.MAIN_HAND);
@@ -246,6 +269,24 @@ public final class KillAuraModule {
 
     public int getCps() { return cps; }
     public void setCps(int cps) { this.cps = Mth.clamp(cps, 1, 25); saveSettings(); }
+
+    public int getMinCps() { return minCps; }
+    public void setMinCps(int v) { this.minCps = Mth.clamp(v, 1, 25); saveSettings(); }
+
+    public int getMaxCps() { return maxCps; }
+    public void setMaxCps(int v) { this.maxCps = Mth.clamp(v, 1, 25); saveSettings(); }
+
+    public boolean isRandomizeCps() { return randomizeCps; }
+    public void setRandomizeCps(boolean v) { this.randomizeCps = v; saveSettings(); }
+
+    public int getHitChance() { return hitChance; }
+    public void setHitChance(int v) { this.hitChance = Mth.clamp(v, 0, 100); saveSettings(); }
+
+    public float getReachBonus() { return reachBonus; }
+    public void setReachBonus(float v) { this.reachBonus = Mth.clamp(v, 0.0F, 0.5F); saveSettings(); }
+
+    public int getSwitchDelayMs() { return switchDelayMs; }
+    public void setSwitchDelayMs(int v) { this.switchDelayMs = Mth.clamp(v, 0, 500); saveSettings(); }
 
     public TargetSelector.TargetSort getSort() { return sort; }
     public void setSort(TargetSelector.TargetSort sort) {
@@ -318,6 +359,12 @@ public final class KillAuraModule {
             fovCircle = Boolean.parseBoolean(p.getProperty("fovCircle", "false"));
             smartCrits = Boolean.parseBoolean(p.getProperty("smartCrits", "false"));
             autoJump = Boolean.parseBoolean(p.getProperty("autoJump", "false"));
+            randomizeCps = Boolean.parseBoolean(p.getProperty("randomizeCps", "true"));
+            minCps = readInt(p, "minCps", 8, 1, 25);
+            maxCps = readInt(p, "maxCps", 12, 1, 25);
+            hitChance = readInt(p, "hitChance", 100, 0, 100);
+            reachBonus = readFloat(p, "reachBonus", 0.0F, 0.0F, 0.5F);
+            switchDelayMs = readInt(p, "switchDelayMs", 0, 0, 500);
             try {
                 sort = TargetSelector.TargetSort.valueOf(p.getProperty("sort", "DISTANCE"));
             } catch (IllegalArgumentException ignored) {
@@ -346,6 +393,12 @@ public final class KillAuraModule {
         p.setProperty("fovCircle", Boolean.toString(fovCircle));
         p.setProperty("smartCrits", Boolean.toString(smartCrits));
         p.setProperty("autoJump", Boolean.toString(autoJump));
+        p.setProperty("randomizeCps", Boolean.toString(randomizeCps));
+        p.setProperty("minCps", Integer.toString(minCps));
+        p.setProperty("maxCps", Integer.toString(maxCps));
+        p.setProperty("hitChance", Integer.toString(hitChance));
+        p.setProperty("reachBonus", Float.toString(reachBonus));
+        p.setProperty("switchDelayMs", Integer.toString(switchDelayMs));
         p.setProperty("sort", sort.name());
 
         Path path = settingsPath();
@@ -376,6 +429,12 @@ public final class KillAuraModule {
         fovCircle = false;
         smartCrits = false;
         autoJump = false;
+        randomizeCps = true;
+        minCps = 8;
+        maxCps = 12;
+        hitChance = 100;
+        reachBonus = 0.0F;
+        switchDelayMs = 0;
         sort = TargetSelector.TargetSort.DISTANCE;
         saveSettings();
     }
