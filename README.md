@@ -26,7 +26,7 @@ A client-side Fabric utility client for Minecraft Java 26.1.2.
 - Compact top-tab layout and paging for narrow/touch screens.
 - Staggered fade/slide transitions, hover glow and animated module switches.
 - Responsive three-area layout: category navigation, module cards, and a details panel.
-- Module cards toggle immediately on the first tap or mouse click.
+- Module cards toggle on click; right-click opens their settings, with long-press retained for touch.
 - Native Minecraft button hitboxes are retained for mouse/touch input.
 - Enabled module states are saved to `config/nexus-modules.properties`.
 
@@ -63,7 +63,7 @@ A client-side Fabric utility client for Minecraft Java 26.1.2.
 
 ## KillAura
 - Integrated-singleplayer combat practice module with player/mob target filters.
-- Configurable range, FOV, target sorting, CPS schedule and multi-target preview.
+- Configurable range, FOV, target sorting, CPS schedule and multi-target cycling.
 - Smooth rotation toward the target's bounding-box center.
 - Attack requests respect Minecraft's entity-interaction range and vanilla attack cooldown.
 - Settings persist to `config/nexus-killaura.properties`; the module does not run on multiplayer servers.
