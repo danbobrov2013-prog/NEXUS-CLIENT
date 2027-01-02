@@ -7,6 +7,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
@@ -39,6 +40,10 @@ public final class KillAuraModule {
     private float hpBelow = 20.0F;
     private boolean targetHud = true;
     private boolean fovCircle = false;
+    private boolean smartCrits;
+    private boolean autoJumpForCriticals;
+    private boolean criticalReady;
+    private boolean lastAttackWasCritical;
 
     private final TargetSelector targetSelector = new TargetSelector();
     private final RotationController rotationController = new RotationController();
@@ -63,6 +68,7 @@ public final class KillAuraModule {
     public void onTick(Minecraft mc, float deltaTimeSec) {
         if (!enabled
                 || mc == null
+                || !mc.hasSingleplayerServer()
                 || mc.player == null
                 || mc.level == null
                 || mc.gameMode == null
@@ -96,6 +102,8 @@ public final class KillAuraModule {
         Vec3 look = mc.player.getViewVector(1.0F).normalize();
         double dot = length < 1.0E-6 ? 1.0 : Mth.clamp(look.dot(toTarget.scale(1.0 / length)), -1.0, 1.0);
         lastTargetAngle = (float) Math.toDegrees(Math.acos(dot));
+
+        criticalReady = isCriticalWindow(mc);
 
         RotationController.Rotation calculated = rotationController.calculate(mc, lastTarget);
         requiredYaw = calculated.yaw();
@@ -135,7 +143,8 @@ public final class KillAuraModule {
         long delay = 1000L / Math.max(cps, 1);
         if (now - lastAttackMs < delay) return;
 
-        if (mc.player.getAttackStrengthScale(0.5F) < 0.95F) return;
+        float requiredCooldown = smartCrits ? 0.848F : 0.95F;
+        if (mc.player.getAttackStrengthScale(0.5F) < requiredCooldown) return;
 
         for (int i = 0; i < targets.size(); i++) {
             int idx = (attackCursor + i) % targets.size();
@@ -144,12 +153,62 @@ public final class KillAuraModule {
             if (mc.player.distanceTo(t) > range) continue;
             if (!mc.player.hasLineOfSight(t)) continue;
 
+            if (smartCrits && autoJumpForCriticals && !criticalReady) {
+                tryStartCriticalJump(mc, !targets.isEmpty());
+                criticalReady = isCriticalWindow(mc);
+            }
+            if (smartCrits && !criticalReady) return;
+
             mc.gameMode.attack(mc.player, t);
             mc.player.swing(InteractionHand.MAIN_HAND);
+            lastAttackWasCritical = criticalReady;
             lastAttackMs = now;
             attackCursor = (idx + 1) % targets.size();
             return;
         }
+    }
+
+    private void tryStartCriticalJump(Minecraft mc, boolean hasTarget) {
+        Player player = mc.player;
+        if (player.getAttackStrengthScale(0.5F) < 0.848F) return;
+
+        boolean canJump = CriticalHitGate.shouldStartJump(
+                mc.hasSingleplayerServer(),
+                hasTarget,
+                player.onGround(),
+                player.isInWater(),
+                player.onClimbable(),
+                player.isPassenger(),
+                player.isFallFlying(),
+                player.hasEffect(MobEffects.SLOW_FALLING),
+                player.hasEffect(MobEffects.BLINDNESS),
+                player.hasEffect(MobEffects.LEVITATION)
+        );
+        if (!canJump) return;
+
+        // Vanilla critical hits require sprinting to stop before the falling hit.
+        if (player.isSprinting()) {
+            player.setSprinting(false);
+        }
+        player.jumpFromGround();
+    }
+
+    private boolean isCriticalWindow(Minecraft mc) {
+        if (mc == null || mc.player == null) return false;
+        Player player = mc.player;
+        return CriticalHitGate.canCriticalHit(
+                player.fallDistance,
+                player.getDeltaMovement().y,
+                player.onGround(),
+                player.isInWater(),
+                player.onClimbable(),
+                player.isPassenger(),
+                player.isFallFlying(),
+                player.isSprinting(),
+                player.hasEffect(MobEffects.SLOW_FALLING),
+                player.hasEffect(MobEffects.BLINDNESS),
+                player.hasEffect(MobEffects.LEVITATION)
+        );
     }
 
     private void applyRotation(Minecraft mc, float yaw, float pitch) {
@@ -239,6 +298,48 @@ public final class KillAuraModule {
     public boolean isFovCircle() { return fovCircle; }
     public void setFovCircle(boolean v) { this.fovCircle = v; saveSettings(); }
 
+    public boolean isSmartCrits() { return smartCrits; }
+    public void setSmartCrits(boolean value) {
+        smartCrits = value;
+        if (!value) autoJumpForCriticals = false;
+        saveSettings();
+    }
+
+    public boolean isAutoJumpForCriticals() { return autoJumpForCriticals; }
+    public void setAutoJumpForCriticals(boolean value) {
+        autoJumpForCriticals = value;
+        if (value) smartCrits = true;
+        saveSettings();
+    }
+
+    public boolean isCriticalReady() { return criticalReady; }
+    public boolean wasLastAttackCritical() { return lastAttackWasCritical; }
+
+    public void resetSettings() {
+        range = 4.0F;
+        fov = 120.0F;
+        smoothRotation = true;
+        rotationSpeed = 360.0F;
+        rotate = true;
+        attack = true;
+        cps = 10;
+        sort = TargetSelector.TargetSort.DISTANCE;
+        multiTarget = false;
+        maxTargets = 2;
+        armorOnly = false;
+        weaponOnly = false;
+        hpBelow = 20.0F;
+        targetHud = true;
+        fovCircle = false;
+        smartCrits = false;
+        autoJumpForCriticals = false;
+        targetSelector.setIncludePlayers(true);
+        targetSelector.setIncludeMobs(true);
+        clearTarget();
+        lastAttackWasCritical = false;
+        saveSettings();
+    }
+
     public LivingEntity getLastTarget() { return lastTarget; }
     public List<LivingEntity> getLastTargets() { return lastTargets; }
     public float getRequiredYaw() { return requiredYaw; }
@@ -286,6 +387,9 @@ public final class KillAuraModule {
             hpBelow = readFloat(p, "hpBelow", 20.0F, 1.0F, 20.0F);
             targetHud = Boolean.parseBoolean(p.getProperty("targetHud", "true"));
             fovCircle = Boolean.parseBoolean(p.getProperty("fovCircle", "false"));
+            smartCrits = Boolean.parseBoolean(p.getProperty("smartCrits", "false"));
+            autoJumpForCriticals = Boolean.parseBoolean(
+                    p.getProperty("autoJumpForCriticals", "false"));
             try {
                 sort = TargetSelector.TargetSort.valueOf(p.getProperty("sort", "DISTANCE"));
             } catch (IllegalArgumentException ignored) {
@@ -314,6 +418,8 @@ public final class KillAuraModule {
         p.setProperty("hpBelow", Float.toString(hpBelow));
         p.setProperty("targetHud", Boolean.toString(targetHud));
         p.setProperty("fovCircle", Boolean.toString(fovCircle));
+        p.setProperty("smartCrits", Boolean.toString(smartCrits));
+        p.setProperty("autoJumpForCriticals", Boolean.toString(autoJumpForCriticals));
         p.setProperty("sort", sort.name());
 
         Path path = settingsPath();
@@ -353,5 +459,6 @@ public final class KillAuraModule {
         lastTargetAngle = 0.0F;
         previewRotation = new RotationController.Rotation(0.0F, 0.0F);
         previewInitialized = false;
+        criticalReady = false;
     }
 }

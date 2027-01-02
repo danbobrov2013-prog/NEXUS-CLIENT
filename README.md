@@ -139,3 +139,10 @@ The JAR is written to `build/libs/`.
 - ClickGUI category glyphs, hover feedback, movable window and soft shadow.
 - HUD Editor includes a 16 px snap-to-grid toggle.
 - RSHIFT and RCONTROL remain unchanged.
+
+
+## NEXUS 0.9.9 follow-up
+
+- Player ESP and Mob ESP have a persisted **Through Walls** option. It is effective only in an integrated singleplayer world; multiplayer continues to require line of sight.
+- KillAura is restricted to integrated singleplayer. Its **Smart Crits** option waits for a valid falling critical-hit window; optional **Auto Jump** starts a local jump when a valid target is selected.
+- KillAura target selection still requires line of sight. No multiplayer attack automation or anti-cheat/network behavior is included.
