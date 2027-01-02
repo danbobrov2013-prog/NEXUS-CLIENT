@@ -4,7 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 
 public class AutoArmorModule {
@@ -27,14 +27,13 @@ public class AutoArmorModule {
         int containerId = p.containerMenu.containerId;
 
         for (EquipmentSlot slot : ARMOR_SLOTS) {
-            // если слот уже занят — пропускаем (v1: только пустые слоты)
             if (!p.getItemBySlot(slot).isEmpty()) continue;
 
             int invSlot = findArmorForSlot(p, slot);
             if (invSlot < 0) continue;
 
-            // QUICK_MOVE shift-кликает и автоматически кладёт в подходящий слот
-            mc.gameMode.handleInventoryMouseClick(containerId, invSlot, 0, ClickType.QUICK_MOVE, p);
+            // 26.1: ClickType.QUICK_MOVE -> ContainerInput.QUICK_MOVE
+            mc.gameMode.handleContainerInput(containerId, invSlot, 0, ContainerInput.QUICK_MOVE, p);
             lastSwapMs = now;
             return;
         }
@@ -50,7 +49,6 @@ public class AutoArmorModule {
     }
 
     private boolean isArmorForSlot(ItemStack stack, EquipmentSlot slot) {
-        // ArmorItem удалён в 26.1.2 — проверяем по тегам предметов
         return switch (slot) {
             case HEAD -> stack.is(ItemTags.HEAD_ARMOR);
             case CHEST -> stack.is(ItemTags.CHEST_ARMOR);
