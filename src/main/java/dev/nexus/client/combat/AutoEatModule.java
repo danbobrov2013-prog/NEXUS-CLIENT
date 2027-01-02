@@ -38,7 +38,7 @@ public final class AutoEatModule {
         FoodData food = player.getFoodData();
 
         if (food.getFoodLevel() > hungerThreshold || player.isSpectator()
-                || player.isPassenger() || player.isCreative()) {
+                || player.isPassenger() || player.getAbilities().instabuild) {
             stopEating(mc);
             return;
         }
