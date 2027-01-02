@@ -15,7 +15,7 @@ public final class ModuleManager {
         register(new Module("Coordinates", "Display your current XYZ position.", ModuleCategory.HUD));
         register(new Module("Keystrokes", "Display movement key states.", ModuleCategory.HUD));
         register(new Module("World Info", "Display dimension and biome information.", ModuleCategory.WORLD));
-        register(new Module("Target Inspector", "Show local singleplayer entity diagnostics; no combat actions.", ModuleCategory.HUD));
+        register(new Module("Target HUD", "Show local singleplayer non-player entity health, distance, view angle, and rotation diagnostics.", ModuleCategory.HUD));
         register(new Module("Combat Diagnostics", "Preview local non-player entity selection and required angles; no attacks or camera changes.", ModuleCategory.HUD));
     }
 
