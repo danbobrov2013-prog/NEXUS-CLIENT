@@ -84,6 +84,12 @@ public final class ModuleManager {
         ));
 
         register(new Module(
+                "Auto Eat",
+                "Consumes hotbar food below a configurable hunger threshold in integrated singleplayer.",
+                ModuleCategory.PLAYER
+        ));
+
+        register(new Module(
                 "World Info",
                 "Displays dimension and in-game clock information.",
                 ModuleCategory.WORLD
