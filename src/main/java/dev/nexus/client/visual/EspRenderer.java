@@ -3,6 +3,7 @@ package dev.nexus.client.visual;
 import dev.nexus.client.NexusClient;
 import dev.nexus.client.module.Module;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -10,6 +11,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -24,10 +26,8 @@ import java.util.Properties;
 import java.util.function.Predicate;
 
 /**
- * Native Minecraft 26.1.2 HUD ESP renderer (Entity ESP — mobs + players).
- *
- * Uses GuiGraphicsExtractor.fill/text and Fabric HudElementRegistry.
- * Renders all LivingEntity in range (local singleplayer or remote), no LOS check.
+ * Native Minecraft 26.1.2 HUD ESP renderer.
+ * Uses real render camera + partial tick + actual FOV for accurate projection.
  */
 public final class EspRenderer {
     private static final int[] COLORS = {
@@ -76,16 +76,20 @@ public final class EspRenderer {
         if (playerEsp && mobEsp) {
             filter = entity -> true;
         } else if (playerEsp) {
-            filter = entity -> entity instanceof net.minecraft.world.entity.player.Player;
+            filter = entity -> entity instanceof Player;
         } else if (mobEsp) {
-            filter = entity -> !(entity instanceof net.minecraft.world.entity.player.Player);
+            filter = entity -> !(entity instanceof Player);
         } else {
             filter = entity -> true;
         }
 
+        float partialTick = deltaTracker != null
+                ? deltaTracker.getGameTimeDeltaPartialTick(true)
+                : 1.0F;
+
         HUD_RENDERER.renderInternal(
                 graphics, mc, range, filter,
-                mobEsp || playerEsp, hitboxViewer
+                mobEsp || playerEsp, hitboxViewer, partialTick
         );
     }
 
@@ -101,7 +105,7 @@ public final class EspRenderer {
             float range,
             Predicate<LivingEntity> filter
     ) {
-        renderInternal(gfx, mc, range, filter, true, false);
+        renderInternal(gfx, mc, range, filter, true, false, 1.0F);
     }
 
     private void renderInternal(
@@ -110,7 +114,8 @@ public final class EspRenderer {
             float requestedRange,
             Predicate<LivingEntity> filter,
             boolean drawMobEsp,
-            boolean drawHitboxes
+            boolean drawHitboxes,
+            float partialTick
     ) {
         if (gfx == null || mc == null
                 || mc.player == null || mc.level == null
@@ -133,7 +138,7 @@ public final class EspRenderer {
         int height = mc.getWindow().getGuiScaledHeight();
         if (width <= 0 || height <= 0) return;
 
-        Projection projection = createProjection(mc, width, height);
+        Projection projection = createProjection(mc, width, height, partialTick);
         if (projection == null) return;
 
         AABB searchBox = mc.player.getBoundingBox().inflate(effectiveRange);
@@ -188,24 +193,29 @@ public final class EspRenderer {
     private static Projection createProjection(
             Minecraft mc,
             int width,
-            int height
+            int height,
+            float partialTick
     ) {
-        Vec3 camera = mc.player.getEyePosition();
-        Vec3 forward = mc.player.getViewVector(1.0F).normalize();
+        Camera camera = mc.gameRenderer.getMainCamera();
+        Vec3 camPos = camera.getPosition();
+        Vec3 forward = camera.getLookVector().normalize();
 
-        Vec3 right = new Vec3(0.0, 1.0, 0.0).cross(forward);
+        Vec3 right = forward.cross(new Vec3(0.0, 1.0, 0.0));
         if (right.lengthSqr() < 1.0E-6) {
             right = new Vec3(1.0, 0.0, 0.0);
         } else {
             right = right.normalize();
         }
-        Vec3 up = forward.cross(right).normalize();
+        Vec3 up = right.cross(forward).normalize();
 
-        double fov = Mth.clamp(mc.options.fov().get(), 30.0, 110.0);
+        float fov = mc.gameRenderer.getFov(camera, partialTick, true);
         double tanHalfFov = Math.tan(Math.toRadians(fov * 0.5));
+        double aspect = mc.getWindow().getWidth()
+                / (double) Math.max(1, mc.getWindow().getHeight());
+
         return new Projection(
-                camera, forward, right, up, tanHalfFov,
-                width / (double) height, width, height
+                camPos, forward, right, up,
+                tanHalfFov, aspect, width, height
         );
     }
 
@@ -240,8 +250,9 @@ public final class EspRenderer {
             projected++;
         }
 
-        if (projected < 2 || maxX < 0 || maxY < 0
-                || minX >= p.width || minY >= p.height) {
+        // Если часть коробки за камерой, не строим кривой бокс по обрезанным углам.
+        if (projected < 8) return null;
+        if (maxX < 0 || maxY < 0 || minX >= p.width || minY >= p.height) {
             return null;
         }
 
