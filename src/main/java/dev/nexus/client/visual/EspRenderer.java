@@ -27,7 +27,7 @@ import java.util.function.Predicate;
 
 /**
  * Native Minecraft 26.1.2 HUD ESP renderer.
- * Uses real render camera + partial tick + actual FOV for accurate projection.
+ * Uses real render camera + partial tick + options FOV for projection.
  */
 public final class EspRenderer {
     private static final int[] COLORS = {
@@ -84,7 +84,7 @@ public final class EspRenderer {
         }
 
         float partialTick = deltaTracker != null
-                ? deltaTracker.getGameTimeDeltaPartialTick(true)
+                ? deltaTracker.getGameTimeDeltaPartialTick(false)
                 : 1.0F;
 
         HUD_RENDERER.renderInternal(
@@ -198,7 +198,10 @@ public final class EspRenderer {
     ) {
         Camera camera = mc.gameRenderer.getMainCamera();
         Vec3 camPos = camera.getPosition();
-        Vec3 forward = camera.getLookVector().normalize();
+
+        // getLookVector() возвращает org.joml.Vector3f
+        org.joml.Vector3f look = camera.getLookVector();
+        Vec3 forward = new Vec3(look.x, look.y, look.z).normalize();
 
         Vec3 right = forward.cross(new Vec3(0.0, 1.0, 0.0));
         if (right.lengthSqr() < 1.0E-6) {
@@ -208,10 +211,12 @@ public final class EspRenderer {
         }
         Vec3 up = right.cross(forward).normalize();
 
-        float fov = mc.gameRenderer.getFov(camera, partialTick, true);
+        // getFov() приватный, берём FOV из настроек
+        float fov = mc.options.fov().get();
         double tanHalfFov = Math.tan(Math.toRadians(fov * 0.5));
-        double aspect = mc.getWindow().getWidth()
-                / (double) Math.max(1, mc.getWindow().getHeight());
+
+        // aspect по GUI-размеру, т.к. width/height — это GUI-координаты
+        double aspect = width / (double) Math.max(1, height);
 
         return new Projection(
                 camPos, forward, right, up,
@@ -250,7 +255,6 @@ public final class EspRenderer {
             projected++;
         }
 
-        // Если часть коробки за камерой, не строим кривой бокс по обрезанным углам.
         if (projected < 8) return null;
         if (maxX < 0 || maxY < 0 || minX >= p.width || minY >= p.height) {
             return null;
