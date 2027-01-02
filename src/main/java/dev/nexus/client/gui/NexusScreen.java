@@ -5,7 +5,7 @@ import dev.nexus.client.combat.TargetInspectorModule;
 import dev.nexus.client.module.Module;
 import dev.nexus.client.module.ModuleCategory;
 import dev.nexus.client.module.ModuleManager;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -51,7 +51,7 @@ public final class NexusScreen extends Screen {
                         targetHudSettings = false;
                         rebuildWidgets();
                     })
-                    .bounds(left + 18, categoryY, 142, 25)
+                    .bounds(left + 18, categoryY, 142, 20)
                     .build());
             categoryY += 31;
         }
@@ -63,7 +63,7 @@ public final class NexusScreen extends Screen {
         }
 
         addRenderableWidget(Button.builder(Component.literal("CLOSE"), button -> onClose())
-                .bounds(left + 500, top + 345, 80, 25)
+                .bounds(left + 500, top + 345, 80, 20)
                 .build());
     }
 
@@ -85,7 +85,7 @@ public final class NexusScreen extends Screen {
                         module.toggle();
                         rebuildWidgets();
                     })
-                    .bounds(left + 190, rowY, moduleButtonWidth, 28)
+                    .bounds(left + 190, rowY, moduleButtonWidth, 20)
                     .build());
 
             if (isTargetHud) {
@@ -96,7 +96,7 @@ public final class NexusScreen extends Screen {
                             selectedCategory = ModuleCategory.HUD;
                             rebuildWidgets();
                         })
-                        .bounds(left + 490, rowY, 90, 28)
+                        .bounds(left + 490, rowY, 90, 20)
                         .build());
             }
 
@@ -115,22 +115,22 @@ public final class NexusScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("-"), button -> {
             hud.setRange(hud.getRange() - 0.5F);
             rebuildWidgets();
-        }).bounds(left + 430, firstRow, 34, 24).build());
+        }).bounds(left + 430, firstRow, 34, 20).build());
 
         addRenderableWidget(Button.builder(Component.literal("+"), button -> {
             hud.setRange(hud.getRange() + 0.5F);
             rebuildWidgets();
-        }).bounds(left + 474, firstRow, 34, 24).build());
+        }).bounds(left + 474, firstRow, 34, 20).build());
 
         addRenderableWidget(Button.builder(Component.literal("-"), button -> {
             hud.setFov(hud.getFov() - 10.0F);
             rebuildWidgets();
-        }).bounds(left + 430, secondRow, 34, 24).build());
+        }).bounds(left + 430, secondRow, 34, 20).build());
 
         addRenderableWidget(Button.builder(Component.literal("+"), button -> {
             hud.setFov(hud.getFov() + 10.0F);
             rebuildWidgets();
-        }).bounds(left + 474, secondRow, 34, 24).build());
+        }).bounds(left + 474, secondRow, 34, 20).build());
 
         addRenderableWidget(Button.builder(
                 Component.literal("CHANGE"),
@@ -138,7 +138,7 @@ public final class NexusScreen extends Screen {
                     hud.setSort(nextSort(hud.getSort()));
                     rebuildWidgets();
                 })
-                .bounds(left + 430, thirdRow, 110, 24)
+                .bounds(left + 430, thirdRow, 110, 20)
                 .build());
 
         addRenderableWidget(Button.builder(
@@ -147,7 +147,7 @@ public final class NexusScreen extends Screen {
                     hud.setHudAnchor(hud.getHudAnchor().next());
                     rebuildWidgets();
                 })
-                .bounds(left + 430, fourthRow, 110, 24)
+                .bounds(left + 430, fourthRow, 110, 20)
                 .build());
 
         addRenderableWidget(Button.builder(
@@ -156,7 +156,7 @@ public final class NexusScreen extends Screen {
                     hud.resetSettings();
                     rebuildWidgets();
                 })
-                .bounds(left + 190, top + 278, 150, 25)
+                .bounds(left + 190, top + 278, 150, 20)
                 .build());
 
         addRenderableWidget(Button.builder(
@@ -165,7 +165,7 @@ public final class NexusScreen extends Screen {
                     targetHudSettings = false;
                     rebuildWidgets();
                 })
-                .bounds(left + 400, top + 345, 80, 25)
+                .bounds(left + 400, top + 345, 80, 20)
                 .build());
     }
 
@@ -178,8 +178,13 @@ public final class NexusScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics, mouseX, mouseY, partialTick);
+    public void extractBackground(
+            GuiGraphicsExtractor graphics,
+            int mouseX,
+            int mouseY,
+            float partialTick
+    ) {
+        super.extractBackground(graphics, mouseX, mouseY, partialTick);
 
         int panelWidth = 620;
         int panelHeight = 390;
@@ -190,37 +195,48 @@ public final class NexusScreen extends Screen {
         graphics.fill(left, top, left + panelWidth, top + 3, ACCENT);
         graphics.fill(left + 1, top + 1, left + 170, top + panelHeight - 1, PANEL_LIGHT);
         graphics.fill(left + 170, top + 54, left + 171, top + panelHeight - 18, 0x553B4358);
+    }
 
-        graphics.drawString(font, "NEXUS", left + 20, top + 18, TEXT, false);
-        graphics.drawString(font, "CLIENT  /  26.1.2", left + 78, top + 19, ACCENT, false);
-        graphics.drawString(font, "MODULAR CLIENT INTERFACE", left + 20, top + 43, MUTED, false);
+    @Override
+    public void extractRenderState(
+            GuiGraphicsExtractor graphics,
+            int mouseX,
+            int mouseY,
+            float partialTick
+    ) {
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+
+        int left = (width - 620) / 2;
+        int top = (height - 390) / 2;
+
+        graphics.text(font, "NEXUS", left + 20, top + 18, TEXT, false);
+        graphics.text(font, "CLIENT  /  26.1.2", left + 78, top + 19, ACCENT, false);
+        graphics.text(font, "MODULAR CLIENT INTERFACE", left + 20, top + 43, MUTED, false);
 
         if (targetHudSettings) {
             TargetInspectorModule hud = NexusClient.TARGET_HUD;
-            graphics.drawString(font, "TARGET HUD SETTINGS",
+            graphics.text(font, "TARGET HUD SETTINGS",
                     left + 190, top + 66, TEXT, false);
-            graphics.drawString(font,
+            graphics.text(font,
                     String.format(Locale.ROOT, "RANGE    %.1f BLOCKS", hud.getRange()),
                     left + 200, top + 116, MUTED, false);
-            graphics.drawString(font,
+            graphics.text(font,
                     String.format(Locale.ROOT, "FIELD OF VIEW    %.0f DEG", hud.getFov()),
                     left + 200, top + 156, MUTED, false);
-            graphics.drawString(font, "TARGET SORT    " + hud.getSort().name(),
+            graphics.text(font, "TARGET SORT    " + hud.getSort().name(),
                     left + 200, top + 196, MUTED, false);
-            graphics.drawString(font, "HUD POSITION    " + hud.getHudAnchor().label(),
+            graphics.text(font, "HUD POSITION    " + hud.getHudAnchor().label(),
                     left + 200, top + 236, MUTED, false);
-            graphics.drawString(font,
+            graphics.text(font,
                     "Applies to non-player entities in local singleplayer.",
                     left + 200, top + 260, MUTED, false);
         } else {
-            graphics.drawString(font, selectedCategory.title().toUpperCase(),
+            graphics.text(font, selectedCategory.title().toUpperCase(),
                     left + 190, top + 66, TEXT, false);
-            graphics.drawString(font,
+            graphics.text(font,
                     "Modules are local toggles; visual tools are for worlds you control.",
                     left + 190, top + 82, MUTED, false);
         }
-
-        super.render(graphics, mouseX, mouseY, partialTick);
     }
 
     @Override
