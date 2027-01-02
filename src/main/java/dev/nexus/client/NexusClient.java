@@ -1,6 +1,7 @@
 package dev.nexus.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.nexus.client.combat.KillAuraModule;
 import dev.nexus.client.combat.TargetInspectorModule;
 import dev.nexus.client.gui.NexusScreen;
 import dev.nexus.client.module.Module;
@@ -9,7 +10,6 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,8 +20,10 @@ public final class NexusClient implements ClientModInitializer {
 
     public static final ModuleManager MODULES = new ModuleManager();
     public static final TargetInspectorModule TARGET_INSPECTOR = new TargetInspectorModule();
+    public static final KillAuraModule COMBAT_DIAGNOSTICS = new KillAuraModule();
 
     private static KeyMapping openMenuKey;
+    private long lastTickNanos = System.nanoTime();
 
     @Override
     public void onInitializeClient() {
@@ -52,6 +54,19 @@ public final class NexusClient implements ClientModInitializer {
 
             TARGET_INSPECTOR.setEnabled(inspectorEnabled);
             TARGET_INSPECTOR.tick(client);
+
+            boolean diagnosticsEnabled = MODULES.find("Combat Diagnostics")
+                    .map(Module::isEnabled)
+                    .orElse(false);
+
+            COMBAT_DIAGNOSTICS.setEnabled(diagnosticsEnabled);
+
+            long now = System.nanoTime();
+            float deltaTimeSec = (float) ((now - lastTickNanos) / 1_000_000_000.0);
+            lastTickNanos = now;
+            deltaTimeSec = Math.max(0.0F, Math.min(deltaTimeSec, 0.1F));
+
+            COMBAT_DIAGNOSTICS.onTick(client, deltaTimeSec);
         });
 
         LOGGER.info("NEXUS CLIENT initialized for Minecraft 26.1.2");
