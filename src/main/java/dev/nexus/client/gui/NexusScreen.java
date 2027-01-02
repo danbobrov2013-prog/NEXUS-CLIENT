@@ -496,8 +496,10 @@ public final class NexusScreen extends Screen {
                 EspRenderer.setShowTracers(false);
                 EspRenderer.setShowFilledBoxes(false);
                 EspRenderer.setShowDistance(true);
+                EspRenderer.setThroughWalls(true);
                 EspRenderer.saveSettings();
             }
+            case "KillAura" -> NexusClient.KILLAURA.resetSettings();
             case "Mob Radar" -> {
                 MobRadarRenderer.setRange(32);
                 MobRadarRenderer.setSize(48);
@@ -1150,6 +1152,8 @@ public final class NexusScreen extends Screen {
                     () -> EspRenderer.setShowFilledBoxes(!EspRenderer.showFilledBoxes()));
             addToggleButton("DIST", secondX, top + 164, EspRenderer.showDistance(),
                     () -> EspRenderer.setShowDistance(!EspRenderer.showDistance()));
+            addToggleButton("THROUGH WALLS", x, top + 192, EspRenderer.isThroughWalls(),
+                    () -> EspRenderer.setThroughWalls(!EspRenderer.isThroughWalls()));
         } else {
             int rowGap = 38;
             addToggleButton("BOXES", x, top + 190, EspRenderer.showBoxes(),
@@ -1169,6 +1173,9 @@ public final class NexusScreen extends Screen {
             addToggleButton("DISTANCE LABELS", x, top + 190 + rowGap * 5,
                     EspRenderer.showDistance(),
                     () -> EspRenderer.setShowDistance(!EspRenderer.showDistance()));
+            addToggleButton("THROUGH WALLS • LOCAL ONLY", x, top + 190 + rowGap * 6,
+                    EspRenderer.isThroughWalls(),
+                    () -> EspRenderer.setThroughWalls(!EspRenderer.isThroughWalls()));
         }
 
         int actionY = top + panelHeight() - (compactLayout() ? 26 : 92);
@@ -1234,6 +1241,7 @@ public final class NexusScreen extends Screen {
             int rowA = top + 168;
             int rowB = top + 198;
             int rowC = top + 228;
+            int rowD = top + 258;
 
             addToggleButton("PLAYERS", x, rowA, aura.isTargetPlayers(),
                     () -> aura.setTargetPlayers(!aura.isTargetPlayers()));
@@ -1247,27 +1255,40 @@ public final class NexusScreen extends Screen {
                     () -> aura.setAttack(!aura.isAttack()));
             addToggleButton("MULTI", secondX, rowC, aura.isMultiTarget(),
                     () -> aura.setMultiTarget(!aura.isMultiTarget()));
+            addToggleButton("CRITS", x, rowD, aura.isSmartCrits(),
+                    () -> aura.setSmartCrits(!aura.isSmartCrits()));
+            addToggleButton("AUTO JUMP", secondX, rowD, aura.isAutoJumpForCriticals(),
+                    () -> aura.setAutoJumpForCriticals(!aura.isAutoJumpForCriticals()));
         } else {
             int firstToggleY = top + 306;
             int gap = 34;
-            addToggleButton("TARGET PLAYERS", x, firstToggleY, aura.isTargetPlayers(),
+            int toggleWidth = Math.max(72, (detailsWidth() - 44) / 2);
+            int secondToggleX = x + toggleWidth + 8;
+            addToggleButton("PLAYERS", x, firstToggleY, toggleWidth, aura.isTargetPlayers(),
                     () -> aura.setTargetPlayers(!aura.isTargetPlayers()));
-            addToggleButton("TARGET MOBS", x, firstToggleY + gap, aura.isTargetMobs(),
+            addToggleButton("MOBS", secondToggleX, firstToggleY, toggleWidth, aura.isTargetMobs(),
                     () -> aura.setTargetMobs(!aura.isTargetMobs()));
-            addToggleButton("ROTATION", x, firstToggleY + gap * 2, aura.isRotate(),
+            addToggleButton("ROTATE", x, firstToggleY + gap, toggleWidth, aura.isRotate(),
                     () -> aura.setRotate(!aura.isRotate()));
-            addToggleButton("SMOOTH ROTATION", x, firstToggleY + gap * 3,
+            addToggleButton("SMOOTH", secondToggleX, firstToggleY + gap, toggleWidth,
                     aura.isSmoothRotation(), () -> aura.setSmoothRotation(!aura.isSmoothRotation()));
-            addToggleButton("AUTO ATTACK", x, firstToggleY + gap * 4, aura.isAttack(),
+            addToggleButton("ATTACK", x, firstToggleY + gap * 2, toggleWidth, aura.isAttack(),
                     () -> aura.setAttack(!aura.isAttack()));
-            addToggleButton("MULTI TARGET", x, firstToggleY + gap * 5, aura.isMultiTarget(),
-                    () -> aura.setMultiTarget(!aura.isMultiTarget()));
+            addToggleButton("MULTI", secondToggleX, firstToggleY + gap * 2, toggleWidth,
+                    aura.isMultiTarget(), () -> aura.setMultiTarget(!aura.isMultiTarget()));
+            addToggleButton("SMART CRITS", x, firstToggleY + gap * 3, toggleWidth,
+                    aura.isSmartCrits(), () -> aura.setSmartCrits(!aura.isSmartCrits()));
+            addToggleButton("AUTO JUMP", secondToggleX, firstToggleY + gap * 3, toggleWidth,
+                    aura.isAutoJumpForCriticals(),
+                    () -> aura.setAutoJumpForCriticals(!aura.isAutoJumpForCriticals()));
         }
 
         int bottomY = top + panelHeight() - (compactLayout() ? 26 : 92);
-        addStyledButton("SAVE", x, bottomY, 58, 28,
+        addStyledButton("RESET", x, bottomY, 58, 28,
+                ButtonKind.ACTION, false, accent(), aura::resetSettings);
+        addStyledButton("SAVE", x + 66, bottomY, 58, 28,
                 ButtonKind.ACTION, false, accent(), aura::saveSettings);
-        addStyledButton("BACK", x + 66, bottomY, 70, 28,
+        addStyledButton("BACK", x + 132, bottomY, 70, 28,
                 ButtonKind.ACTION, false, accent(), () -> {
                     killAuraSettings = false;
                     rebuildNexusWidgets();
@@ -1350,11 +1371,16 @@ public final class NexusScreen extends Screen {
     }
 
     private void addToggleButton(String label, int x, int y, boolean active, Runnable action) {
+        int width = compactLayout()
+                ? Math.max(88, (contentWidth() - 30) / 2)
+                : Math.max(115, detailsWidth() - 36);
+        addToggleButton(label, x, y, width, active, action);
+    }
+
+    private void addToggleButton(String label, int x, int y, int width,
+                                 boolean active, Runnable action) {
         addStyledButton(label + (active ? "  ON" : "  OFF"),
-                x, y, compactLayout()
-                        ? Math.max(88, (contentWidth() - 30) / 2)
-                        : Math.max(115, detailsWidth() - 36),
-                28,
+                x, y, width, 28,
                 ButtonKind.ACTION, active, accent(), () -> {
                     action.run();
                     rebuildNexusWidgets();
@@ -1703,6 +1729,8 @@ public final class NexusScreen extends Screen {
         if (compactLayout()) {
             graphics.text(font, "ENTITY ESP  •  RANGE " + EspRenderer.getRange()
                     + " BLOCKS", x, top + 68, TEXT, true);
+            graphics.text(font, "THROUGH WALLS  " + onOff(EspRenderer.isThroughWalls())
+                    + "  •  LOCAL WORLD ONLY", x, top + 92, MUTED, false);
         } else {
             graphics.text(font, "ENTITY ESP SETTINGS", x, top + 84, TEXT, true);
             graphics.text(font, "RANGE  " + EspRenderer.getRange() + " BLOCKS",
@@ -1718,8 +1746,10 @@ public final class NexusScreen extends Screen {
             graphics.text(font, "DISTANCE  " + onOff(EspRenderer.showDistance()),
                     x, top + 328, MUTED, false);
             graphics.fill(x, top + 352, x + 24, top + 358, EspRenderer.getColor());
-            graphics.text(font, "Visible players/mobs only; line of sight required.",
-                    x, top + 366, MUTED, false);
+            boolean throughWallsActive = EspRenderer.isThroughWallsEffective(Minecraft.getInstance());
+            graphics.text(font, "THROUGH WALLS  " + onOff(EspRenderer.isThroughWalls())
+                            + (throughWallsActive ? "  •  ACTIVE" : "  •  SINGLEPLAYER ONLY"),
+                    x, top + 366, throughWallsActive ? accent() : MUTED, false);
         }
     }
 
@@ -1736,6 +1766,11 @@ public final class NexusScreen extends Screen {
                     aura.getRange(), aura.getCps()), x, top + 68, TEXT, true);
             graphics.text(font, fit("TARGET  " + targetName, contentWidth() - 16),
                     x, top + 96, aura.getLastTarget() == null ? MUTED : accent(), true);
+            graphics.text(font, "SMART CRITS  " + onOff(aura.isSmartCrits())
+                            + "  •  AUTO JUMP  " + onOff(aura.isAutoJumpForCriticals()),
+                    x, top + 124, MUTED, false);
+            graphics.text(font, "INTEGRATED SINGLEPLAYER ONLY",
+                    x, top + 148, MUTED, false);
         } else {
             graphics.text(font, "KILLAURA SETTINGS", x, top + 84, accent(), true);
             graphics.text(font, String.format(Locale.ROOT,
@@ -1762,6 +1797,11 @@ public final class NexusScreen extends Screen {
                         aura.getLastTargetDistance(), aura.getLastTargetAngle()),
                         x, top + 378, MUTED, false);
             }
+            graphics.text(font, "SMART CRITS  " + onOff(aura.isSmartCrits())
+                            + "     AUTO JUMP  " + onOff(aura.isAutoJumpForCriticals()),
+                    x, top + 402, MUTED, false);
+            graphics.text(font, "LOCAL INTEGRATED WORLD ONLY",
+                    x, top + 422, MUTED, false);
         }
     }
 
