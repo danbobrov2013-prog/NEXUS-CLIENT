@@ -82,8 +82,6 @@ public final class NexusClient implements ClientModInitializer {
         KILLAURA.loadSettings();
         AUTO_EAT.loadSettings();
 
-        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
-                ServerProfileManager.get().onJoin(client));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             SPIDER.setEnabled(false);
             NOCLIP.setEnabled(false);
