@@ -196,7 +196,7 @@ public final class ModuleManager {
             );
             default -> java.util.Set.of(
                     "FPS Counter", "Coordinates", "Ping Display",
-                    "Armor Status", "World Info", "KillAura"
+                    "Armor Status", "World Info"
             );
         };
 
