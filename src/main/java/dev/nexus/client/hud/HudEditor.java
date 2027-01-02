@@ -25,28 +25,30 @@ public final class HudEditor extends Screen {
     protected void init() {
         clearWidgets();
         int footerY = Math.max(0, height - 40);
-        int gap = 6;
-        int leftW = Math.max(100, Math.min(142, width / 3));
-        int middleW = Math.max(70, Math.min(94, width / 4));
-        int rightW = Math.max(58, Math.min(76, width / 5));
+        int gap = 4;
+        int buttonWidth = Math.max(48, (width - 16 - gap * 3) / 4);
+        int x = 8;
 
-        addRenderableWidget(Button.builder(Component.literal("RESET POSITIONS"), b -> {
+        addRenderableWidget(Button.builder(Component.literal("RESET"), b -> {
             HudManager.INSTANCE.resetPositions();
             HudManager.INSTANCE.save();
-        }).bounds(8, footerY, leftW, 32).build());
+        }).bounds(x, footerY, buttonWidth, 32).build());
+        x += buttonWidth + gap;
 
         addRenderableWidget(Button.builder(Component.literal(showGrid ? "GRID ON" : "GRID OFF"), b -> {
             showGrid = !showGrid;
             init();
-        }).bounds(8 + leftW + gap, footerY, middleW, 32).build());
+        }).bounds(x, footerY, buttonWidth, 32).build());
+        x += buttonWidth + gap;
 
         addRenderableWidget(Button.builder(Component.literal("SAVE"), b -> {
             HudManager.INSTANCE.save();
-        }).bounds(Math.max(8, width - rightW * 2 - gap - 8), footerY, rightW, 32).build());
+        }).bounds(x, footerY, buttonWidth, 32).build());
+        x += buttonWidth + gap;
 
         addRenderableWidget(Button.builder(Component.literal("CLOSE"), b ->
                 Minecraft.getInstance().setScreen(parent))
-                .bounds(Math.max(8, width - rightW - 8), footerY, rightW, 32).build());
+                .bounds(x, footerY, Math.max(1, width - x - 8), 32).build());
     }
 
     @Override

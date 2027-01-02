@@ -181,7 +181,7 @@ public final class NexusToolsScreen extends Screen {
 
     private void buildAboutPage() {
         int footerY = height - 80;
-        int w = Math.max(74, (width - 28) / 3);
+        int w = Math.max(48, (width - 32) / 4);
         int themeY = Math.max(228, height - 120);
         for (int i = 0; i < ThemeManager.Theme.values().length; i++) {
             ThemeManager.Theme selected = ThemeManager.Theme.values()[i];
