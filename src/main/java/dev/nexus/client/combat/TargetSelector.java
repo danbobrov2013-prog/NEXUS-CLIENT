@@ -58,9 +58,11 @@ public final class TargetSelector {
                             if (!entity.isAlive() || entity.getHealth() <= 0.0F) return false;
                             if (entity instanceof ArmorStand) return false;
                             boolean isPlayer = entity instanceof Player;
+                            if (isPlayer && ((Player) entity).isSpectator()) return false;
                             if (isPlayer && !includePlayers) return false;
                             if (!isPlayer && !includeMobs) return false;
                             if (isFriend(mc, entity)) return false;
+                            if (!mc.player.hasLineOfSight(entity)) return false;
                             if (extraFilter != null && !extraFilter.test(entity)) return false;
                             return true;
                         }
