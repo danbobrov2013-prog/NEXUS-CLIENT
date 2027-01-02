@@ -247,14 +247,16 @@ public final class NexusMainMenuScreen extends Screen {
                 16, 1, NexusUi.withAlpha(BORDER, opacity),
                 NexusUi.withAlpha(PANEL, opacity));
 
-        // Brand column and divider.
-        NexusUi.roundedFill(graphics, left + 2, top + 2,
-                sidebar, cardHeight - 4, 14,
-                NexusUi.withAlpha(PANEL_DARK, opacity));
-        NexusUi.roundedFill(graphics, left + sidebar, top + 20,
-                1, cardHeight - 40, 0, NexusUi.withAlpha(BORDER, opacity));
-        NexusUi.roundedFill(graphics, left + 22, top + 91,
-                sidebar - 44, 1, 0, NexusUi.withAlpha(BORDER, opacity));
+        // Brand column and divider are omitted on compact layouts.
+        if (sidebar > 0) {
+            NexusUi.roundedFill(graphics, left + 2, top + 2,
+                    sidebar - 2, cardHeight - 4, 14,
+                    NexusUi.withAlpha(PANEL_DARK, opacity));
+            NexusUi.roundedFill(graphics, left + sidebar, top + 20,
+                    1, cardHeight - 40, 0, NexusUi.withAlpha(BORDER, opacity));
+            NexusUi.roundedFill(graphics, left + 22, top + 91,
+                    sidebar - 44, 1, 0, NexusUi.withAlpha(BORDER, opacity));
+        }
 
         // Animated accent rail.
         NexusUi.roundedFill(graphics, left + 22, top + 2,
@@ -298,6 +300,8 @@ public final class NexusMainMenuScreen extends Screen {
                     left + 14, bottom - 27, NexusUi.withAlpha(MUTED, opacity), false);
             graphics.text(font, "BUILD " + NexusClient.VERSION + "  •  FABRIC 26.1.2",
                     left + 14, bottom - 13, NexusUi.withAlpha(MUTED, opacity), false);
+            graphics.text(font, "RSHIFT  MODULES  •  RCTRL  HUD EDITOR",
+                    left + 14, top + 54, NexusUi.withAlpha(MUTED, opacity), false);
         } else {
             drawLogoMark(graphics, left + 22, top + 18, opacity);
             graphics.text(font, "NEXUS", left + 22, top + 55,
@@ -320,6 +324,28 @@ public final class NexusMainMenuScreen extends Screen {
                     NexusUi.withAlpha(TEXT, opacity), true);
             graphics.text(font, "Worlds, servers and client tools",
                     contentX, top + 66, NexusUi.withAlpha(MUTED, opacity), false);
+
+            int statY = top + 88;
+            int statGap = 8;
+            int statWidth = Math.max(74, (contentWidth() - statGap * 2) / 3);
+            String pingValue = status.ping() < 0 ? "--" : status.ping() + " ms";
+            String[] statLabels = {
+                    "FPS  " + status.fps(),
+                    "ACTIVE  " + status.enabledModules(),
+                    "PING  " + pingValue
+            };
+            for (int i = 0; i < statLabels.length; i++) {
+                int statX = contentX + i * (statWidth + statGap);
+                NexusUi.roundedFill(graphics, statX, statY, statWidth, 25, 6,
+                        NexusUi.withAlpha(PANEL_DARK, opacity));
+                NexusUi.roundedBorder(graphics, statX, statY, statWidth, 25, 6, 1,
+                        NexusUi.withAlpha(BORDER, opacity * 0.55F),
+                        NexusUi.withAlpha(PANEL_DARK, opacity));
+                graphics.text(font, fitText(statLabels[i], statWidth - 12),
+                        statX + 7, statY + 8,
+                        NexusUi.withAlpha(i == 1 ? ACCENT : MUTED, opacity), true);
+            }
+
             graphics.text(font, "PLAYER  " + fitText(status.playerName(), 180),
                     contentX, bottom - 42, NexusUi.withAlpha(TEXT, opacity), false);
             String ping = status.ping() < 0 ? "--" : status.ping() + " ms";
