@@ -28,8 +28,6 @@ A client-side Fabric utility client for Minecraft Java 26.1.2.
 - Responsive three-area layout: category navigation, module cards, and a details panel.
 - Module cards toggle immediately on the first tap or mouse click.
 - Native Minecraft button hitboxes are retained for mouse/touch input.
-- Eight accent themes and an enabled-only filter.
-- Dedicated Mob ESP and Target HUD configuration pages.
 - Enabled module states are saved to `config/nexus-modules.properties`.
 
 ## Functional HUD widgets
@@ -68,6 +66,9 @@ A client-side Fabric utility client for Minecraft Java 26.1.2.
 ## Diagnostic scope
 Mob Focus Preview and Target HUD inspect non-player entities only in local singleplayer. They do not attack entities, change camera rotation, or send interaction packets. Block Outline remains a vanilla-style utility placeholder.
 
+## XRay compatibility
+The unsupported XRay renderer hook has been removed. The compatibility controller remains inert and does not filter block rendering.
+
 ## Build
 Use JDK 25 and Gradle 9.4 or newer:
 
@@ -76,9 +77,6 @@ gradle build
 ```
 
 The JAR is written to `build/libs/`.
-
-
-
 
 ## Native EspRenderer
 - Minecraft 26.1.2 HUD rendering using `GuiGraphicsExtractor.fill(...)` and `text(...)`.
@@ -91,7 +89,6 @@ The JAR is written to `build/libs/`.
 - No ImGui binding, ImGui backend, GLFW dependency or direct OpenGL calls.
 - Examples are in `EspRendererExamples`, using `Mob.class::isInstance` and `LivingEntity.class::isInstance`.
 
-
 ## Управление в FCL (Android)
 - Tap по карточке модуля: включить или выключить.
 - Long-press 300 ms: открыть настройки выбранного модуля.
@@ -99,7 +96,6 @@ The JAR is written to `build/libs/`.
 - RSHIFT: открыть ClickGUI.
 - RCONTROL: открыть HUD Editor.
 - Кнопки редактора рассчитаны на touch-ввод, минимальная высота — 28 px.
-
 
 ## Управление в FCL (Android) — 0.9.3
 - Tap по карточке: переключить модуль; long-press 300 ms: настройки.
