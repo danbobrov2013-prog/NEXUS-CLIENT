@@ -127,7 +127,7 @@ public final class NexusScreen extends Screen {
 
     private boolean isSearchAt(double mouseX, double mouseY) {
         return mouseX >= searchX() && mouseX <= searchX() + searchWidth()
-                && mouseY >= searchY() && mouseY <= searchY() + 25;
+                && mouseY >= searchY() && mouseY <= searchY() + 28;
     }
 
     private float animationProgress(int sequence) {
@@ -451,7 +451,7 @@ public final class NexusScreen extends Screen {
             for (ModuleCategory category : ModuleCategory.values()) {
                 ModuleCategory target = category;
                 addStyledButton(category.title().toUpperCase(Locale.ROOT),
-                        navX, navY, navWidth, 27, ButtonKind.NAV,
+                        navX, navY, navWidth, 28, ButtonKind.NAV,
                         selectedCategory == category, accent(), () -> {
                             selectedCategory = target;
                             selectedModule = null;
@@ -719,7 +719,7 @@ public final class NexusScreen extends Screen {
             rebuildNexusWidgets();
         });
 
-        addStyledButton("CHANGE", buttonX, row3, 68, 23,
+        addStyledButton("CHANGE", buttonX, row3, 68, 28,
                 ButtonKind.ACTION, false, accent(), () -> {
                     TargetInspectorModule.TargetSort[] values =
                             TargetInspectorModule.TargetSort.values();
@@ -727,13 +727,13 @@ public final class NexusScreen extends Screen {
                     rebuildNexusWidgets();
                 });
         if (compactLayout()) {
-            addStyledButton("ANCHOR", buttonX + 36, row3, 68, 23,
+            addStyledButton("ANCHOR", buttonX + 36, row3, 68, 28,
                     ButtonKind.ACTION, false, accent(), () -> {
                         hud.setHudAnchor(hud.getHudAnchor().next());
                         rebuildNexusWidgets();
                     });
         } else {
-            addStyledButton("CHANGE", buttonX, row4, 68, 23,
+            addStyledButton("CHANGE", buttonX, row4, 68, 28,
                     ButtonKind.ACTION, false, accent(), () -> {
                         hud.setHudAnchor(hud.getHudAnchor().next());
                         rebuildNexusWidgets();
@@ -741,21 +741,21 @@ public final class NexusScreen extends Screen {
         }
 
         int bottomY = top + panelHeight() - (compactLayout() ? 26 : 92);
-        addStyledButton("RESET", x, bottomY, compactLayout() ? 48 : 58, 25,
+        addStyledButton("RESET", x, bottomY, compactLayout() ? 48 : 58, 28,
                 ButtonKind.ACTION, false, accent(), () -> {
                     hud.resetSettings();
                     rebuildNexusWidgets();
                 });
         addStyledButton("EDITOR", x + (compactLayout() ? 52 : 64), bottomY,
-                compactLayout() ? 56 : 70, 25,
+                compactLayout() ? 56 : 70, 28,
                 ButtonKind.ACTION, false, accent(), () ->
                         Minecraft.getInstance().setScreen(
                                 new HudEditorScreen(hud, () ->
                                         Minecraft.getInstance().setScreen(
                                                 new NexusScreen(modules)))));
-        addStyledButton("SAVE", x, bottomY + 33, 58, 25,
+        addStyledButton("SAVE", x, bottomY + 33, 58, 28,
                 ButtonKind.ACTION, false, accent(), hud::saveSettings);
-        addStyledButton("BACK", x + 64, bottomY + 33, 70, 25,
+        addStyledButton("BACK", x + 64, bottomY + 33, 70, 28,
                 ButtonKind.ACTION, false, accent(), () -> {
                     targetHudSettings = false;
                     rebuildNexusWidgets();
@@ -815,13 +815,13 @@ public final class NexusScreen extends Screen {
         }
 
         int actionY = top + panelHeight() - (compactLayout() ? 26 : 92);
-        addStyledButton("COLOR", x, actionY, compactLayout() ? 62 : 108, 25,
+        addStyledButton("COLOR", x, actionY, compactLayout() ? 62 : 108, 28,
                 ButtonKind.ACTION, false, EspRenderer.getColor(), () -> {
                     EspRenderer.nextColor();
                     rebuildNexusWidgets();
                 });
         addStyledButton("BACK", x + (compactLayout() ? 70 : 116), actionY,
-                compactLayout() ? 56 : 72, 25, ButtonKind.ACTION, false, accent(), () -> {
+                compactLayout() ? 56 : 72, 28, ButtonKind.ACTION, false, accent(), () -> {
                     mobEspSettings = false;
                     rebuildNexusWidgets();
                 });
@@ -856,7 +856,7 @@ public final class NexusScreen extends Screen {
             rebuildNexusWidgets();
         });
 
-        addStyledButton("SORT", buttonX, row3, 68, 23,
+        addStyledButton("SORT", buttonX, row3, 68, 28,
                 ButtonKind.ACTION, false, accent(), () -> {
                     TargetSelector.TargetSort[] values = TargetSelector.TargetSort.values();
                     focus.setSort(values[(focus.getSort().ordinal() + 1) % values.length]);
@@ -865,7 +865,7 @@ public final class NexusScreen extends Screen {
 
         if (compactLayout()) {
             addStyledButton(focus.isSmoothPreview() ? "SMOOTH ON" : "SMOOTH OFF",
-                    x, row3, Math.max(88, (contentWidth() - 30) / 2), 23,
+                    x, row3, Math.max(88, (contentWidth() - 30) / 2), 28,
                     ButtonKind.ACTION, focus.isSmoothPreview(), accent(), () -> {
                         focus.setSmoothPreview(!focus.isSmoothPreview());
                         rebuildNexusWidgets();
@@ -874,7 +874,7 @@ public final class NexusScreen extends Screen {
             // adjustable from the full-size settings layout.
         } else {
             addStyledButton(focus.isSmoothPreview() ? "SMOOTH PREVIEW: ON" : "SMOOTH PREVIEW: OFF",
-                    x, row4, Math.max(120, detailsWidth() - 30), 24,
+                    x, row4, Math.max(120, detailsWidth() - 30), 28,
                     ButtonKind.ACTION, focus.isSmoothPreview(), accent(), () -> {
                         focus.setSmoothPreview(!focus.isSmoothPreview());
                         rebuildNexusWidgets();
@@ -890,9 +890,9 @@ public final class NexusScreen extends Screen {
         }
 
         int bottomY = top + panelHeight() - (compactLayout() ? 26 : 92);
-        addStyledButton("SAVE", x, bottomY, 58, 25,
+        addStyledButton("SAVE", x, bottomY, 58, 28,
                 ButtonKind.ACTION, false, accent(), focus::saveSettings);
-        addStyledButton("BACK", x + 66, bottomY, 70, 25,
+        addStyledButton("BACK", x + 66, bottomY, 70, 28,
                 ButtonKind.ACTION, false, accent(), () -> {
                     mobFocusSettings = false;
                     rebuildNexusWidgets();
@@ -929,7 +929,7 @@ public final class NexusScreen extends Screen {
                 () -> MobRadarRenderer.setShowDistance(!MobRadarRenderer.showDistance()));
 
         int bottomY = top + panelHeight() - (compactLayout() ? 26 : 92);
-        addStyledButton("RESET", x, bottomY, 58, 25,
+        addStyledButton("RESET", x, bottomY, 58, 28,
                 ButtonKind.ACTION, false, accent(), () -> {
                     MobRadarRenderer.setRange(32);
                     MobRadarRenderer.setSize(48);
@@ -937,7 +937,7 @@ public final class NexusScreen extends Screen {
                     rebuildNexusWidgets();
                 });
         addStyledButton("BACK", x + (compactLayout() ? 66 : 72), bottomY,
-                compactLayout() ? 60 : 72, 25, ButtonKind.ACTION, false, accent(), () -> {
+                compactLayout() ? 60 : 72, 28, ButtonKind.ACTION, false, accent(), () -> {
                     mobRadarSettings = false;
                     rebuildNexusWidgets();
                 });
