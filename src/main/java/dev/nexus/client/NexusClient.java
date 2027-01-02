@@ -4,7 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.nexus.client.combat.KillAuraModule;
 import dev.nexus.client.combat.TargetInspectorModule;
 import dev.nexus.client.gui.NexusMainMenuScreen;
-import dev.nexus.client.gui.HudEditor;
+import dev.nexus.client.hud.HudEditor;
 import dev.nexus.client.config.ClientConfig;
 import dev.nexus.client.config.ThemeManager;
 import dev.nexus.client.gui.NexusScreen;

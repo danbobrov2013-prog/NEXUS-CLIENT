@@ -5,6 +5,7 @@ import dev.nexus.client.config.ClientConfig;
 import dev.nexus.client.config.ProfileManager;
 import dev.nexus.client.config.ThemeManager;
 import dev.nexus.client.hud.HudElement;
+import dev.nexus.client.hud.HudEditor;
 import dev.nexus.client.hud.HudManager;
 import dev.nexus.client.ui.ToastManager;
 import net.minecraft.client.Minecraft;
