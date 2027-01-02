@@ -68,7 +68,7 @@ public final class NexusScreen extends Screen {
     private Module selectedModule;
     private boolean targetHudSettings;
     private boolean mobEspSettings;
-    private boolean mobFocusSettings;
+    private boolean killAuraSettings;
     private boolean mobRadarSettings;
     private boolean enabledOnly;
     private int profileIndex;
@@ -261,7 +261,7 @@ public final class NexusScreen extends Screen {
         compactPage = 0;
         targetHudSettings = false;
         mobEspSettings = false;
-        mobFocusSettings = false;
+        killAuraSettings = false;
         mobRadarSettings = false;
         genericModuleSettings = false;
         ensureSelectedModule();
@@ -707,7 +707,7 @@ public final class NexusScreen extends Screen {
                             compactPage = 0;
                             targetHudSettings = false;
                             mobEspSettings = false;
-                            mobFocusSettings = false;
+                            killAuraSettings = false;
                             mobRadarSettings = false;
                             genericModuleSettings = false;
                             ensureSelectedModule();
@@ -730,7 +730,7 @@ public final class NexusScreen extends Screen {
                             movementSettings = false;
                             targetHudSettings = false;
                             mobEspSettings = false;
-                            mobFocusSettings = false;
+                            killAuraSettings = false;
                             mobRadarSettings = false;
                             ensureSelectedModule();
                             rebuildNexusWidgets();
@@ -754,8 +754,8 @@ public final class NexusScreen extends Screen {
             addTargetHudSettingsWidgets(top);
         } else if (mobEspSettings) {
             addMobEspSettingsWidgets(top);
-        } else if (mobFocusSettings) {
-            addMobFocusSettingsWidgets(top);
+        } else if (killAuraSettings) {
+            addKillAuraSettingsWidgets(top);
         } else if (mobRadarSettings) {
             addMobRadarSettingsWidgets(top);
         } else if (movementSettings) {
@@ -768,7 +768,7 @@ public final class NexusScreen extends Screen {
         }
 
         if (compactLayout() && !targetHudSettings && !mobEspSettings
-                && !mobFocusSettings && !mobRadarSettings
+                && !killAuraSettings && !mobRadarSettings
                 && !movementSettings && !genericModuleSettings) {
             int footerY = top + panelHeight() - 31;
             int gap = 2;
@@ -944,13 +944,13 @@ public final class NexusScreen extends Screen {
                     buttonWidth, 28, ButtonKind.ACTION, false, accent(), () -> {
                         mobEspSettings = true;
                         targetHudSettings = false;
-                        mobFocusSettings = false;
+                        killAuraSettings = false;
                         rebuildNexusWidgets();
                     });
         } else if (selectedModule.name().equalsIgnoreCase("KillAura")) {
             addStyledButton("KILLAURA SETTINGS", x, top + panelHeight() - 57,
                     buttonWidth, 28, ButtonKind.ACTION, false, accent(), () -> {
-                        mobFocusSettings = true;
+                        killAuraSettings = true;
                         targetHudSettings = false;
                         mobEspSettings = false;
                         mobRadarSettings = false;
@@ -962,7 +962,7 @@ public final class NexusScreen extends Screen {
                         mobRadarSettings = true;
                         targetHudSettings = false;
                         mobEspSettings = false;
-                        mobFocusSettings = false;
+                        killAuraSettings = false;
                         rebuildNexusWidgets();
                     });
         } else if (selectedModule.name().equalsIgnoreCase("Spider")
@@ -989,12 +989,12 @@ public final class NexusScreen extends Screen {
         targetHudSettings = selectedModule.name().equalsIgnoreCase("Target HUD");
         mobEspSettings = selectedModule.name().equalsIgnoreCase("Mob ESP")
                 || selectedModule.name().equalsIgnoreCase("Player ESP");
-        mobFocusSettings = selectedModule.name().equalsIgnoreCase("KillAura");
+        killAuraSettings = selectedModule.name().equalsIgnoreCase("KillAura");
         mobRadarSettings = selectedModule.name().equalsIgnoreCase("Mob Radar");
         movementSettings = selectedModule.name().equalsIgnoreCase("Spider")
                 || selectedModule.name().equalsIgnoreCase("NoClip");
         genericModuleSettings = !targetHudSettings && !mobEspSettings
-                && !mobFocusSettings && !mobRadarSettings && !movementSettings;
+                && !killAuraSettings && !mobRadarSettings && !movementSettings;
         rebuildNexusWidgets();
     }
 
@@ -1134,7 +1134,7 @@ public final class NexusScreen extends Screen {
                 });
     }
 
-    private void addMobFocusSettingsWidgets(int top) {
+    private void addKillAuraSettingsWidgets(int top) {
         KillAuraModule aura = NexusClient.KILLAURA;
         int x = compactLayout() ? contentLeft() + 8 : detailsLeft() + 12;
         int buttonX = compactLayout()
@@ -1219,7 +1219,7 @@ public final class NexusScreen extends Screen {
                 ButtonKind.ACTION, false, accent(), aura::saveSettings);
         addStyledButton("BACK", x + 66, bottomY, 70, 28,
                 ButtonKind.ACTION, false, accent(), () -> {
-                    mobFocusSettings = false;
+                    killAuraSettings = false;
                     rebuildNexusWidgets();
                 });
     }
@@ -1450,7 +1450,7 @@ public final class NexusScreen extends Screen {
                             + selectedCategory.title().toUpperCase(Locale.ROOT),
                     contentLeft() + 32, top + 107, accent(), true);
             if (selectedModule != null && !targetHudSettings && !mobEspSettings
-                    && !mobFocusSettings && !movementSettings) {
+                    && !killAuraSettings && !movementSettings) {
                 graphics.text(font, fit(selectedModule.name() + "  •  "
                         + (selectedModule.isEnabled() ? "ON" : "OFF"), contentWidth()),
                         contentLeft(), top + 58, TEXT, false);
@@ -1478,7 +1478,7 @@ public final class NexusScreen extends Screen {
         }
 
         if (categoryCollapsed() && !targetHudSettings && !mobEspSettings
-                && !mobFocusSettings && !mobRadarSettings
+                && !killAuraSettings && !mobRadarSettings
                 && !movementSettings && !genericModuleSettings) {
             graphics.text(font, "CATEGORY COLLAPSED  •  tap the arrow to expand",
                     contentLeft() + 8, top + (compactLayout() ? 145 : 126), MUTED, false);
@@ -1488,8 +1488,8 @@ public final class NexusScreen extends Screen {
             drawTargetHudDetails(graphics, top);
         } else if (mobEspSettings) {
             drawMobEspDetails(graphics, top);
-        } else if (mobFocusSettings) {
-            drawMobFocusDetails(graphics, top);
+        } else if (killAuraSettings) {
+            drawKillAuraDetails(graphics, top);
         } else if (mobRadarSettings) {
             drawMobRadarDetails(graphics, top);
         } else if (movementSettings && selectedModule != null) {
@@ -1517,7 +1517,7 @@ public final class NexusScreen extends Screen {
                     detailsLeft() + 12, top + 106, MUTED, false);
         }
 
-        if (!targetHudSettings && !mobEspSettings && !mobFocusSettings && !mobRadarSettings
+        if (!targetHudSettings && !mobEspSettings && !killAuraSettings && !mobRadarSettings
                 && !movementSettings && !genericModuleSettings
                 && modules.byCategory(selectedCategory).stream()
                 .filter(module -> !enabledOnly || module.isEnabled())
@@ -1633,7 +1633,7 @@ public final class NexusScreen extends Screen {
         }
     }
 
-    private void drawMobFocusDetails(GuiGraphicsExtractor graphics, int top) {
+    private void drawKillAuraDetails(GuiGraphicsExtractor graphics, int top) {
         KillAuraModule aura = NexusClient.KILLAURA;
         int x = compactLayout() ? contentLeft() + 8 : detailsLeft() + 12;
         String targetName = aura.getLastTarget() == null
