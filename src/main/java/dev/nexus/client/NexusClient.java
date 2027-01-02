@@ -42,12 +42,15 @@ import org.slf4j.LoggerFactory;
 
 public final class NexusClient implements ClientModInitializer {
     public static final String MOD_ID = "nexus";
-    public static final String VERSION = "0.9.6";
+    public static final String VERSION = "0.9.7";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
     public static final ModuleManager MODULES = new ModuleManager();
     public static final TargetInspectorModule TARGET_HUD = new TargetInspectorModule();
-    public static final KillAuraModule COMBAT_DIAGNOSTICS = new KillAuraModule();
+    public static final KillAuraModule KILLAURA = new KillAuraModule();
+    /** @deprecated Kept for compatibility with existing HUD widgets. */
+    @Deprecated
+    public static final KillAuraModule COMBAT_DIAGNOSTICS = KILLAURA;
     public static KeybindManager KEYBINDS;
     public static ProfileManager PROFILES;
     public static dev.nexus.client.config.ProfileManager CONFIG_PROFILES;
@@ -76,7 +79,7 @@ public final class NexusClient implements ClientModInitializer {
         PROFILES = new ProfileManager(MODULES);
         CONFIG_PROFILES = new dev.nexus.client.config.ProfileManager();
         NexusChatCommands.register();
-        COMBAT_DIAGNOSTICS.loadSettings();
+        KILLAURA.loadSettings();
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
                 ServerProfileManager.get().onJoin(client));
@@ -168,11 +171,11 @@ public final class NexusClient implements ClientModInitializer {
             TARGET_HUD.setEnabled(targetHudEnabled);
             TARGET_HUD.tick(client);
 
-            boolean diagnosticsEnabled = MODULES.find("Mob Focus Preview")
+            boolean killAuraEnabled = MODULES.find("KillAura")
                     .map(Module::isEnabled)
                     .orElse(false);
 
-            COMBAT_DIAGNOSTICS.setEnabled(diagnosticsEnabled);
+            KILLAURA.setEnabled(killAuraEnabled);
 
             long now = System.nanoTime();
             float deltaTimeSec = (float) ((now - lastTickNanos) / 1_000_000_000.0);
@@ -185,7 +188,7 @@ public final class NexusClient implements ClientModInitializer {
             SPIDER.onTick(client, deltaTimeSec);
             NOCLIP.onTick(client, deltaTimeSec);
 
-            COMBAT_DIAGNOSTICS.onTick(client, deltaTimeSec);
+            KILLAURA.onTick(client, deltaTimeSec);
         });
 
         LOGGER.info("NEXUS CLIENT initialized for Minecraft 26.1.2");
