@@ -2,7 +2,7 @@ package dev.nexus.client.gui;
 
 import dev.nexus.client.combat.TargetInspectorModule;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Click;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
