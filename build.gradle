@@ -27,6 +27,12 @@ java {
     withSourcesJar()
 }
 
+// A sources JAR is for IDE/source browsing, not a loadable Fabric mod.
+tasks.named("sourcesJar") {
+    exclude("fabric.mod.json")
+    exclude("nexus.mixins.json")
+}
+
 tasks.withType(JavaCompile).configureEach {
     options.release = 25
     options.encoding = "UTF-8"
