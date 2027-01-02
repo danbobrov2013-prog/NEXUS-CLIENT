@@ -98,7 +98,7 @@ public final class NexusMainMenuScreen extends Screen {
     }
 
     private int buttonHeight() {
-        return compactLayout() ? 34 : 50;
+        return compactLayout() ? 34 : 58;
     }
 
     private int buttonGap() {
@@ -201,15 +201,38 @@ public final class NexusMainMenuScreen extends Screen {
         }
 
         String number = String.format(Locale.ROOT, "%02d", index + 1);
-        graphics.text(font, number, x + 22, y + 8,
-                NexusUi.withAlpha(MUTED, opacity), false);
         int textColor = danger ? ThemeManager.INSTANCE.current().danger
                 : featured || hovered ? ACCENT : utility ? SECONDARY : TEXT;
-        graphics.text(font, label, x + 22, y + (tileHeight - 9) / 2 + 3,
-                NexusUi.withAlpha(textColor, opacity), true);
+        if (compactLayout()) {
+            graphics.text(font, number, x + 22, y + 5,
+                    NexusUi.withAlpha(MUTED, opacity), false);
+            graphics.text(font, fitText(label, tileWidth - 54),
+                    x + 22, y + (tileHeight - 9) / 2 + 3,
+                    NexusUi.withAlpha(textColor, opacity), true);
+        } else {
+            graphics.text(font, number, x + 22, y + 8,
+                    NexusUi.withAlpha(MUTED, opacity), false);
+            graphics.text(font, label, x + 22, y + 22,
+                    NexusUi.withAlpha(textColor, opacity), true);
+            graphics.text(font, fitText(menuDescription(index), tileWidth - 56),
+                    x + 22, y + 40, NexusUi.withAlpha(MUTED, opacity), false);
+        }
         graphics.text(font, "›", x + tileWidth - 18,
                 y + (tileHeight - 9) / 2 + 3,
                 NexusUi.withAlpha(MUTED, opacity), true);
+    }
+
+    private String menuDescription(int index) {
+        return switch (index) {
+            case 0 -> "Open your saved and new worlds";
+            case 1 -> "Browse multiplayer servers";
+            case 2 -> "Modules, ESP and movement tools";
+            case 3 -> "Profiles, themes and performance";
+            case 4 -> "Set module shortcuts";
+            case 5 -> "Minecraft video and control options";
+            case 6 -> "Restore client defaults";
+            default -> "Close the game";
+        };
     }
 
     @Override
