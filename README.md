@@ -18,13 +18,13 @@ A client-side Fabric customization project for Minecraft Java 26.1.2.
 - Visuals, HUD, Player and World categories
 - Module registry and local ON/OFF state
 - NEXUS Target HUD with health bar, distance, view angle, and display-only yaw/pitch diagnostics
-- Target HUD settings: range, field of view, target sorting, and HUD corner placement
+- Target HUD settings: range, field of view, target sorting, HUD corner placement, and panel scale
+- NEXUS HUD Editor with mouse drag positioning, live preview, scale controls, reset, and save
+- Target HUD configuration saved in `config/nexus-target-hud.properties`
 - Combat Diagnostics module: non-player entity selection, distance/FOV sorting, and display-only yaw/pitch preview
 - GitHub Actions build workflow
 
 Target HUD and Combat Diagnostics are limited to local singleplayer entity diagnostics and exclude player entities. They do not attack entities, modify the player camera, or send interaction packets.
-
-Target HUD settings currently apply for the running game session and reset when Minecraft is restarted.
 
 ## Build
 Use JDK 25 and Gradle 9.4 or newer:
