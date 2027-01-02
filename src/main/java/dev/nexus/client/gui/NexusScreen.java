@@ -488,7 +488,7 @@ public final class NexusScreen extends Screen {
             case "NoClip" -> NexusClient.NOCLIP.resetSettings();
             case "Auto Eat" -> NexusClient.AUTO_EAT.resetSettings();
             case "Target HUD" -> NexusClient.TARGET_HUD.resetSettings();
-            case "Mob ESP" -> {
+            case "Mob ESP", "Player ESP" -> {
                 EspRenderer.setRange(64);
                 EspRenderer.setShowBoxes(true);
                 EspRenderer.setShowNames(true);
@@ -1747,8 +1747,11 @@ public final class NexusScreen extends Screen {
                     x, top + 328, MUTED, false);
             graphics.fill(x, top + 352, x + 24, top + 358, EspRenderer.getColor());
             boolean throughWallsActive = EspRenderer.isThroughWallsEffective(Minecraft.getInstance());
+            String wallStatus = !EspRenderer.isThroughWalls()
+                    ? "OFF"
+                    : throughWallsActive ? "ACTIVE" : "SINGLEPLAYER ONLY";
             graphics.text(font, "THROUGH WALLS  " + onOff(EspRenderer.isThroughWalls())
-                            + (throughWallsActive ? "  •  ACTIVE" : "  •  SINGLEPLAYER ONLY"),
+                            + "  •  " + wallStatus,
                     x, top + 366, throughWallsActive ? accent() : MUTED, false);
         }
     }
