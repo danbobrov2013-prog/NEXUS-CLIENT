@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 1,
+  "name": "default",
+  "clientVersion": "0.9.0",
+  "modules": {
+    "Mob Focus Preview": false,
+    "Movement Stats": false,
+    "Mob ESP": false,
+    "Block Outline": false,
+    "Hitbox Viewer": false,
+    "Mob Radar": false,
+    "Coordinates": false,
+    "World Info": false,
+    "FPS Counter": false,
+    "Keystrokes": false,
+    "Direction": false,
+    "Ping Display": false,
+    "Armor Status": false,
+    "Potion Effects": false,
+    "Target HUD": false,
+    "Session Timer": false,
+    "Fullbright": false,
+    "Auto Tool": false,
+    "Sprint": false
+  },
+  "keybinds": {
+    "Mob Focus Preview": -1,
+    "Movement Stats": -1,
+    "Mob ESP": -1,
+    "Block Outline": -1,
+    "Hitbox Viewer": -1,
+    "Mob Radar": -1,
+    "Coordinates": -1,
+    "World Info": -1,
+    "FPS Counter": -1,
+    "Keystrokes": -1,
+    "Direction": -1,
+    "Ping Display": -1,
+    "Armor Status": -1,
+    "Potion Effects": -1,
+    "Target HUD": -1,
+    "Session Timer": -1,
+    "Fullbright": -1,
+    "Auto Tool": -1,
+    "Sprint": -1
+  },
+  "hud": {
+    "watermark": {
+      "enabled": true,
+      "x": 4,
+      "y": 4,
+      "scale": 1,
+      "opacity": 1
+    },
+    "fps": {
+      "enabled": true,
+      "x": 4,
+      "y": 24,
+      "scale": 1,
+      "opacity": 1
+    },
+    "ping": {
+      "enabled": false,
+      "x": 4,
+      "y": 40,
+      "scale": 1,
+      "opacity": 1
+    },
+    "coordinates": {
+      "enabled": false,
+      "x": 4,
+      "y": 56,
+      "scale": 1,
+      "opacity": 1
+    },
+    "direction": {
+      "enabled": false,
+      "x": 4,
+      "y": 72,
+      "scale": 1,
+      "opacity": 1
+    },
+    "keystrokes": {
+      "enabled": false,
+      "x": 4,
+      "y": 713,
+      "scale": 1,
+      "opacity": 1
+    },
+    "armor": {
+      "enabled": false,
+      "x": 4,
+      "y": 98,
+      "scale": 1,
+      "opacity": 1
+    },
+    "potions": {
+      "enabled": false,
+      "x": 4,
+      "y": 122,
+      "scale": 1,
+      "opacity": 1
+    },
+    "items": {
+      "enabled": false,
+      "x": 4,
+      "y": 180,
+      "scale": 1,
+      "opacity": 1
+    },
+    "cps": {
+      "enabled": false,
+      "x": 4,
+      "y": 194,
+      "scale": 1,
+      "opacity": 1
+    },
+    "combo": {
+      "enabled": false,
+      "x": 4,
+      "y": 208,
+      "scale": 1,
+      "opacity": 1
+    },
+    "reach": {
+      "enabled": false,
+      "x": 4,
+      "y": 222,
+      "scale": 1,
+      "opacity": 1
+    },
+    "active_modules": {
+      "enabled": false,
+      "x": 4,
+      "y": 236,
+      "scale": 1,
+      "opacity": 1
+    }
+  },
+  "theme": "DARK",
+  "performanceMode": false,
+  "configFiles": {}
+}
