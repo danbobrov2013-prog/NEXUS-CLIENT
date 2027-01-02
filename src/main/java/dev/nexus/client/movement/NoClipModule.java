@@ -85,5 +85,18 @@ public class NoClipModule {
     public boolean isResetFall() { return resetFall; }
     public void setResetFall(boolean v) { this.resetFall = v; }
 
+    // Compatibility methods used by NexusClient and ClickGUI.
+    public void loadSettings() { }
+    public void saveSettings() { }
+
+    public void resetSettings() {
+        setAutoMode(true);
+        setMode("Client");
+        setSpeed(1.0F);
+        setVerticalBoost(0.0F);
+        setResetFall(true);
+        saveSettings();
+    }
+
     private static float clamp(float v, float min, float max) { return Math.max(min, Math.min(max, v)); }
 }
