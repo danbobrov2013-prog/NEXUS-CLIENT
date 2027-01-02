@@ -3,9 +3,10 @@ package dev.nexus.client.combat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
 
 /**
- * Calculates display-only rotation values. It never changes player camera angles.
+ * Calculates a stable camera angle toward the center of a living entity.
  */
 public final class RotationController {
     public record Rotation(float yaw, float pitch) {}
@@ -15,16 +16,14 @@ public final class RotationController {
             return new Rotation(0.0F, 0.0F);
         }
 
-        double dx = target.getX() - mc.player.getX();
-        double dy = target.getEyeY() - mc.player.getEyeY();
-        double dz = target.getZ() - mc.player.getZ();
-        double horizontalDistance = Math.sqrt(dx * dx + dz * dz);
+        Vec3 delta = target.getBoundingBox().getCenter()
+                .subtract(mc.player.getEyePosition());
+        double horizontalDistance = Math.sqrt(delta.x * delta.x + delta.z * delta.z);
 
-        float targetYaw = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0);
+        float targetYaw = (float) (Math.toDegrees(Math.atan2(delta.z, delta.x)) - 90.0);
         float targetPitch = (float) -Math.toDegrees(
-                Math.atan2(dy, horizontalDistance)
+                Math.atan2(delta.y, horizontalDistance)
         );
-
         float yaw = mc.player.getYRot()
                 + Mth.wrapDegrees(targetYaw - mc.player.getYRot());
 
@@ -37,13 +36,10 @@ public final class RotationController {
             float rotationSpeedDegPerSec,
             float deltaTimeSec
     ) {
-        if (current == null || target == null) {
-            return current;
-        }
+        if (current == null || target == null) return current;
 
         float maxStep = Math.max(0.0F, rotationSpeedDegPerSec)
                 * Math.max(0.0F, deltaTimeSec);
-
         float yawDifference = Mth.wrapDegrees(target.yaw() - current.yaw());
         float pitchDifference = target.pitch() - current.pitch();
 
