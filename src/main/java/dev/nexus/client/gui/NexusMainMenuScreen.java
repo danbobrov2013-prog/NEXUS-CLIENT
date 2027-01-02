@@ -288,7 +288,7 @@ public final class NexusMainMenuScreen extends Screen {
             graphics.text(font, status.connectionState() + "  •  "
                             + status.fps() + " FPS  •  PING " + ping,
                     left + 14, bottom - 27, NexusUi.withAlpha(MUTED, opacity), false);
-            graphics.text(font, "BUILD 0.9.0  •  FABRIC 26.1.2",
+            graphics.text(font, "BUILD " + NexusClient.VERSION + "  •  FABRIC 26.1.2",
                     left + 14, bottom - 13, NexusUi.withAlpha(MUTED, opacity), false);
         } else {
             drawLogoMark(graphics, left + 22, top + 18, opacity);
@@ -303,7 +303,7 @@ public final class NexusMainMenuScreen extends Screen {
                     NexusUi.withAlpha(MUTED, opacity), false);
             graphics.text(font, "MC 26.1.2", left + 22, bottom - 58,
                     NexusUi.withAlpha(TEXT, opacity), false);
-            graphics.text(font, "BUILD 0.9.0", left + 22, bottom - 34,
+            graphics.text(font, "BUILD " + NexusClient.VERSION, left + 22, bottom - 34,
                     NexusUi.withAlpha(MUTED, opacity), false);
             int contentX = left + sidebar + 22;
             graphics.text(font, "WELCOME BACK", contentX, top + 28,
