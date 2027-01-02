@@ -8,6 +8,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
@@ -212,7 +213,13 @@ public final class NexusHudFeatures {
         int maximum = 0;
         int pieces = 0;
 
-        for (ItemStack stack : mc.player.getArmorSlots()) {
+        ItemStack[] armor = {
+                mc.player.getItemBySlot(EquipmentSlot.HEAD),
+                mc.player.getItemBySlot(EquipmentSlot.CHEST),
+                mc.player.getItemBySlot(EquipmentSlot.LEGS),
+                mc.player.getItemBySlot(EquipmentSlot.FEET)
+        };
+        for (ItemStack stack : armor) {
             if (stack.isEmpty()) {
                 continue;
             }
