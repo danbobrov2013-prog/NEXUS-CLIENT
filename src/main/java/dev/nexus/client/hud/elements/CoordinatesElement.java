@@ -6,24 +6,30 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 public final class CoordinatesElement extends AbstractHudElement {
+    private String xValue = "X: -- ";
+    private String yValue = "Y: -- ";
+    private String zValue = "Z: --";
     public CoordinatesElement(int x, int y) { super("coordinates", "Coordinates", false, x, y); }
+    @Override public void update(Minecraft mc) {
+        if (mc.player == null) {
+            xValue = "X: -- "; yValue = "Y: -- "; zValue = "Z: --";
+        } else {
+            var p = mc.player.blockPosition();
+            xValue = "X: " + p.getX() + " ";
+            yValue = "Y: " + p.getY() + " ";
+            zValue = "Z: " + p.getZ();
+        }
+    }
     @Override public int getWidth(Minecraft mc) {
-        if (mc.player == null) return 90;
-        var p = mc.player.blockPosition();
-        return HudRenderUtil.width(mc, "X: " + p.getX() + " Y: " + p.getY() + " Z: " + p.getZ());
+        return HudRenderUtil.width(mc, xValue) + HudRenderUtil.width(mc, yValue) + HudRenderUtil.width(mc, zValue);
     }
     @Override public int getHeight(Minecraft mc) { return 10; }
     @Override public void render(GuiGraphicsExtractor gfx, Minecraft mc, int x, int y,
                                  float scale, float opacity) {
-        if (mc.player == null) return;
-        var p = mc.player.blockPosition();
-        String sx = "X: " + p.getX() + " ";
-        String sy = "Y: " + p.getY() + " ";
-        String sz = "Z: " + p.getZ();
-        HudRenderUtil.text(gfx, mc, sx, x, y, 0xFFFF7777, opacity);
-        int x2 = x + HudRenderUtil.width(mc, sx);
-        HudRenderUtil.text(gfx, mc, sy, x2, y, 0xFF7CDE91, opacity);
-        int x3 = x2 + HudRenderUtil.width(mc, sy);
-        HudRenderUtil.text(gfx, mc, sz, x3, y, 0xFF75B8FF, opacity);
+        HudRenderUtil.text(gfx, mc, xValue, x, y, 0xFFFF7777, opacity);
+        int x2 = x + HudRenderUtil.width(mc, xValue);
+        HudRenderUtil.text(gfx, mc, yValue, x2, y, 0xFF7CDE91, opacity);
+        int x3 = x2 + HudRenderUtil.width(mc, yValue);
+        HudRenderUtil.text(gfx, mc, zValue, x3, y, 0xFF75B8FF, opacity);
     }
 }

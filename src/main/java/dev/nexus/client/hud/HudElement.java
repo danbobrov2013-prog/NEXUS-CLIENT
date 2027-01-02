@@ -8,6 +8,7 @@ public interface HudElement {
     String getDisplayName();
     int getWidth(Minecraft mc);
     int getHeight(Minecraft mc);
+    void update(Minecraft mc);
     void render(GuiGraphicsExtractor gfx, Minecraft mc, int x, int y, float scale, float opacity);
     boolean isEnabled();
     void setEnabled(boolean enabled);

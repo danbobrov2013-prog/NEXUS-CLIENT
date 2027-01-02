@@ -6,12 +6,13 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 public final class FpsElement extends AbstractHudElement {
+    private String cached = "FPS: --";
     public FpsElement(int x, int y) { super("fps", "FPS", true, x, y); }
-    private String value(Minecraft mc) { return "FPS: " + mc.getFps(); }
-    @Override public int getWidth(Minecraft mc) { return HudRenderUtil.width(mc, value(mc)); }
+    @Override public void update(Minecraft mc) { cached = "FPS: " + mc.getFps(); }
+    @Override public int getWidth(Minecraft mc) { return HudRenderUtil.width(mc, cached); }
     @Override public int getHeight(Minecraft mc) { return 10; }
     @Override public void render(GuiGraphicsExtractor gfx, Minecraft mc, int x, int y,
                                  float scale, float opacity) {
-        HudRenderUtil.text(gfx, mc, value(mc), x, y, 0xFFF1F7F4, opacity);
+        HudRenderUtil.text(gfx, mc, cached, x, y, 0xFFF1F7F4, opacity);
     }
 }

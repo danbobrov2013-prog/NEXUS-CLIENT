@@ -20,7 +20,8 @@ import java.util.Properties;
 public final class HudManager {
     public static final HudManager INSTANCE = new HudManager();
     private final List<HudElement> elements = new ArrayList<>();
-    private long lastRenderNanos;
+    private long lastUpdateNanos;
+
     private HudManager() {}
 
     public synchronized void register(HudElement element) {
@@ -47,7 +48,9 @@ public final class HudManager {
         register(new KeystrokesElement(4, bottom));
         register(new ArmorStatusElement(4, 98));
         register(new PotionEffectsElement(4, 122));
-        register(new ItemCounterElement(4, 180));
+        ItemCounterElement itemCounter = new ItemCounterElement(4, 180);
+        itemCounter.loadSettings();
+        register(itemCounter);
         register(new CpsElement(4, 194));
         register(new ComboElement(4, 208));
         register(new ReachElement(4, 222));
@@ -55,11 +58,22 @@ public final class HudManager {
     }
 
     public void renderAll(GuiGraphicsExtractor gfx, Minecraft mc) {
-        if (ClientConfig.INSTANCE.isPerformanceMode()) {
-            long now = System.nanoTime();
-            if (now - lastRenderNanos < 33_000_000L) return;
-            lastRenderNanos = now;
+        long now = System.nanoTime();
+        boolean update = !ClientConfig.INSTANCE.isPerformanceMode()
+                || now - lastUpdateNanos >= 33_333_333L;
+        if (update) {
+            lastUpdateNanos = now;
+            for (HudElement element : getAll()) {
+                if (!element.isEnabled()) continue;
+                try {
+                    element.update(mc);
+                } catch (RuntimeException ex) {
+                    NexusClient.LOGGER.warn("HUD element '{}' failed to update", element.getId(), ex);
+                }
+            }
         }
+
+        // Always draw cached state. Skipping draw calls here would make HUD flash on/off.
         for (HudElement element : getAll()) {
             if (!element.isEnabled()) continue;
             gfx.pose().pushMatrix();
@@ -68,7 +82,7 @@ public final class HudManager {
                 gfx.pose().scale(element.getScale(), element.getScale());
                 element.render(gfx, mc, 0, 0, element.getScale(), element.getOpacity());
             } catch (RuntimeException ex) {
-                NexusClient.LOGGER.warn("HUD element '{}' failed", element.getId(), ex);
+                NexusClient.LOGGER.warn("HUD element '{}' failed to render", element.getId(), ex);
             } finally {
                 gfx.pose().popMatrix();
             }
