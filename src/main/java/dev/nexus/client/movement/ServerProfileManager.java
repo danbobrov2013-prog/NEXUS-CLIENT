@@ -58,6 +58,11 @@ public class ServerProfileManager {
         activeProfile = new Profile("Vanilla", "Client");
     }
 
+    /** Compatibility entry point used by the client tick hook. */
+    public void refresh(Minecraft mc) {
+        onJoin(mc);
+    }
+
     public void onLeave() {
         activeProfile = Profile.defaultProfile();
         activeServerKey = "unknown";
