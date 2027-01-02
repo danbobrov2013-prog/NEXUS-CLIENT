@@ -80,7 +80,7 @@ public final class HudEditorScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(Click event, boolean doubleClick) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT
                 && isOverPreview(event.x(), event.y())) {
             dragging = true;
@@ -92,7 +92,7 @@ public final class HudEditorScreen extends Screen {
     }
 
     @Override
-    public boolean mouseDragged(Click event, double dragX, double dragY) {
+    public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
         if (dragging && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             hud.setHudPosition(
                     (float) (event.x() - dragOffsetX),
@@ -106,7 +106,7 @@ public final class HudEditorScreen extends Screen {
     }
 
     @Override
-    public boolean mouseReleased(Click event) {
+    public boolean mouseReleased(MouseButtonEvent event) {
         if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && dragging) {
             dragging = false;
             return true;
