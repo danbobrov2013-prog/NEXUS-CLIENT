@@ -39,7 +39,11 @@ public final class HudManager {
 
     public synchronized void registerDefaults(Minecraft mc) {
         if (!elements.isEmpty()) return;
-        int bottom = Math.max(32, mc.getWindow().getGuiScaledHeight() - 160);
+        // Client entrypoints run before Minecraft creates its Window (notably in FCL).
+        // Use a safe initial position; HUD elements can be repositioned after startup.
+        int bottom = mc.getWindow() == null
+                ? 200
+                : Math.max(32, mc.getWindow().getGuiScaledHeight() - 160);
         register(new WatermarkElement(4, 4));
         register(new FpsElement(4, 24));
         register(new PingElement(4, 40));
