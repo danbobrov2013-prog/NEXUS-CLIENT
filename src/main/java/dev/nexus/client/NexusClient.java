@@ -4,12 +4,15 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.nexus.client.combat.KillAuraModule;
 import dev.nexus.client.combat.TargetInspectorModule;
 import dev.nexus.client.gui.NexusScreen;
+import dev.nexus.client.gui.NexusMainMenuScreen;
 import dev.nexus.client.module.Module;
 import dev.nexus.client.module.ModuleManager;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.resources.Identifier;
 import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
@@ -29,6 +32,17 @@ public final class NexusClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         MODULES.registerDefaults();
+
+        // Replace the vanilla title screen with the NEXUS-branded entry screen.
+        ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
+            if (screen instanceof TitleScreen) {
+                client.execute(() -> {
+                    if (client.screen == screen) {
+                        client.setScreen(new NexusMainMenuScreen());
+                    }
+                });
+            }
+        });
         TARGET_HUD.loadSettings();
         TARGET_HUD.registerHud();
 
