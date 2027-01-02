@@ -117,7 +117,7 @@ public final class NexusScreen extends Screen {
     }
 
     private int searchY() {
-        return panelTop() + 62;
+        return panelTop() + (compactLayout() ? 70 : 62);
     }
 
     private int searchWidth() {
@@ -415,9 +415,9 @@ public final class NexusScreen extends Screen {
         int left = panelLeft();
         int top = panelTop();
 
-        addStyledButton("PANIC", left + panelWidth() - 88, top + 10, 52, 23,
+        addStyledButton("PANIC", left + panelWidth() - 110, top + 10, 64, 28,
                 ButtonKind.ACTION, false, DANGER, this::panicModules);
-        addStyledButton("×", left + panelWidth() - 32, top + 8, 24, 27,
+        addStyledButton("×", left + panelWidth() - 40, top + 8, 32, 30,
                 ButtonKind.ACTION, false, accent(),
                 () -> Minecraft.getInstance().setScreen(null));
 
@@ -428,7 +428,7 @@ public final class NexusScreen extends Screen {
             for (ModuleCategory category : ModuleCategory.values()) {
                 ModuleCategory target = category;
                 addStyledButton(compactCategoryLabel(category),
-                        navX, navY, navWidth - 2, 25, ButtonKind.NAV,
+                        navX, navY, navWidth - 2, 28, ButtonKind.NAV,
                         selectedCategory == category, accent(), () -> {
                             selectedCategory = target;
                             selectedModule = null;
@@ -487,41 +487,41 @@ public final class NexusScreen extends Screen {
             int gap = 2;
             int controlWidth = Math.max(30, (panelWidth() - 20 - gap * 7) / 8);
             int x = left + 10;
-            addStyledButton("PREV", x, footerY, controlWidth, 26,
+            addStyledButton("PREV", x, footerY, controlWidth, 28,
                     ButtonKind.ACTION, compactPage > 0, accent(), () -> {
                         compactPage = Math.max(0, compactPage - 1);
                         rebuildNexusWidgets();
                     });
             x += controlWidth + gap;
-            addStyledButton("NEXT", x, footerY, controlWidth, 26,
+            addStyledButton("NEXT", x, footerY, controlWidth, 28,
                     ButtonKind.ACTION, false, accent(), () -> {
                         compactPage++;
                         rebuildNexusWidgets();
                     });
             x += controlWidth + gap;
-            addStyledButton(enabledOnly ? "ALL" : "ON", x, footerY, controlWidth, 26,
+            addStyledButton(enabledOnly ? "ALL" : "ON", x, footerY, controlWidth, 28,
                     ButtonKind.ACTION, enabledOnly, accent(), () -> {
                         enabledOnly = !enabledOnly;
                         compactPage = 0;
                         rebuildNexusWidgets();
                     });
             x += controlWidth + gap;
-            addStyledButton("THEME", x, footerY, controlWidth, 26,
+            addStyledButton("THEME", x, footerY, controlWidth, 28,
                     ButtonKind.ACTION, false, accent(), () -> {
                         themeIndex = (themeIndex + 1) % THEMES.length;
                         rebuildNexusWidgets();
                     });
             x += controlWidth + gap;
-            addStyledButton("PROF", x, footerY, controlWidth, 26,
+            addStyledButton("PROF", x, footerY, controlWidth, 28,
                     ButtonKind.ACTION, false, accent(), this::applyNextProfile);
             x += controlWidth + gap;
-            addStyledButton("SAVE", x, footerY, controlWidth, 26,
+            addStyledButton("SAVE", x, footerY, controlWidth, 28,
                     ButtonKind.ACTION, false, accent(), this::saveQuickProfile);
             x += controlWidth + gap;
-            addStyledButton("LOAD", x, footerY, controlWidth, 26,
+            addStyledButton("LOAD", x, footerY, controlWidth, 28,
                     ButtonKind.ACTION, false, accent(), this::loadQuickProfile);
             x += controlWidth + gap;
-            addStyledButton("TOOLS", x, footerY, controlWidth, 26,
+            addStyledButton("TOOLS", x, footerY, controlWidth, 28,
                     ButtonKind.ACTION, false, accent(), this::openTools);
         } else if (!compactLayout()) {
             int footerY = top + panelHeight() - 35;
@@ -529,25 +529,25 @@ public final class NexusScreen extends Screen {
             int controlWidth = Math.max(38, (contentWidth() - gap * 5) / 6);
             int x = contentLeft();
             addStyledButton(enabledOnly ? "ALL" : "FILTER", x, footerY,
-                    controlWidth, 25, ButtonKind.ACTION, enabledOnly, accent(), () -> {
+                    controlWidth, 28, ButtonKind.ACTION, enabledOnly, accent(), () -> {
                         enabledOnly = !enabledOnly;
                         ensureSelectedModule();
                         rebuildNexusWidgets();
                     });
             x += controlWidth + gap;
-            addStyledButton("PROFILE", x, footerY, controlWidth, 25,
+            addStyledButton("PROFILE", x, footerY, controlWidth, 28,
                     ButtonKind.ACTION, false, accent(), this::applyNextProfile);
             x += controlWidth + gap;
-            addStyledButton("SAVE", x, footerY, controlWidth, 25,
+            addStyledButton("SAVE", x, footerY, controlWidth, 28,
                     ButtonKind.ACTION, false, accent(), this::saveQuickProfile);
             x += controlWidth + gap;
-            addStyledButton("LOAD", x, footerY, controlWidth, 25,
+            addStyledButton("LOAD", x, footerY, controlWidth, 28,
                     ButtonKind.ACTION, false, accent(), this::loadQuickProfile);
             x += controlWidth + gap;
-            addStyledButton("KEYS", x, footerY, controlWidth, 25,
+            addStyledButton("KEYS", x, footerY, controlWidth, 28,
                     ButtonKind.ACTION, false, accent(), this::openKeybinds);
             x += controlWidth + gap;
-            addStyledButton("TOOLS", x, footerY, controlWidth, 25,
+            addStyledButton("TOOLS", x, footerY, controlWidth, 28,
                     ButtonKind.ACTION, false, accent(), this::openTools);
         }
     }
@@ -562,17 +562,17 @@ public final class NexusScreen extends Screen {
                 .toList();
 
         int startX = contentLeft();
-        int startY = top + (compactLayout() ? 100 : 108);
+        int startY = top + (compactLayout() ? 110 : 108);
         int columns = contentWidth() >= (compactLayout() ? 300 : 360) ? 2 : 1;
         int gap = compactLayout() ? 6 : 9;
         int cellWidth = Math.max(72, (contentWidth() - (columns - 1) * gap) / columns);
-        int rowHeight = compactLayout() ? 31 : 39;
-        int cellHeight = compactLayout() ? 27 : 32;
+        int rowHeight = compactLayout() ? 34 : 39;
+        int cellHeight = compactLayout() ? 28 : 32;
 
         int startIndex = 0;
         int endIndex = visible.size();
         if (compactLayout()) {
-            int visibleRows = Math.max(1, (panelHeight() - 142) / rowHeight);
+            int visibleRows = Math.max(1, (panelHeight() - 141) / rowHeight);
             int pageSize = Math.max(1, visibleRows * columns);
             int pageCount = Math.max(1, (visible.size() + pageSize - 1) / pageSize);
             compactPage = Math.max(0, Math.min(compactPage, pageCount - 1));
@@ -617,7 +617,7 @@ public final class NexusScreen extends Screen {
         if (compactLayout()) {
             if (hasSettingsPage(selectedModule)) {
                 addStyledButton("CFG", panelLeft() + panelWidth() - 48, top + 13,
-                        36, 20, ButtonKind.ACTION, false, accent(),
+                        36, 28, ButtonKind.ACTION, false, accent(),
                         this::openSelectedSettings);
             }
             return;
@@ -627,7 +627,7 @@ public final class NexusScreen extends Screen {
         int buttonWidth = Math.max(90, panelLeft() + panelWidth() - x - 24);
 
         addStyledButton(selectedModule.isEnabled() ? "DISABLE MODULE" : "ENABLE MODULE",
-                x, top + panelHeight() - 91, buttonWidth, 27,
+                x, top + panelHeight() - 91, buttonWidth, 28,
                 ButtonKind.ACTION, selectedModule.isEnabled(), accent(), () -> {
                     selectedModule.toggle();
                     modules.saveSettings();
@@ -638,14 +638,14 @@ public final class NexusScreen extends Screen {
 
         if (selectedModule.name().equalsIgnoreCase("Target HUD")) {
             addStyledButton("HUD SETTINGS", x, top + panelHeight() - 57,
-                    buttonWidth, 25, ButtonKind.ACTION, false, accent(), () -> {
+                    buttonWidth, 28, ButtonKind.ACTION, false, accent(), () -> {
                         targetHudSettings = true;
                         mobEspSettings = false;
                         rebuildNexusWidgets();
                     });
         } else if (selectedModule.name().equalsIgnoreCase("Mob ESP")) {
             addStyledButton("ESP SETTINGS", x, top + panelHeight() - 57,
-                    buttonWidth, 25, ButtonKind.ACTION, false, accent(), () -> {
+                    buttonWidth, 28, ButtonKind.ACTION, false, accent(), () -> {
                         mobEspSettings = true;
                         targetHudSettings = false;
                         mobFocusSettings = false;
@@ -653,7 +653,7 @@ public final class NexusScreen extends Screen {
                     });
         } else if (selectedModule.name().equalsIgnoreCase("Mob Focus Preview")) {
             addStyledButton("FOCUS SETTINGS", x, top + panelHeight() - 57,
-                    buttonWidth, 25, ButtonKind.ACTION, false, accent(), () -> {
+                    buttonWidth, 28, ButtonKind.ACTION, false, accent(), () -> {
                         mobFocusSettings = true;
                         targetHudSettings = false;
                         mobEspSettings = false;
@@ -662,7 +662,7 @@ public final class NexusScreen extends Screen {
                     });
         } else if (selectedModule.name().equalsIgnoreCase("Mob Radar")) {
             addStyledButton("RADAR SETTINGS", x, top + panelHeight() - 57,
-                    buttonWidth, 25, ButtonKind.ACTION, false, accent(), () -> {
+                    buttonWidth, 28, ButtonKind.ACTION, false, accent(), () -> {
                         mobRadarSettings = true;
                         targetHudSettings = false;
                         mobEspSettings = false;
@@ -948,7 +948,7 @@ public final class NexusScreen extends Screen {
                 x, y, compactLayout()
                         ? Math.max(88, (contentWidth() - 30) / 2)
                         : Math.max(115, detailsWidth() - 36),
-                compactLayout() ? 25 : 26,
+                28,
                 ButtonKind.ACTION, active, accent(), () -> {
                     action.run();
                     rebuildNexusWidgets();
@@ -956,7 +956,7 @@ public final class NexusScreen extends Screen {
     }
 
     private void addSettingButton(String label, int x, int y, Runnable action) {
-        addStyledButton(label, x, y, 30, 23,
+        addStyledButton(label, x, y, 30, 28,
                 ButtonKind.ACTION, false, accent(), action);
     }
 
@@ -1099,7 +1099,7 @@ public final class NexusScreen extends Screen {
 
         drawStyledButtons(graphics, mouseX, mouseY);
 
-        NexusUi.roundedFill(graphics, searchX(), searchY(), searchWidth(), 25, 6,
+        NexusUi.roundedFill(graphics, searchX(), searchY(), searchWidth(), 28, 6,
                 searchFocused ? 0xFF233B32 : PANEL_LIGHT);
         graphics.text(font, fit(searchQuery.isEmpty() ? "SEARCH MODULES…" : searchQuery,
                 searchWidth() - 14), searchX() + 7, searchY() + 8,

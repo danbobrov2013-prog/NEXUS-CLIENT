@@ -88,16 +88,23 @@ public final class NexusMainMenuScreen extends Screen {
 
     private int buttonHeight() {
         if (compactLayout()) return height < 500 ? 28 : 32;
-        return panelHeight() < 330 ? 20 : panelHeight() < 360 ? 24 : 28;
+        return 28;
+    }
+
+    private int buttonGap() {
+        return panelHeight() < 360 ? 2 : 5;
     }
 
     private int firstButtonY() {
-        if (compactLayout()) return panelTop() + 48;
-        return panelTop() + (panelHeight() < 330 ? 44 : panelHeight() < 360 ? 58 : 78);
+        if (compactLayout() && height >= 500) return panelTop() + 48;
+        if (panelHeight() < 300) return panelTop() + 12;
+        if (panelHeight() < 330) return panelTop() + 40;
+        if (panelHeight() < 360) return panelTop() + 42;
+        return panelTop() + (compactLayout() ? 48 : 65);
     }
 
     private int buttonY(int index) {
-        int gap = 5;
+        int gap = buttonGap();
         return firstButtonY() + index * (buttonHeight() + gap);
     }
 
