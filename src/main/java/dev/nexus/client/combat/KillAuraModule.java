@@ -1,11 +1,16 @@
 package dev.nexus.client.combat;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.registry.tag.ItemTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.phys.Vec3;
 
 import java.io.IOException;
@@ -30,9 +35,8 @@ public final class KillAuraModule {
     private int cps = 10;
     private TargetSelector.TargetSort sort = TargetSelector.TargetSort.DISTANCE;
 
-    // новые поля
     private boolean multiTarget = false;
-    private int maxTargets = 2; // 1..3
+    private int maxTargets = 2;
     private boolean armorOnly = false;
     private boolean weaponOnly = false;
     private float hpBelow = 20.0F;
@@ -136,7 +140,6 @@ public final class KillAuraModule {
 
         if (mc.player.getAttackStrengthScale(0.5F) < 0.95F) return;
 
-        // выбираем следующую цель по кругу
         for (int i = 0; i < targets.size(); i++) {
             int idx = (attackCursor + i) % targets.size();
             LivingEntity t = targets.get(idx);
@@ -166,12 +169,16 @@ public final class KillAuraModule {
 
     private boolean hasWeapon(LivingEntity entity) {
         if (!(entity instanceof Player p)) return false;
-        var item = p.getMainHandItem().getItem();
-        return item instanceof net.minecraft.world.item.SwordItem
-                || item instanceof net.minecraft.world.item.AxeItem
-                || item instanceof net.minecraft.world.item.TridentItem
-                || item instanceof net.minecraft.world.item.BowItem
-                || item instanceof net.minecraft.world.item.CrossbowItem;
+        ItemStack stack = p.getMainHandItem();
+        if (stack.isEmpty()) return false;
+
+        // В 26.1.2 SwordItem удалён — проверяем по тегам предметов
+        if (stack.is(ItemTags.SWORDS)) return true;
+        if (stack.is(ItemTags.AXES)) return true;
+
+        return stack.getItem() instanceof TridentItem
+                || stack.getItem() instanceof BowItem
+                || stack.getItem() instanceof CrossbowItem;
     }
 
     public void setEnabled(boolean enabled) {
