@@ -1,0 +1,264 @@
+package dev.nexus.client.config;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import dev.nexus.client.NexusClient;
+import dev.nexus.client.hud.HudManager;
+import net.minecraft.client.Minecraft;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Base64;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+
+/**
+ * Full client profile snapshots. Nexus-owned config files are preserved as UTF-8
+ * payloads alongside an explicit module-state map for forwards compatibility.
+ */
+public final class ProfileManager {
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private final Path directory;
+
+    public ProfileManager() {
+        directory = Minecraft.getInstance().gameDirectory.toPath()
+                .resolve("config").resolve("nexus-profiles");
+    }
+
+    public List<String> listProfiles() {
+        try {
+            if (!Files.isDirectory(directory)) return List.of();
+            try (var paths = Files.list(directory)) {
+                return paths.filter(p -> p.getFileName().toString().endsWith(".json"))
+                        .map(p -> p.getFileName().toString().replaceFirst("\\.json$", ""))
+                        .sorted(Comparator.naturalOrder())
+                        .toList();
+            }
+        } catch (IOException exception) {
+            NexusClient.LOGGER.warn("Could not list NEXUS profiles", exception);
+            return List.of();
+        }
+    }
+
+    public boolean createProfile(String name) {
+        String safe = sanitize(name);
+        if (safe.isEmpty() || profilePath(safe) == null) return false;
+        if (Files.exists(profilePath(safe))) return false;
+        return writeProfile(safe, capture(safe));
+    }
+
+    public boolean saveProfile(String name) {
+        String safe = sanitize(name);
+        if (safe.isEmpty()) return false;
+        boolean saved = writeProfile(safe, capture(safe));
+        if (saved) writeActive(safe);
+        return saved;
+    }
+
+    public boolean deleteProfile(String name) {
+        String safe = sanitize(name);
+        if (safe.isEmpty()) return false;
+        try {
+            boolean removed = Files.deleteIfExists(profilePath(safe));
+            if (removed && activeProfile().equalsIgnoreCase(safe)) {
+                String fallback = listProfiles().stream().findFirst().orElse("default");
+                if (!Files.exists(profilePath(fallback))) {
+                    writeProfile(fallback, capture(fallback));
+                }
+                writeActive(fallback);
+                switchProfile(fallback);
+            }
+            return removed;
+        } catch (IOException exception) {
+            NexusClient.LOGGER.warn("Could not delete NEXUS profile '{}'", safe, exception);
+            return false;
+        }
+    }
+
+    public boolean switchProfile(String name) {
+        String safe = sanitize(name);
+        Path path = profilePath(safe);
+        if (safe.isEmpty() || !Files.isRegularFile(path)) return false;
+        try {
+            JsonObject root = JsonParser.parseString(Files.readString(path)).getAsJsonObject();
+            JsonObject files = root.has("configFiles") ? root.getAsJsonObject("configFiles") : new JsonObject();
+
+            Path config = directory.getParent();
+            try (var stream = Files.list(config)) {
+                stream.filter(p -> p.getFileName().toString().startsWith("nexus-"))
+                        .filter(Files::isRegularFile)
+                        .forEach(p -> {
+                            try { Files.deleteIfExists(p); }
+                            catch (IOException e) { NexusClient.LOGGER.warn("Could not clear {}", p, e); }
+                        });
+            }
+
+            for (Map.Entry<String, JsonElement> entry : files.entrySet()) {
+                String fileName = entry.getKey();
+                if (!fileName.startsWith("nexus-") || fileName.contains("..")) continue;
+                byte[] bytes = Base64.getDecoder().decode(entry.getValue().getAsString());
+                Files.write(config.resolve(fileName), bytes);
+            }
+
+            if (root.has("modules")) {
+                JsonObject states = root.getAsJsonObject("modules");
+                NexusClient.MODULES.all().forEach(module -> {
+                    if (states.has(module.name())) {
+                        module.setEnabled(states.get(module.name()).getAsBoolean());
+                    }
+                });
+                NexusClient.MODULES.saveSettings();
+            }
+
+            if (NexusClient.KEYBINDS != null) NexusClient.KEYBINDS.loadSettings();
+            HudManager.INSTANCE.load();
+            ThemeManager.INSTANCE.load();
+            ClientConfig.INSTANCE.load();
+            writeActive(safe);
+            return true;
+        } catch (Exception exception) {
+            NexusClient.LOGGER.warn("Could not load NEXUS profile '{}'", safe, exception);
+            return false;
+        }
+    }
+
+    public boolean renameProfile(String oldName, String newName) {
+        String oldSafe = sanitize(oldName);
+        String newSafe = sanitize(newName);
+        if (oldSafe.isEmpty() || newSafe.isEmpty() || Files.exists(profilePath(newSafe))) return false;
+        Path oldPath = profilePath(oldSafe);
+        if (!Files.isRegularFile(oldPath)) return false;
+        try {
+            JsonObject json = JsonParser.parseString(Files.readString(oldPath)).getAsJsonObject();
+            json.addProperty("name", newSafe);
+            writeProfile(newSafe, json);
+            Files.deleteIfExists(oldPath);
+            if (activeProfile().equalsIgnoreCase(oldSafe)) writeActive(newSafe);
+            return true;
+        } catch (Exception exception) {
+            NexusClient.LOGGER.warn("Could not rename NEXUS profile", exception);
+            return false;
+        }
+    }
+
+    public String exportProfile(String name) {
+        String safe = sanitize(name);
+        Path path = profilePath(safe);
+        if (safe.isEmpty() || !Files.isRegularFile(path)) return "";
+        try {
+            return Files.readString(path);
+        } catch (IOException exception) {
+            NexusClient.LOGGER.warn("Could not export NEXUS profile", exception);
+            return "";
+        }
+    }
+
+    public boolean importProfile(String json) {
+        if (json == null || json.isBlank() || json.length() > 2_000_000) return false;
+        try {
+            JsonObject root = JsonParser.parseString(json).getAsJsonObject();
+            String name = sanitize(root.has("name") ? root.get("name").getAsString() : "imported");
+            if (name.isEmpty() || !root.has("configFiles") || !root.has("modules")) return false;
+            root.addProperty("name", name);
+            return writeProfile(name, root);
+        } catch (Exception exception) {
+            NexusClient.LOGGER.warn("Invalid NEXUS profile JSON", exception);
+            return false;
+        }
+    }
+
+    public String activeProfile() {
+        Path path = directory.resolve("active.txt");
+        try {
+            return Files.isRegularFile(path) ? sanitize(Files.readString(path).trim()) : "default";
+        } catch (IOException exception) {
+            return "default";
+        }
+    }
+
+    public void ensureDefault() {
+        try {
+            Files.createDirectories(directory);
+            if (!Files.exists(profilePath("default"))) {
+                writeProfile("default", capture("default"));
+            }
+            if (!Files.exists(directory.resolve("active.txt"))) writeActive("default");
+        } catch (IOException exception) {
+            NexusClient.LOGGER.warn("Could not initialize default NEXUS profile", exception);
+        }
+    }
+
+    private JsonObject capture(String name) {
+        JsonObject root = new JsonObject();
+        root.addProperty("schemaVersion", 1);
+        root.addProperty("name", name);
+        root.addProperty("clientVersion", NexusClient.VERSION);
+
+        JsonObject modules = new JsonObject();
+        NexusClient.MODULES.all().forEach(module ->
+                modules.addProperty(module.name(), module.isEnabled()));
+        root.add("modules", modules);
+
+        JsonObject files = new JsonObject();
+        Path config = directory.getParent();
+        try {
+            if (Files.isDirectory(config)) {
+                try (var stream = Files.list(config)) {
+                    stream.filter(Files::isRegularFile)
+                            .filter(p -> p.getFileName().toString().startsWith("nexus-"))
+                            .sorted()
+                            .forEach(path -> {
+                                try {
+                                    files.addProperty(path.getFileName().toString(),
+                                            Base64.getEncoder().encodeToString(Files.readAllBytes(path)));
+                                } catch (IOException exception) {
+                                    NexusClient.LOGGER.warn("Could not snapshot {}", path, exception);
+                                }
+                            });
+                }
+            }
+        } catch (IOException exception) {
+            NexusClient.LOGGER.warn("Could not snapshot NEXUS config files", exception);
+        }
+        root.add("configFiles", files);
+        return root;
+    }
+
+    private boolean writeProfile(String name, JsonObject root) {
+        try {
+            Files.createDirectories(directory);
+            Files.writeString(profilePath(name), GSON.toJson(root), StandardCharsets.UTF_8);
+            return true;
+        } catch (IOException exception) {
+            NexusClient.LOGGER.warn("Could not write NEXUS profile '{}'", name, exception);
+            return false;
+        }
+    }
+
+    private void writeActive(String name) {
+        try {
+            Files.createDirectories(directory);
+            Files.writeString(directory.resolve("active.txt"), name, StandardCharsets.UTF_8);
+        } catch (IOException exception) {
+            NexusClient.LOGGER.warn("Could not write active NEXUS profile", exception);
+        }
+    }
+
+    private Path profilePath(String name) {
+        return directory.resolve(name + ".json").normalize();
+    }
+
+    private String sanitize(String value) {
+        if (value == null) return "";
+        String safe = value.trim().replaceAll("[^A-Za-z0-9 _-]", "");
+        if (safe.length() > 32) safe = safe.substring(0, 32);
+        return safe.trim();
+    }
+}
