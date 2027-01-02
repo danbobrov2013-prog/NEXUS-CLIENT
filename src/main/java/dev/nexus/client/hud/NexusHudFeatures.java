@@ -1,6 +1,8 @@
 package dev.nexus.client.hud;
 
 import dev.nexus.client.NexusClient;
+import dev.nexus.client.combat.KillAuraModule;
+import dev.nexus.client.gui.NexusUi;
 import dev.nexus.client.module.Module;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.DeltaTracker;
@@ -35,6 +37,7 @@ public final class NexusHudFeatures {
         HudElementRegistry.addLast(id("armor_status"), NexusHudFeatures::renderArmorStatus);
         HudElementRegistry.addLast(id("potion_effects"), NexusHudFeatures::renderPotionEffects);
         HudElementRegistry.addLast(id("session_timer"), NexusHudFeatures::renderSessionTimer);
+        HudElementRegistry.addLast(id("mob_focus_preview"), NexusHudFeatures::renderMobFocusPreview);
     }
 
     private static Identifier id(String path) {
@@ -294,5 +297,56 @@ public final class NexusHudFeatures {
                 String.format(Locale.ROOT, "SESSION  %02d:%02d:%02d",
                         hours, minutes, seconds),
                 8, 190, TEXT);
+    }
+
+    /**
+     * Display-only focus card. It is intentionally local-singleplayer-only.
+     * Preview yaw/pitch values are never written to player rotation.
+     */
+    private static void renderMobFocusPreview(
+            GuiGraphicsExtractor graphics,
+            DeltaTracker deltaTracker
+    ) {
+        Minecraft mc = client();
+        if (!enabled("Mob Focus Preview")
+                || !mc.hasSingleplayerServer()
+                || mc.player == null) {
+            return;
+        }
+
+        KillAuraModule focus = NexusClient.COMBAT_DIAGNOSTICS;
+        var target = focus.getLastTarget();
+        if (target == null) {
+            return;
+        }
+
+        int width = mc.getWindow().getGuiScaledWidth();
+        int height = mc.getWindow().getGuiScaledHeight();
+        int panelWidth = Math.min(226, Math.max(176, width - 16));
+        int x = (width - panelWidth) / 2;
+        int y = Math.max(8, height - 67);
+        int accent = 0xFF35E69A;
+
+        NexusUi.roundedFill(graphics, x, y, panelWidth, 56, 9, 0xDD101A1D);
+        NexusUi.roundedFill(graphics, x, y, panelWidth, 2, 1, accent);
+        graphics.text(mc.font, "MOB FOCUS  •  PREVIEW",
+                x + 9, y + 7, accent, true);
+
+        String name = target.getDisplayName().getString();
+        if (mc.font.width(name) > panelWidth - 18) {
+            while (!name.isEmpty() && mc.font.width(name + "…") > panelWidth - 18) {
+                name = name.substring(0, name.length() - 1);
+            }
+            name += "…";
+        }
+        graphics.text(mc.font, name, x + 9, y + 20, TEXT, true);
+        graphics.text(mc.font,
+                String.format(Locale.ROOT, "DIST %.1fm   ANGLE %.1f°",
+                        focus.getLastTargetDistance(), focus.getLastTargetAngle()),
+                x + 9, y + 33, MUTED, false);
+        graphics.text(mc.font,
+                String.format(Locale.ROOT, "ΔYAW %+.1f°   ΔPITCH %+.1f°",
+                        focus.getYawDelta(), focus.getPitchDelta()),
+                x + 9, y + 45, MUTED, false);
     }
 }

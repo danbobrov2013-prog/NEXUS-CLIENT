@@ -17,12 +17,14 @@ A client-side Fabric utility client for Minecraft Java 26.1.2.
 - Branded main menu with Singleplayer, Multiplayer, NEXUS Modules, Settings and Quit Game.
 - Uses Minecraft's native world selection, server list and options screens.
 
-## ClickGUI 0.4
+## ClickGUI 0.5
 - Rounded panels and module cards, green accent states, and a short fade-in animation.
 - Responsive layout for narrow GUI sizes and touch-sized buttons.
 - Native Screen buttons preserve normal mouse/touch activation.
 - Eight accent themes and enabled-only filter.
-- Dedicated Mob ESP and Target HUD configuration pages.
+- Dedicated Mob ESP, Target HUD and Mob Focus Preview settings pages.
+- Compact top-tab layout and paging for narrow/touch screens.
+- Staggered fade/slide transitions, hover glow and animated module switches.
 - Responsive three-area layout: category navigation, module cards, and a details panel.
 - Module cards toggle immediately on the first tap or mouse click.
 - Native Minecraft button hitboxes are retained for mouse/touch input.
@@ -53,8 +55,15 @@ A client-side Fabric utility client for Minecraft Java 26.1.2.
 - Shared rounded drawing primitives for the title screen and ClickGUI.
 - Animated title screen grid and panel reveal.
 
+## Mob Focus Preview
+- Searches visible non-player living entities in local singleplayer.
+- Configurable range, FOV, sorting and visual smoothing preview.
+- Shows selected entity, distance, angular error and calculated yaw/pitch deltas.
+- Settings persist to `config/nexus-mob-focus.properties`.
+- Preview calculations never write player camera rotation and never issue attacks or interaction packets.
+
 ## Diagnostic scope
-Combat Diagnostics and Target HUD inspect non-player entities only in local singleplayer. They do not attack entities, change camera rotation, or send interaction packets. Block Outline remains a vanilla-style utility placeholder.
+Mob Focus Preview and Target HUD inspect non-player entities only in local singleplayer. They do not attack entities, change camera rotation, or send interaction packets. Block Outline remains a vanilla-style utility placeholder.
 
 ## Build
 Use JDK 25 and Gradle 9.4 or newer:

@@ -31,8 +31,14 @@ public final class NexusMainMenuScreen extends Screen {
         return Math.max(300, Math.min(620, width - 20));
     }
 
+    private boolean compactLayout() {
+        return width < 560 || height < 330;
+    }
+
     private int panelHeight() {
-        return Math.max(270, Math.min(390, height - 20));
+        return compactLayout()
+                ? Math.max(160, height - 12)
+                : Math.max(270, Math.min(390, height - 20));
     }
 
     private int panelLeft() {
@@ -44,27 +50,28 @@ public final class NexusMainMenuScreen extends Screen {
     }
 
     private int sidebarWidth() {
-        return Math.min(190, Math.max(112, panelWidth() * 31 / 100));
+        return compactLayout() ? 0 : Math.min(190, Math.max(112, panelWidth() * 31 / 100));
     }
 
     private int buttonX() {
-        return panelLeft() + sidebarWidth() + 22;
+        return panelLeft() + (compactLayout() ? 14 : sidebarWidth() + 22);
     }
 
     private int buttonWidth() {
-        return Math.max(96, panelWidth() - sidebarWidth() - 44);
+        return Math.max(96, panelWidth() - (compactLayout() ? 28 : sidebarWidth() + 44));
     }
 
     private int buttonHeight() {
-        return panelHeight() < 310 ? 25 : 29;
+        return compactLayout() ? 21 : panelHeight() < 310 ? 25 : 29;
     }
 
     private int firstButtonY() {
-        return panelTop() + 112;
+        return panelTop() + (compactLayout() ? 48 : 112);
     }
 
     private int buttonY(int index) {
-        return firstButtonY() + index * (buttonHeight() + 8);
+        int gap = compactLayout() ? 4 : 8;
+        return firstButtonY() + index * (buttonHeight() + gap);
     }
 
     private float animationProgress() {
@@ -189,12 +196,6 @@ public final class NexusMainMenuScreen extends Screen {
                 Math.max(2, Math.round((cardWidth - 44) * opacity)), 3, 2,
                 NexusUi.withAlpha(ACCENT, opacity));
 
-        for (int i = 0; i < 5; i++) {
-            drawMenuButton(graphics,
-                    new String[]{"SINGLEPLAYER", "MULTIPLAYER", "NEXUS MODULES",
-                            "SETTINGS", "QUIT GAME"}[i],
-                    i, mouseX, mouseY, opacity);
-        }
     }
 
     @Override
@@ -207,6 +208,12 @@ public final class NexusMainMenuScreen extends Screen {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
 
         float opacity = animationProgress();
+        for (int i = 0; i < 5; i++) {
+            drawMenuButton(graphics,
+                    new String[]{"SINGLEPLAYER", "MULTIPLAYER", "NEXUS MODULES",
+                            "SETTINGS", "QUIT GAME"}[i],
+                    i, mouseX, mouseY, opacity);
+        }
         int left = panelLeft();
         int top = panelTop();
         int bottom = top + panelHeight();
@@ -225,19 +232,26 @@ public final class NexusMainMenuScreen extends Screen {
                 NexusUi.withAlpha(MUTED, opacity), false);
         graphics.text(font, "MC 26.1.2", left + 22, bottom - 58,
                 NexusUi.withAlpha(TEXT, opacity), false);
-        graphics.text(font, "BUILD 0.4.0", left + 22, bottom - 34,
+        graphics.text(font, "BUILD 0.5.0", left + 22, bottom - 34,
                 NexusUi.withAlpha(MUTED, opacity), false);
 
-        int contentX = left + sidebar + 22;
-        graphics.text(font, "WELCOME BACK", contentX, top + 28,
-                NexusUi.withAlpha(ACCENT, opacity), true);
-        graphics.text(font, "Choose a destination", contentX, top + 48,
-                NexusUi.withAlpha(TEXT, opacity), true);
-        graphics.text(font, "Worlds, servers and client tools",
-                contentX, top + 66, NexusUi.withAlpha(MUTED, opacity), false);
-
-        graphics.text(font, "NEXUS CLIENT  •  RSHIFT FOR MODULES",
-                contentX, bottom - 27, NexusUi.withAlpha(MUTED, opacity), false);
+        if (compactLayout()) {
+            graphics.text(font, "NEXUS CLIENT", left + 14, top + 22,
+                    NexusUi.withAlpha(ACCENT, opacity), true);
+            graphics.text(font, "WORLD  •  SERVERS  •  MODULES",
+                    left + 14, bottom - 17,
+                    NexusUi.withAlpha(MUTED, opacity), false);
+        } else {
+            int contentX = left + sidebar + 22;
+            graphics.text(font, "WELCOME BACK", contentX, top + 28,
+                    NexusUi.withAlpha(ACCENT, opacity), true);
+            graphics.text(font, "Choose a destination", contentX, top + 48,
+                    NexusUi.withAlpha(TEXT, opacity), true);
+            graphics.text(font, "Worlds, servers and client tools",
+                    contentX, top + 66, NexusUi.withAlpha(MUTED, opacity), false);
+            graphics.text(font, "NEXUS CLIENT  •  RSHIFT FOR MODULES",
+                    contentX, bottom - 27, NexusUi.withAlpha(MUTED, opacity), false);
+        }
     }
 
     @Override

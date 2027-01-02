@@ -71,7 +71,7 @@ public final class TargetSelector {
 
         candidates.removeIf(entity -> {
             double distance = mc.player.distanceTo(entity);
-            if (distance > maxRange) {
+            if (distance > maxRange || !mc.player.hasLineOfSight(entity)) {
                 return true;
             }
 

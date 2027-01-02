@@ -22,8 +22,8 @@ public final class ModuleManager {
         }
 
         register(new Module(
-                "Combat Diagnostics",
-                "Display-only inspection of non-player entities in a local singleplayer test world.",
+                "Mob Focus Preview",
+                "Visual-only mob selection and yaw/pitch diagnostics in a local singleplayer test world.",
                 ModuleCategory.COMBAT
         ));
 
@@ -138,9 +138,12 @@ public final class ModuleManager {
             properties.load(input);
             for (Module module : modules) {
                 String key = "module." + module.name();
-                module.setEnabled(Boolean.parseBoolean(
-                        properties.getProperty(key, "false")
-                ));
+                String saved = properties.getProperty(key);
+                if (saved == null && module.name().equalsIgnoreCase("Mob Focus Preview")) {
+                    // Migrate the previous Combat Diagnostics toggle without losing user settings.
+                    saved = properties.getProperty("module.Combat Diagnostics", "false");
+                }
+                module.setEnabled(Boolean.parseBoolean(saved == null ? "false" : saved));
             }
         } catch (IOException exception) {
             System.err.println("[NEXUS] Could not load module settings: "

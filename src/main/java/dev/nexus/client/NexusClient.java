@@ -35,6 +35,7 @@ public final class NexusClient implements ClientModInitializer {
     public void onInitializeClient() {
         MODULES.registerDefaults();
         MODULES.loadSettings();
+        COMBAT_DIAGNOSTICS.loadSettings();
 
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
             if (screen instanceof TitleScreen) {
@@ -77,7 +78,7 @@ public final class NexusClient implements ClientModInitializer {
             TARGET_HUD.setEnabled(targetHudEnabled);
             TARGET_HUD.tick(client);
 
-            boolean diagnosticsEnabled = MODULES.find("Combat Diagnostics")
+            boolean diagnosticsEnabled = MODULES.find("Mob Focus Preview")
                     .map(Module::isEnabled)
                     .orElse(false);
 
