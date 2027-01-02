@@ -136,6 +136,18 @@ public final class NexusKeybindScreen extends Screen {
         graphics.fill(0, 0, width, height, 0xA605090C);
         NexusUi.roundedBorder(graphics, panelLeft(), panelTop(),
                 panelWidth(), panelHeight(), 14, 1, 0xFF24473D, PANEL);
+
+        List<KeybindManager.Entry> entries = NexusClient.KEYBINDS.entries();
+        int size = pageSize();
+        int start = page * size;
+        int rowHeight = compactLayout() ? 32 : 34;
+        int gap = compactLayout() ? 6 : 7;
+        int startY = panelTop() + 104;
+        for (int i = start; i < Math.min(entries.size(), start + size); i++) {
+            int y = startY + (i - start) * (rowHeight + gap);
+            NexusUi.roundedFill(graphics, panelLeft() + 10, y - 2,
+                    panelWidth() - 20, rowHeight + 4, 7, 0xD0182227);
+        }
     }
 
     @Override
@@ -165,9 +177,6 @@ public final class NexusKeybindScreen extends Screen {
         for (int i = page * size; i < Math.min(entries.size(), (page + 1) * size); i++) {
             KeybindManager.Entry entry = entries.get(i);
             int y = startY + (i - page * size) * (rowHeight + gap);
-
-            NexusUi.roundedFill(graphics, left + 10, y - 2,
-                    panelWidth() - 20, rowHeight + 4, 7, 0xD0182227);
 
             String moduleName = entry.moduleName();
             while (!moduleName.isEmpty() && font.width(moduleName) > nameWidth) {

@@ -1,6 +1,7 @@
 package dev.nexus.client.gui;
 
 import dev.nexus.client.NexusClient;
+import dev.nexus.client.hud.HudStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
