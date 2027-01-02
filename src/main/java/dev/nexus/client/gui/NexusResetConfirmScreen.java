@@ -44,7 +44,7 @@ public final class NexusResetConfirmScreen extends Screen {
         for (var module : NexusClient.MODULES.all()) {
             module.setEnabled(false);
         }
-        NexusClient.MODULES.find("FPS Counter").ifPresent(m -> m.setEnabled(true));
+        NexusClient.MODULES.find("FPS Counter").ifPresent(m -> m.setEnabled(false));
 
         NexusClient.TARGET_HUD.resetSettings();
         NexusClient.TARGET_HUD.saveSettings();
