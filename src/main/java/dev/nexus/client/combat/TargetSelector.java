@@ -1,0 +1,115 @@
+package dev.nexus.client.combat;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Selects non-player living entities for local diagnostic previews.
+ */
+public final class TargetSelector {
+    public enum TargetSort {
+        DISTANCE,
+        HEALTH,
+        ANGLE
+    }
+
+    private final Set<UUID> friendUuids = new HashSet<>();
+
+    public void addFriend(UUID uuid) {
+        if (uuid != null) {
+            friendUuids.add(uuid);
+        }
+    }
+
+    public void removeFriend(UUID uuid) {
+        if (uuid != null) {
+            friendUuids.remove(uuid);
+        }
+    }
+
+    public void clearFriends() {
+        friendUuids.clear();
+    }
+
+    public LivingEntity findTarget(
+            Minecraft mc,
+            float range,
+            float fov,
+            TargetSort sort
+    ) {
+        if (mc == null || mc.player == null || mc.level == null || range <= 0.0F) {
+            return null;
+        }
+
+        float maxRange = range;
+        float halfFov = Mth.clamp(fov, 0.0F, 360.0F) * 0.5F;
+        Vec3 eyePosition = mc.player.getEyePosition();
+        Vec3 look = mc.player.getViewVector(1.0F).normalize();
+
+        List<LivingEntity> candidates = new ArrayList<>(
+                mc.level.getEntitiesOfClass(
+                        LivingEntity.class,
+                        mc.player.getBoundingBox().inflate(maxRange),
+                        entity -> entity != mc.player
+                                && !(entity instanceof Player)
+                                && !(entity instanceof ArmorStand)
+                                && entity.isAlive()
+                                && !isFriend(mc, entity)
+                )
+        );
+
+        candidates.removeIf(entity -> {
+            double distance = mc.player.distanceTo(entity);
+            if (distance > maxRange) {
+                return true;
+            }
+
+            Vec3 offset = entity.getEyePosition().subtract(eyePosition);
+            double length = offset.length();
+            if (length < 1.0E-6) {
+                return false;
+            }
+
+            double dot = Mth.clamp(look.dot(offset.scale(1.0 / length)), -1.0, 1.0);
+            double angle = Math.toDegrees(Math.acos(dot));
+            return angle > halfFov;
+        });
+
+        TargetSort selectedSort = sort == null ? TargetSort.DISTANCE : sort;
+        Comparator<LivingEntity> comparator = switch (selectedSort) {
+            case HEALTH -> Comparator.comparingDouble(LivingEntity::getHealth);
+            case ANGLE -> Comparator.comparingDouble(entity -> getAngle(mc, entity));
+            case DISTANCE -> Comparator.comparingDouble(mc.player::distanceTo);
+        };
+
+        return candidates.stream().min(comparator).orElse(null);
+    }
+
+    private boolean isFriend(Minecraft mc, LivingEntity entity) {
+        return friendUuids.contains(entity.getUUID()) || mc.player.isAlliedTo(entity);
+    }
+
+    private double getAngle(Minecraft mc, LivingEntity entity) {
+        Vec3 look = mc.player.getViewVector(1.0F).normalize();
+        Vec3 offset = entity.getEyePosition().subtract(mc.player.getEyePosition());
+        double length = offset.length();
+
+        if (length < 1.0E-6) {
+            return 0.0;
+        }
+
+        double dot = Mth.clamp(look.dot(offset.scale(1.0 / length)), -1.0, 1.0);
+        return Math.toDegrees(Math.acos(dot));
+    }
+}
