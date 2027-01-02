@@ -1,67 +1,98 @@
 package dev.nexus.client.module;
 
+import net.minecraft.client.Minecraft;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.Properties;
 
 public final class ModuleManager {
     private final List<Module> modules = new ArrayList<>();
 
     public void registerDefaults() {
-        register(new Module(
-                "Target Inspector",
-                "Display-only diagnostics for non-player entities in a local singleplayer test world.",
-                ModuleCategory.COMBAT
-        ));
+        if (!modules.isEmpty()) {
+            return;
+        }
+
         register(new Module(
                 "Combat Diagnostics",
-                "Preview entity distance, field of view, and rotation values. No attacks or camera control.",
+                "Display-only inspection of non-player entities in a local singleplayer test world.",
                 ModuleCategory.COMBAT
         ));
 
         register(new Module(
+                "Movement Stats",
+                "Displays current horizontal movement speed in blocks per second.",
+                ModuleCategory.MOVEMENT
+        ));
+
+        register(new Module(
                 "Entity Debug",
-                "Entity inspection module placeholder for local visual testing.",
+                "Entity inspection tools for local visual and scene testing.",
                 ModuleCategory.VISUALS
         ));
         register(new Module(
                 "Block Outline",
-                "Block outline module placeholder for building and scene tests.",
+                "Block inspection display for building and local scene tests.",
                 ModuleCategory.VISUALS
         ));
 
         register(new Module(
                 "Coordinates",
-                "Player position information module.",
+                "Displays the player's current XYZ block coordinates.",
                 ModuleCategory.PLAYER
         ));
 
         register(new Module(
                 "World Info",
-                "World and dimension information module.",
+                "Displays dimension and in-game clock information.",
                 ModuleCategory.WORLD
         ));
 
         register(new Module(
                 "FPS Counter",
-                "Frame-rate display module.",
+                "Displays the current client frame rate.",
                 ModuleCategory.HUD
         ));
         register(new Module(
                 "Keystrokes",
-                "Keyboard state display module.",
+                "Displays WASD and jump key states on the HUD.",
+                ModuleCategory.HUD
+        ));
+        register(new Module(
+                "Direction",
+                "Displays the player's compass direction and view yaw.",
+                ModuleCategory.HUD
+        ));
+        register(new Module(
+                "Ping Display",
+                "Displays the connection latency when connected to a server.",
                 ModuleCategory.HUD
         ));
         register(new Module(
                 "Target HUD",
-                "Displays non-player entity health and local diagnostic information.",
+                "Displays health, distance and angle information for non-player entities in local singleplayer.",
                 ModuleCategory.HUD
+        ));
+
+        register(new Module(
+                "Session Timer",
+                "Displays elapsed time since the client session started.",
+                ModuleCategory.MISC
         ));
     }
 
     public void register(Module module) {
-        modules.add(module);
+        if (module != null && find(module.name()).isEmpty()) {
+            modules.add(module);
+        }
     }
 
     public List<Module> all() {
@@ -78,5 +109,54 @@ public final class ModuleManager {
         return modules.stream()
                 .filter(module -> module.name().equalsIgnoreCase(name))
                 .findFirst();
+    }
+
+    public void loadSettings() {
+        Path path = settingsPath();
+        if (!Files.isRegularFile(path)) {
+            return;
+        }
+
+        Properties properties = new Properties();
+        try (InputStream input = Files.newInputStream(path)) {
+            properties.load(input);
+            for (Module module : modules) {
+                String key = "module." + module.name();
+                module.setEnabled(Boolean.parseBoolean(
+                        properties.getProperty(key, "false")
+                ));
+            }
+        } catch (IOException exception) {
+            System.err.println("[NEXUS] Could not load module settings: "
+                    + exception.getMessage());
+        }
+    }
+
+    public void saveSettings() {
+        Path path = settingsPath();
+        Properties properties = new Properties();
+
+        for (Module module : modules) {
+            properties.setProperty(
+                    "module." + module.name(),
+                    Boolean.toString(module.isEnabled())
+            );
+        }
+
+        try {
+            Files.createDirectories(path.getParent());
+            try (OutputStream output = Files.newOutputStream(path)) {
+                properties.store(output, "NEXUS module settings");
+            }
+        } catch (IOException exception) {
+            System.err.println("[NEXUS] Could not save module settings: "
+                    + exception.getMessage());
+        }
+    }
+
+    private Path settingsPath() {
+        return Minecraft.getInstance().gameDirectory.toPath()
+                .resolve("config")
+                .resolve("nexus-modules.properties");
     }
 }

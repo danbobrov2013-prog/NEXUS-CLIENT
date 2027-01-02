@@ -1,0 +1,222 @@
+package dev.nexus.client.hud;
+
+import dev.nexus.client.NexusClient;
+import dev.nexus.client.module.Module;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.Level;
+
+import java.util.Locale;
+
+/**
+ * Lightweight NEXUS information widgets.
+ * These widgets only display local player/client state.
+ */
+public final class NexusHudFeatures {
+    private static final int ACCENT = 0xFF35E69A;
+    private static final int TEXT = 0xFFF1F7F4;
+    private static final int MUTED = 0xFFB0C0BA;
+    private static final int KEY_ON = 0xD51B5944;
+    private static final int KEY_OFF = 0xC9182226;
+
+    private static final long SESSION_START_NANOS = System.nanoTime();
+
+    private NexusHudFeatures() {}
+
+    public static void register() {
+        HudElementRegistry.addLast(id("fps"), NexusHudFeatures::renderFps);
+        HudElementRegistry.addLast(id("coordinates"), NexusHudFeatures::renderCoordinates);
+        HudElementRegistry.addLast(id("movement_stats"), NexusHudFeatures::renderMovementStats);
+        HudElementRegistry.addLast(id("world_info"), NexusHudFeatures::renderWorldInfo);
+        HudElementRegistry.addLast(id("keystrokes"), NexusHudFeatures::renderKeystrokes);
+        HudElementRegistry.addLast(id("direction"), NexusHudFeatures::renderDirection);
+        HudElementRegistry.addLast(id("ping"), NexusHudFeatures::renderPing);
+        HudElementRegistry.addLast(id("session_timer"), NexusHudFeatures::renderSessionTimer);
+    }
+
+    private static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(NexusClient.MOD_ID, path);
+    }
+
+    private static boolean enabled(String name) {
+        return NexusClient.MODULES.find(name)
+                .map(Module::isEnabled)
+                .orElse(false);
+    }
+
+    private static Minecraft client() {
+        return Minecraft.getInstance();
+    }
+
+    private static void draw(
+            GuiGraphicsExtractor graphics,
+            String text,
+            int x,
+            int y,
+            int color
+    ) {
+        graphics.text(client().font, text, x, y, color, true);
+    }
+
+    private static void renderFps(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+        Minecraft mc = client();
+        if (enabled("FPS Counter")) {
+            draw(graphics, "NEXUS  " + mc.getFps() + " FPS", 8, 8, ACCENT);
+        }
+    }
+
+    private static void renderCoordinates(
+            GuiGraphicsExtractor graphics,
+            DeltaTracker deltaTracker
+    ) {
+        Minecraft mc = client();
+        if (!enabled("Coordinates") || mc.player == null) {
+            return;
+        }
+
+        var pos = mc.player.blockPosition();
+        draw(graphics,
+                String.format(Locale.ROOT, "XYZ  %d  %d  %d",
+                        pos.getX(), pos.getY(), pos.getZ()),
+                8, 21, TEXT);
+    }
+
+    private static void renderMovementStats(
+            GuiGraphicsExtractor graphics,
+            DeltaTracker deltaTracker
+    ) {
+        Minecraft mc = client();
+        if (!enabled("Movement Stats") || mc.player == null) {
+            return;
+        }
+
+        var velocity = mc.player.getDeltaMovement();
+        double bps = Math.sqrt(
+                velocity.x * velocity.x + velocity.z * velocity.z
+        ) * 20.0;
+
+        draw(graphics, String.format(Locale.ROOT, "SPEED  %.2f BPS", bps),
+                8, 34, TEXT);
+    }
+
+    private static void renderWorldInfo(
+            GuiGraphicsExtractor graphics,
+            DeltaTracker deltaTracker
+    ) {
+        Minecraft mc = client();
+        if (!enabled("World Info") || mc.level == null) {
+            return;
+        }
+
+        String dimension;
+        if (mc.level.dimension().equals(Level.OVERWORLD)) {
+            dimension = "OVERWORLD";
+        } else if (mc.level.dimension().equals(Level.NETHER)) {
+            dimension = "NETHER";
+        } else if (mc.level.dimension().equals(Level.END)) {
+            dimension = "THE END";
+        } else {
+            dimension = "CUSTOM";
+        }
+
+        long dayTime = Math.floorMod(mc.level.getDayTime(), 24000L);
+        int hour = (int) (((dayTime / 1000L) + 6L) % 24L);
+        int minute = (int) ((dayTime % 1000L) * 60L / 1000L);
+
+        draw(graphics,
+                String.format(Locale.ROOT, "%s  •  %02d:%02d",
+                        dimension, hour, minute),
+                8, 47, MUTED);
+    }
+
+    private static void renderKeystrokes(
+            GuiGraphicsExtractor graphics,
+            DeltaTracker deltaTracker
+    ) {
+        Minecraft mc = client();
+        if (!enabled("Keystrokes") || mc.player == null) {
+            return;
+        }
+
+        int x = 8;
+        int y = 80;
+        drawKey(graphics, x + 22, y, 20, 18, "W", mc.options.keyUp.isDown());
+        drawKey(graphics, x, y + 21, 20, 18, "A", mc.options.keyLeft.isDown());
+        drawKey(graphics, x + 22, y + 21, 20, 18, "S", mc.options.keyDown.isDown());
+        drawKey(graphics, x + 44, y + 21, 20, 18, "D", mc.options.keyRight.isDown());
+        drawKey(graphics, x, y + 42, 64, 15, "SPACE", mc.options.keyJump.isDown());
+    }
+
+    private static void drawKey(
+            GuiGraphicsExtractor graphics,
+            int x,
+            int y,
+            int width,
+            int height,
+            String label,
+            boolean pressed
+    ) {
+        graphics.fill(x, y, x + width, y + height, pressed ? KEY_ON : KEY_OFF);
+        graphics.fill(x, y, x + width, y + 1, pressed ? ACCENT : 0xFF35413E);
+        int textX = x + Math.max(2, (width - client().font.width(label)) / 2);
+        int textY = y + Math.max(2, (height - 9) / 2);
+        graphics.text(client().font, label, textX, textY,
+                pressed ? TEXT : MUTED, true);
+    }
+
+    private static void renderDirection(
+            GuiGraphicsExtractor graphics,
+            DeltaTracker deltaTracker
+    ) {
+        Minecraft mc = client();
+        if (!enabled("Direction") || mc.player == null) {
+            return;
+        }
+
+        String[] compass = {"S", "SW", "W", "NW", "N", "NE", "E", "SE"};
+        int index = Math.floorMod(Math.round(mc.player.getYRot() / 45.0F), 8);
+        draw(graphics,
+                String.format(Locale.ROOT, "FACING  %s  •  YAW %.1f°",
+                        compass[index], mc.player.getYRot()),
+                8, 60, TEXT);
+    }
+
+    private static void renderPing(
+            GuiGraphicsExtractor graphics,
+            DeltaTracker deltaTracker
+    ) {
+        Minecraft mc = client();
+        if (!enabled("Ping Display") || mc.player == null || mc.getConnection() == null) {
+            return;
+        }
+
+        var playerInfo = mc.getConnection().getPlayerInfo(mc.player.getUUID());
+        if (playerInfo != null) {
+            draw(graphics, "PING  " + playerInfo.getLatency() + " MS",
+                    8, 73, MUTED);
+        }
+    }
+
+    private static void renderSessionTimer(
+            GuiGraphicsExtractor graphics,
+            DeltaTracker deltaTracker
+    ) {
+        if (!enabled("Session Timer")) {
+            return;
+        }
+
+        long elapsed = Math.max(0L,
+                (System.nanoTime() - SESSION_START_NANOS) / 1_000_000_000L);
+        long hours = elapsed / 3600L;
+        long minutes = (elapsed % 3600L) / 60L;
+        long seconds = elapsed % 60L;
+
+        draw(graphics,
+                String.format(Locale.ROOT, "SESSION  %02d:%02d:%02d",
+                        hours, minutes, seconds),
+                8, 86, TEXT);
+    }
+}

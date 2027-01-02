@@ -71,7 +71,7 @@ public final class TargetInspectorModule {
             Identifier.fromNamespaceAndPath("nexus", "target_hud");
 
     private static final int PANEL = 0xD9101420;
-    private static final int ACCENT = 0xFF8B6CFF;
+    private static final int ACCENT = 0xFF35E69A;
     private static final int TEXT = 0xFFF2F3FA;
     private static final int MUTED = 0xFFADB5C8;
     private static final int BAR_BACKGROUND = 0xFF30384A;

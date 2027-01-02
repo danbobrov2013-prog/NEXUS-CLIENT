@@ -3,8 +3,9 @@ package dev.nexus.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.nexus.client.combat.KillAuraModule;
 import dev.nexus.client.combat.TargetInspectorModule;
-import dev.nexus.client.gui.NexusScreen;
 import dev.nexus.client.gui.NexusMainMenuScreen;
+import dev.nexus.client.gui.NexusScreen;
+import dev.nexus.client.hud.NexusHudFeatures;
 import dev.nexus.client.module.Module;
 import dev.nexus.client.module.ModuleManager;
 import net.fabricmc.api.ClientModInitializer;
@@ -32,8 +33,8 @@ public final class NexusClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         MODULES.registerDefaults();
+        MODULES.loadSettings();
 
-        // Replace the vanilla title screen with the NEXUS-branded entry screen.
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
             if (screen instanceof TitleScreen) {
                 client.execute(() -> {
@@ -43,8 +44,10 @@ public final class NexusClient implements ClientModInitializer {
                 });
             }
         });
+
         TARGET_HUD.loadSettings();
         TARGET_HUD.registerHud();
+        NexusHudFeatures.register();
 
         KeyMapping.Category category = KeyMapping.Category.register(
                 Identifier.fromNamespaceAndPath(MOD_ID, "main")

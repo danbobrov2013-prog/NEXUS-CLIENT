@@ -14,8 +14,8 @@ import org.lwjgl.glfw.GLFW;
  */
 public final class HudEditorScreen extends Screen {
     private static final int BACKGROUND = 0xB9000000;
-    private static final int PANEL = 0xF0181B27;
-    private static final int ACCENT = 0xFF8B6CFF;
+    private static final int PANEL = 0xF012191D;
+    private static final int ACCENT = 0xFF35E69A;
     private static final int TEXT = 0xFFF2F3FA;
     private static final int MUTED = 0xFFADB5C8;
 
