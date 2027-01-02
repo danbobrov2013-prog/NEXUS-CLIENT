@@ -29,6 +29,7 @@ public final class NexusClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         MODULES.registerDefaults();
+        TARGET_HUD.loadSettings();
         TARGET_HUD.registerHud();
 
         KeyMapping.Category category = KeyMapping.Category.register(
