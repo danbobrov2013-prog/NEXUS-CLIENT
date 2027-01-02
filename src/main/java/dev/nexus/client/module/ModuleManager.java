@@ -23,7 +23,7 @@ public final class ModuleManager {
 
         register(new Module(
                 "KillAura",
-                "Selects visible player or mob targets, applies configurable rotation and range-checked attacks.",
+                "Local singleplayer target and critical-timing test module.",
                 ModuleCategory.COMBAT
         ));
 
@@ -45,13 +45,13 @@ public final class ModuleManager {
 
         register(new Module(
                 "Mob ESP",
-                "Boxes, labels, health bars and tracers for visible mobs.",
+                "Local entity overlay with optional singleplayer through-wall rendering.",
                 ModuleCategory.VISUALS
         ));
 
         register(new Module(
                 "Player ESP",
-                "Boxes, labels, health bars and tracers for visible player entities.",
+                "Local player overlay with optional singleplayer through-wall rendering.",
                 ModuleCategory.VISUALS
         ));
         register(new Module(
