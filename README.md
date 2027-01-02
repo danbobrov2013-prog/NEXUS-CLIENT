@@ -17,11 +17,11 @@ A client-side Fabric customization project for Minecraft Java 26.1.2.
 - Dark custom ClickGUI with NEXUS branding
 - Visuals, HUD, Player and World categories
 - Module registry and local ON/OFF state
-- Target Inspector HUD for local singleplayer entity diagnostics
+- NEXUS Target HUD with health bar, distance, view angle, and display-only yaw/pitch diagnostics
 - Combat Diagnostics module: non-player entity selection, distance/FOV sorting, and display-only yaw/pitch preview
 - GitHub Actions build workflow
 
-Combat Diagnostics does not attack entities or modify the player camera. It is restricted to local singleplayer worlds and excludes player entities.
+Target HUD and Combat Diagnostics are limited to local singleplayer entity diagnostics and exclude player entities. They do not attack entities, modify the player camera, or send interaction packets.
 
 ## Build
 Use JDK 25 and Gradle 9.4 or newer:
