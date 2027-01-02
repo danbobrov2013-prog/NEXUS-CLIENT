@@ -7,6 +7,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
@@ -142,7 +143,8 @@ public final class KillAuraModule {
         long delay = 1000L / Math.max(cps, 1);
         if (now - lastAttackMs < delay) return;
 
-        if (mc.player.getAttackStrengthScale(0.5F) < 0.95F) return;
+        float requiredCooldown = smartCrits ? 0.848F : 0.95F;
+        if (mc.player.getAttackStrengthScale(0.5F) < requiredCooldown) return;
 
         for (int i = 0; i < targets.size(); i++) {
             int idx = (attackCursor + i) % targets.size();
@@ -168,7 +170,7 @@ public final class KillAuraModule {
 
     private void tryStartCriticalJump(Minecraft mc, boolean hasTarget) {
         Player player = mc.player;
-        if (player.getAttackStrengthScale(0.5F) < 0.95F) return;
+        if (player.getAttackStrengthScale(0.5F) < 0.848F) return;
 
         boolean canJump = CriticalHitGate.shouldStartJump(
                 mc.hasSingleplayerServer(),
@@ -177,7 +179,10 @@ public final class KillAuraModule {
                 player.isInWater(),
                 player.onClimbable(),
                 player.isPassenger(),
-                player.isFallFlying()
+                player.isFallFlying(),
+                player.hasEffect(MobEffects.SLOW_FALLING),
+                player.hasEffect(MobEffects.BLINDNESS),
+                player.hasEffect(MobEffects.LEVITATION)
         );
         if (!canJump) return;
 
@@ -199,7 +204,10 @@ public final class KillAuraModule {
                 player.onClimbable(),
                 player.isPassenger(),
                 player.isFallFlying(),
-                player.isSprinting()
+                player.isSprinting(),
+                player.hasEffect(MobEffects.SLOW_FALLING),
+                player.hasEffect(MobEffects.BLINDNESS),
+                player.hasEffect(MobEffects.LEVITATION)
         );
     }
 
