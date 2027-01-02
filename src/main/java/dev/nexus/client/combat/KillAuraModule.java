@@ -1,16 +1,13 @@
 package dev.nexus.client.combat;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.registry.tag.ItemTags;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.BowItem;
-import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.phys.Vec3;
 
 import java.io.IOException;
@@ -172,13 +169,14 @@ public final class KillAuraModule {
         ItemStack stack = p.getMainHandItem();
         if (stack.isEmpty()) return false;
 
-        // В 26.1.2 SwordItem удалён — проверяем по тегам предметов
+        // 26.1.2: SwordItem/AxeItem удалены, проверяем через теги предметов
         if (stack.is(ItemTags.SWORDS)) return true;
         if (stack.is(ItemTags.AXES)) return true;
+        if (stack.is(ItemTags.TRIDENT_ENCHANTABLE)) return true;
+        if (stack.is(ItemTags.BOW_ENCHANTABLE)) return true;
+        if (stack.is(ItemTags.CROSSBOW_ENCHANTABLE)) return true;
 
-        return stack.getItem() instanceof TridentItem
-                || stack.getItem() instanceof BowItem
-                || stack.getItem() instanceof CrossbowItem;
+        return false;
     }
 
     public void setEnabled(boolean enabled) {
