@@ -3,7 +3,7 @@ package dev.nexus.client.module;
 public enum ModuleCategory {
     COMBAT("Combat"),
     MOVEMENT("Movement"),
-    VISUALS("Render"),
+    VISUALS("Visuals"),
     PLAYER("Player"),
     WORLD("World"),
     HUD("HUD"),

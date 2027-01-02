@@ -7,7 +7,7 @@ public final class QoLModules {
     public final ZoomModule zoom = new ZoomModule();
     public final FullbrightModule fullbright = new FullbrightModule();
     public final AutoToolModule autoTool = new AutoToolModule();
-    public final SprintModule sprint = new SprintModule();
+    public final AutoSprintModule sprint = new AutoSprintModule();
 
     private QoLModules() {}
 

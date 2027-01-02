@@ -1121,7 +1121,7 @@ public final class NexusScreen extends Screen {
                         contentLeft(), top + 58, TEXT, false);
             }
         } else {
-            graphics.text(font, "LOCAL WORLD  •  BUILD 0.9.0",
+            graphics.text(font, "LOCAL WORLD  •  BUILD " + NexusClient.VERSION + "",
                     contentLeft(), top + 18, MUTED, false);
             graphics.text(font, "MODULE LIBRARY", contentLeft(), top + 67, TEXT, true);
             graphics.text(font, selectedCategory.title().toUpperCase(Locale.ROOT),

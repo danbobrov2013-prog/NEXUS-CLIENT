@@ -33,7 +33,7 @@ import org.slf4j.LoggerFactory;
 
 public final class NexusClient implements ClientModInitializer {
     public static final String MOD_ID = "nexus";
-    public static final String VERSION = "0.9.0";
+    public static final String VERSION = "0.9.1";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
     public static final ModuleManager MODULES = new ModuleManager();
@@ -54,7 +54,7 @@ public final class NexusClient implements ClientModInitializer {
         MODULES.registerDefaults();
         MODULES.register(new Module("Fullbright", "Brightness override for local visual testing.", dev.nexus.client.module.ModuleCategory.MISC));
         MODULES.register(new Module("Auto Tool", "Selects a useful hotbar tool while mining in singleplayer.", dev.nexus.client.module.ModuleCategory.MISC));
-        MODULES.register(new Module("Sprint", "Convenience sprint toggle for local movement tests.", dev.nexus.client.module.ModuleCategory.MISC));
+        MODULES.register(new Module("Sprint", "Auto sprint while moving forward in a local singleplayer test world.", dev.nexus.client.module.ModuleCategory.MOVEMENT));
         MODULES.loadSettings();
         KEYBINDS = new KeybindManager(MODULES);
         PROFILES = new ProfileManager(MODULES);
