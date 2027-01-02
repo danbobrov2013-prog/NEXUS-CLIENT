@@ -4,6 +4,8 @@ import dev.nexus.client.NexusClient;
 import dev.nexus.client.config.ClientConfig;
 import dev.nexus.client.config.ThemeManager;
 import dev.nexus.client.hud.HudManager;
+import dev.nexus.client.hud.elements.ItemCounterElement;
+import dev.nexus.client.visual.MobRadarRenderer;
 import dev.nexus.client.qol.QoLModules;
 import dev.nexus.client.ui.ToastManager;
 import dev.nexus.client.visual.EspRenderer;
@@ -44,6 +46,16 @@ public final class NexusResetConfirmScreen extends Screen {
         }
         NexusClient.MODULES.find("FPS Counter").ifPresent(m -> m.setEnabled(true));
 
+        NexusClient.TARGET_HUD.resetSettings();
+        NexusClient.TARGET_HUD.saveSettings();
+        MobRadarRenderer.setRange(32);
+        MobRadarRenderer.setSize(48);
+        MobRadarRenderer.setShowDistance(true);
+        HudManager.INSTANCE.getById("items")
+                .filter(ItemCounterElement.class::isInstance)
+                .map(ItemCounterElement.class::cast)
+                .ifPresent(items -> items.setConfiguredItems("arrow,food,totem_of_undying"));
+
         if (NexusClient.KEYBINDS != null) {
             for (var entry : NexusClient.KEYBINDS.entries()) NexusClient.KEYBINDS.clear(entry.moduleName());
         }
@@ -64,6 +76,9 @@ public final class NexusResetConfirmScreen extends Screen {
         NexusClient.MODULES.saveSettings();
         if (NexusClient.KEYBINDS != null) NexusClient.KEYBINDS.saveSettings();
         HudManager.INSTANCE.save();
+        if (NexusClient.CONFIG_PROFILES != null) {
+            NexusClient.CONFIG_PROFILES.saveProfile("default");
+        }
 
         ToastManager.INSTANCE.push("NEXUS reset to defaults");
         Minecraft.getInstance().setScreen(parent);
