@@ -1,163 +1,121 @@
 package dev.nexus.client.movement;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ServerData;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Properties;
 
-/**
- * Selects a local movement-test profile.
- * Multiplayer sessions always resolve to Off; server names and addresses
- * are never inspected or stored.
- */
-public final class ServerProfileManager {
+public class ServerProfileManager {
     private static final ServerProfileManager INSTANCE = new ServerProfileManager();
 
-    private boolean allowSpiderInSingleplayer = true;
-    private boolean allowNoClipInSingleplayer = true;
-    private boolean localWorldActive;
-    private String activeServerKey = "unknown";
+    private final Map<String, Profile> profiles = new HashMap<>();
     private Profile activeProfile = Profile.defaultProfile();
+    private String activeServerKey = "unknown";
 
-    public static ServerProfileManager get() {
-        return INSTANCE;
-    }
+    public static ServerProfileManager get() { return INSTANCE; }
 
     private ServerProfileManager() {
+        // Дефолтные маски. IP/имя сравниваются по подстроке в нижнем регистре.
+        profiles.put("localhost",   new Profile("Vanilla", "Client"));
+        profiles.put("127.0.0.1",   new Profile("Vanilla", "Client"));
+        profiles.put("2b2t",        new Profile("Vanilla", "Client"));
+        profiles.put("anarchy",     new Profile("Vanilla", "Client"));
+        profiles.put("funtime",     new Profile("Matrix",  "Client"));
+        profiles.put("reallyworld", new Profile("Vulcan",  "Client"));
         loadSettings();
     }
 
     public void onJoin(Minecraft mc) {
-        localWorldActive = mc != null && mc.hasSingleplayerServer();
-        activeServerKey = localWorldActive ? "singleplayer" : "multiplayer";
-        refreshProfile();
-    }
+        if (mc == null || mc.getConnection() == null) return;
 
-    public void onLeave() {
-        localWorldActive = false;
-        activeServerKey = "unknown";
-        refreshProfile();
-    }
-
-    public void refresh(Minecraft mc) {
-        boolean local = mc != null && mc.player != null && mc.hasSingleplayerServer();
-        if (local != localWorldActive) {
-            localWorldActive = local;
-            activeServerKey = local ? "singleplayer" : (mc != null && mc.player != null
-                    ? "multiplayer" : "unknown");
-            refreshProfile();
-        }
-    }
-
-    public String getSpiderMode() {
-        return activeProfile.spiderMode;
-    }
-
-    public String getNoClipMode() {
-        return activeProfile.noClipMode;
-    }
-
-    public String getActiveServerKey() {
-        return activeServerKey;
-    }
-
-    public Profile getActiveProfile() {
-        return activeProfile;
-    }
-
-    public boolean isAllowSpiderInSingleplayer() {
-        return allowSpiderInSingleplayer;
-    }
-
-    public void setAllowSpiderInSingleplayer(boolean value) {
-        allowSpiderInSingleplayer = value;
-        refreshProfile();
-        saveSettings();
-    }
-
-    public boolean isAllowNoClipInSingleplayer() {
-        return allowNoClipInSingleplayer;
-    }
-
-    public void setAllowNoClipInSingleplayer(boolean value) {
-        allowNoClipInSingleplayer = value;
-        refreshProfile();
-        saveSettings();
-    }
-
-    private void refreshProfile() {
-        if (!localWorldActive) {
-            activeProfile = Profile.defaultProfile();
+        ServerData data = mc.getConnection().getServerData();
+        if (data == null) {
+            activeServerKey = "localhost";
+            activeProfile = new Profile("Vanilla", "Client");
             return;
         }
 
-        activeProfile = new Profile(
-                allowSpiderInSingleplayer ? "Local" : "Off",
-                allowNoClipInSingleplayer ? "LocalOnly" : "Off",
-                true
-        );
-    }
+        String ip = data.ip == null ? "" : data.ip.toLowerCase();
+        String name = data.name == null ? "" : data.name.toLowerCase();
+        activeServerKey = ip;
 
-    public void loadSettings() {
-        Path path = settingsPath();
-        if (!Files.isRegularFile(path)) return;
-
-        Properties properties = new Properties();
-        try (InputStream input = Files.newInputStream(path)) {
-            properties.load(input);
-            allowSpiderInSingleplayer = Boolean.parseBoolean(
-                    properties.getProperty("allowSpiderInSingleplayer", "true"));
-            allowNoClipInSingleplayer = Boolean.parseBoolean(
-                    properties.getProperty("allowNoClipInSingleplayer", "true"));
-            refreshProfile();
-        } catch (IOException exception) {
-            System.err.println("[NEXUS] Could not load local movement profile: "
-                    + exception.getMessage());
-        }
-    }
-
-    public void saveSettings() {
-        Properties properties = new Properties();
-        properties.setProperty("allowSpiderInSingleplayer",
-                Boolean.toString(allowSpiderInSingleplayer));
-        properties.setProperty("allowNoClipInSingleplayer",
-                Boolean.toString(allowNoClipInSingleplayer));
-
-        Path path = settingsPath();
-        try {
-            Files.createDirectories(path.getParent());
-            try (OutputStream output = Files.newOutputStream(path)) {
-                properties.store(output, "NEXUS local movement test profile");
+        for (Map.Entry<String, Profile> e : profiles.entrySet()) {
+            String key = e.getKey().toLowerCase();
+            if (ip.contains(key) || name.contains(key)) {
+                activeProfile = e.getValue();
+                return;
             }
-        } catch (IOException exception) {
-            System.err.println("[NEXUS] Could not save local movement profile: "
-                    + exception.getMessage());
         }
+
+        // Неизвестный сервер: консервативно Vanilla + Client
+        activeProfile = new Profile("Vanilla", "Client");
     }
 
-    private static Path settingsPath() {
+    public void onLeave() {
+        activeProfile = Profile.defaultProfile();
+        activeServerKey = "unknown";
+    }
+
+    public String getSpiderMode() { return activeProfile.spiderMode; }
+    public String getNoClipMode() { return activeProfile.noClipMode; }
+    public String getActiveServerKey() { return activeServerKey; }
+    public Profile getActiveProfile() { return activeProfile; }
+
+    private Path settingsPath() {
         return Minecraft.getInstance().gameDirectory.toPath()
                 .resolve("config")
                 .resolve("nexus-server-profiles.properties");
     }
 
+    public void loadSettings() {
+        Path path = settingsPath();
+        if (!Files.isRegularFile(path)) return;
+        Properties p = new Properties();
+        try (InputStream in = Files.newInputStream(path)) {
+            p.load(in);
+            for (String key : p.stringPropertyNames()) {
+                String val = p.getProperty(key);
+                String[] parts = val.split(",");
+                if (parts.length == 2) {
+                    profiles.put(key.toLowerCase(),
+                            new Profile(parts[0].trim(), parts[1].trim()));
+                }
+            }
+        } catch (IOException ignored) {}
+    }
+
+    public void saveSettings() {
+        Properties p = new Properties();
+        for (Map.Entry<String, Profile> e : profiles.entrySet()) {
+            p.setProperty(e.getKey(), e.getValue().spiderMode + "," + e.getValue().noClipMode);
+        }
+        Path path = settingsPath();
+        try {
+            Files.createDirectories(path.getParent());
+            try (OutputStream out = Files.newOutputStream(path)) {
+                p.store(out, "mask=spiderMode,noClipMode");
+            }
+        } catch (IOException ignored) {}
+    }
+
     public static final class Profile {
         public final String spiderMode;
         public final String noClipMode;
-        public final boolean localOnly;
 
-        public Profile(String spiderMode, String noClipMode, boolean localOnly) {
+        public Profile(String spiderMode, String noClipMode) {
             this.spiderMode = spiderMode;
             this.noClipMode = noClipMode;
-            this.localOnly = localOnly;
         }
 
         public static Profile defaultProfile() {
-            return new Profile("Off", "Off", false);
+            return new Profile("Vanilla", "Client");
         }
     }
 }
