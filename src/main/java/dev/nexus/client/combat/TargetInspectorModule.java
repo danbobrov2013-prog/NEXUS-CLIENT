@@ -5,8 +5,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
-import net.minecraft.client.Minecraft;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
@@ -14,7 +15,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 
 /**
  * Singleplayer-only target information HUD.
@@ -25,6 +25,28 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 public final class TargetInspectorModule {
     public enum TargetSort {
         DISTANCE, HEALTH, ANGLE
+    }
+
+    public enum HudAnchor {
+        TOP_LEFT("TOP LEFT"),
+        TOP_RIGHT("TOP RIGHT"),
+        BOTTOM_LEFT("BOTTOM LEFT"),
+        BOTTOM_RIGHT("BOTTOM RIGHT");
+
+        private final String label;
+
+        HudAnchor(String label) {
+            this.label = label;
+        }
+
+        public String label() {
+            return label;
+        }
+
+        public HudAnchor next() {
+            HudAnchor[] values = values();
+            return values[(ordinal() + 1) % values.length];
+        }
     }
 
     public record TargetSnapshot(
@@ -46,9 +68,15 @@ public final class TargetInspectorModule {
     private static final int MUTED = 0xFFADB5C8;
     private static final int BAR_BACKGROUND = 0xFF30384A;
 
-    private float range = 6.0F;
-    private float fov = 180.0F;
-    private TargetSort sort = TargetSort.DISTANCE;
+    private static final float DEFAULT_RANGE = 6.0F;
+    private static final float DEFAULT_FOV = 180.0F;
+    private static final TargetSort DEFAULT_SORT = TargetSort.DISTANCE;
+    private static final HudAnchor DEFAULT_ANCHOR = HudAnchor.TOP_LEFT;
+
+    private float range = DEFAULT_RANGE;
+    private float fov = DEFAULT_FOV;
+    private TargetSort sort = DEFAULT_SORT;
+    private HudAnchor hudAnchor = DEFAULT_ANCHOR;
     private boolean enabled;
     private TargetSnapshot snapshot;
 
@@ -67,12 +95,40 @@ public final class TargetInspectorModule {
         this.range = Mth.clamp(range, 1.0F, 16.0F);
     }
 
+    public float getRange() {
+        return range;
+    }
+
     public void setFov(float fov) {
         this.fov = Mth.clamp(fov, 10.0F, 360.0F);
     }
 
+    public float getFov() {
+        return fov;
+    }
+
     public void setSort(TargetSort sort) {
-        this.sort = sort == null ? TargetSort.DISTANCE : sort;
+        this.sort = sort == null ? DEFAULT_SORT : sort;
+    }
+
+    public TargetSort getSort() {
+        return sort;
+    }
+
+    public void setHudAnchor(HudAnchor hudAnchor) {
+        this.hudAnchor = hudAnchor == null ? DEFAULT_ANCHOR : hudAnchor;
+    }
+
+    public HudAnchor getHudAnchor() {
+        return hudAnchor;
+    }
+
+    public void resetSettings() {
+        range = DEFAULT_RANGE;
+        fov = DEFAULT_FOV;
+        sort = DEFAULT_SORT;
+        hudAnchor = DEFAULT_ANCHOR;
+        snapshot = null;
     }
 
     public Optional<TargetSnapshot> getSnapshot() {
@@ -161,10 +217,21 @@ public final class TargetInspectorModule {
         }
 
         Minecraft client = Minecraft.getInstance();
-        int x = 8;
-        int y = 8;
         int width = 190;
         int height = 80;
+        int margin = 8;
+        int screenWidth = client.getWindow().getGuiScaledWidth();
+        int screenHeight = client.getWindow().getGuiScaledHeight();
+
+        int x = switch (hudAnchor) {
+            case TOP_LEFT, BOTTOM_LEFT -> margin;
+            case TOP_RIGHT, BOTTOM_RIGHT -> Math.max(margin, screenWidth - width - margin);
+        };
+        int y = switch (hudAnchor) {
+            case TOP_LEFT, TOP_RIGHT -> margin;
+            case BOTTOM_LEFT, BOTTOM_RIGHT -> Math.max(margin, screenHeight - height - margin);
+        };
+
         int innerWidth = width - 16;
 
         graphics.fill(x, y, x + width, y + height, PANEL);
