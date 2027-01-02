@@ -69,7 +69,7 @@ A client-side Fabric utility client for Minecraft Java 26.1.2.
 - Settings persist to `config/nexus-killaura.properties`; the module does not run on multiplayer servers.
 
 ## Diagnostic scope
-KillAura and Target HUD inspect non-player entities only in local singleplayer. They do not attack entities, change camera rotation, or send interaction packets. Block Outline remains a vanilla-style utility placeholder.
+KillAura is restricted to an integrated singleplayer world. It uses Minecraft's vanilla entity-interaction range and attack cooldown. The separate Target HUD remains informational and does not perform attacks or change camera rotation. Block Outline remains a vanilla-style utility placeholder.
 
 ## XRay compatibility
 The unsupported XRay renderer hook has been removed. The compatibility controller remains inert and does not filter block rendering.
