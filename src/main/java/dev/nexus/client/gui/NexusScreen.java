@@ -82,6 +82,7 @@ public final class NexusScreen extends Screen {
     private double categorySwipeLastY;
     private int categorySwipeStartIndex;
     private boolean genericModuleSettings;
+    private boolean movementSettings;
     private Module longPressModule;
     private long longPressStartedAt;
     private int longPressStartX;
@@ -320,6 +321,114 @@ public final class NexusScreen extends Screen {
         Minecraft.getInstance().setScreen(new NexusToolsScreen(this));
     }
 
+    private void addMovementSettingsWidgets(int top) {
+        if (selectedModule == null) return;
+
+        int x = compactLayout() ? contentLeft() + 8 : detailsLeft() + 12;
+        int buttonX = compactLayout()
+                ? contentLeft() + contentWidth() - 74
+                : x + Math.max(108, detailsWidth() - 91);
+        boolean spider = selectedModule.name().equalsIgnoreCase("Spider");
+        int row1 = top + (compactLayout() ? 80 : 136);
+        int row2 = top + (compactLayout() ? 110 : 180);
+        int row3 = top + (compactLayout() ? 140 : 224);
+        int row4 = top + (compactLayout() ? 170 : 268);
+        int row5 = top + (compactLayout() ? 200 : 312);
+
+        if (spider) {
+            addToggleButton("AUTO LOCAL PROFILE", x, row1,
+                    NexusClient.SPIDER.isAutoMode(),
+                    () -> NexusClient.SPIDER.setAutoMode(!NexusClient.SPIDER.isAutoMode()));
+            addStyledButton("MODE: " + NexusClient.SPIDER.getMode().toUpperCase(Locale.ROOT),
+                    x, row2, Math.max(112, buttonX - x - 8), 28,
+                    ButtonKind.ACTION, false, accent(), () -> {
+                        NexusClient.SPIDER.setMode(
+                                "Local".equals(NexusClient.SPIDER.getMode()) ? "Off" : "Local");
+                        rebuildNexusWidgets();
+                    });
+            addSettingButton("-", buttonX, row3, () -> {
+                NexusClient.SPIDER.setClimbSpeed(NexusClient.SPIDER.getClimbSpeed() - 0.05F);
+                rebuildNexusWidgets();
+            });
+            addSettingButton("+", buttonX + 34, row3, () -> {
+                NexusClient.SPIDER.setClimbSpeed(NexusClient.SPIDER.getClimbSpeed() + 0.05F);
+                rebuildNexusWidgets();
+            });
+        } else {
+            addToggleButton("AUTO LOCAL PROFILE", x, row1,
+                    NexusClient.NOCLIP.isAutoMode(),
+                    () -> NexusClient.NOCLIP.setAutoMode(!NexusClient.NOCLIP.isAutoMode()));
+            addStyledButton("MODE: " + NexusClient.NOCLIP.getMode().toUpperCase(Locale.ROOT),
+                    x, row2, Math.max(112, buttonX - x - 8), 28,
+                    ButtonKind.ACTION, false, accent(), () -> {
+                        NexusClient.NOCLIP.setMode(
+                                "LocalOnly".equals(NexusClient.NOCLIP.getMode()) ? "Off" : "LocalOnly");
+                        rebuildNexusWidgets();
+                    });
+            addSettingButton("-", buttonX, row3, () -> {
+                NexusClient.NOCLIP.setSpeed(NexusClient.NOCLIP.getSpeed() - 0.1F);
+                rebuildNexusWidgets();
+            });
+            addSettingButton("+", buttonX + 34, row3, () -> {
+                NexusClient.NOCLIP.setSpeed(NexusClient.NOCLIP.getSpeed() + 0.1F);
+                rebuildNexusWidgets();
+            });
+            addSettingButton("-", buttonX, row4, () -> {
+                NexusClient.NOCLIP.setVerticalBoost(NexusClient.NOCLIP.getVerticalBoost() - 0.05F);
+                rebuildNexusWidgets();
+            });
+            addSettingButton("+", buttonX + 34, row4, () -> {
+                NexusClient.NOCLIP.setVerticalBoost(NexusClient.NOCLIP.getVerticalBoost() + 0.05F);
+                rebuildNexusWidgets();
+            });
+            addToggleButton("RESET FALL DISTANCE", x, row5,
+                    NexusClient.NOCLIP.isResetFall(),
+                    () -> NexusClient.NOCLIP.setResetFall(!NexusClient.NOCLIP.isResetFall()));
+        }
+
+        int bottomY = top + panelHeight() - (compactLayout() ? 26 : 92);
+        addStyledButton("RESET", x, bottomY, 58, 28,
+                ButtonKind.ACTION, false, accent(), () -> {
+                    if (spider) NexusClient.SPIDER.resetSettings();
+                    else NexusClient.NOCLIP.resetSettings();
+                    rebuildNexusWidgets();
+                });
+        addStyledButton("BACK", x + 66, bottomY, 72, 28,
+                ButtonKind.ACTION, false, accent(), () -> {
+                    movementSettings = false;
+                    rebuildNexusWidgets();
+                });
+    }
+
+    private void drawMovementDetails(GuiGraphicsExtractor graphics, int top) {
+        int x = compactLayout() ? contentLeft() + 8 : detailsLeft() + 12;
+        int y = top + 92;
+        graphics.text(font, "LOCAL MOVEMENT TEST", x, y, accent(), true);
+
+        if (selectedModule.name().equalsIgnoreCase("Spider")) {
+            graphics.text(font, "Auto profile: " + (NexusClient.SPIDER.isAutoMode() ? "ON" : "OFF"),
+                    x, y + 28, MUTED, false);
+            graphics.text(font, "Mode: " + NexusClient.SPIDER.getMode(),
+                    x, y + 48, MUTED, false);
+            graphics.text(font, String.format(Locale.ROOT, "Climb speed: %.2f",
+                    NexusClient.SPIDER.getClimbSpeed()), x, y + 68, MUTED, false);
+        } else {
+            graphics.text(font, "Auto profile: " + (NexusClient.NOCLIP.isAutoMode() ? "ON" : "OFF"),
+                    x, y + 28, MUTED, false);
+            graphics.text(font, "Mode: " + NexusClient.NOCLIP.getMode(),
+                    x, y + 48, MUTED, false);
+            graphics.text(font, String.format(Locale.ROOT, "Horizontal cap: %.1fx",
+                    NexusClient.NOCLIP.getSpeed()), x, y + 68, MUTED, false);
+            graphics.text(font, String.format(Locale.ROOT, "Vertical boost: %.2f",
+                    NexusClient.NOCLIP.getVerticalBoost()), x, y + 88, MUTED, false);
+            graphics.text(font, "Reset fall distance: "
+                    + (NexusClient.NOCLIP.isResetFall() ? "ON" : "OFF"),
+                    x, y + 108, MUTED, false);
+        }
+
+        graphics.text(font, "Integrated singleplayer world only.", x, y + 132, MUTED, false);
+    }
+
     private void addGenericSettingsWidgets(int top) {
         if (selectedModule == null) return;
         int x = compactLayout() ? contentLeft() + 8 : detailsLeft() + 12;
@@ -337,6 +446,8 @@ public final class NexusScreen extends Screen {
         if (selectedModule == null) return;
         selectedModule.setEnabled(false);
         switch (selectedModule.name()) {
+            case "Spider" -> NexusClient.SPIDER.resetSettings();
+            case "NoClip" -> NexusClient.NOCLIP.resetSettings();
             case "Target HUD" -> NexusClient.TARGET_HUD.resetSettings();
             case "Mob ESP" -> {
                 EspRenderer.setRange(64);
@@ -578,6 +689,7 @@ public final class NexusScreen extends Screen {
                         selectedCategory == category, accent(), () -> {
                             selectedCategory = target;
                             selectedModule = null;
+                            movementSettings = false;
                             compactPage = 0;
                             targetHudSettings = false;
                             mobEspSettings = false;
@@ -601,6 +713,7 @@ public final class NexusScreen extends Screen {
                         selectedCategory == category, accent(), () -> {
                             selectedCategory = target;
                             selectedModule = null;
+                            movementSettings = false;
                             targetHudSettings = false;
                             mobEspSettings = false;
                             mobFocusSettings = false;
@@ -631,6 +744,8 @@ public final class NexusScreen extends Screen {
             addMobFocusSettingsWidgets(top);
         } else if (mobRadarSettings) {
             addMobRadarSettingsWidgets(top);
+        } else if (movementSettings) {
+            addMovementSettingsWidgets(top);
         } else if (genericModuleSettings) {
             addGenericSettingsWidgets(top);
         } else {
@@ -639,7 +754,8 @@ public final class NexusScreen extends Screen {
         }
 
         if (compactLayout() && !targetHudSettings && !mobEspSettings
-                && !mobFocusSettings && !mobRadarSettings && !genericModuleSettings) {
+                && !mobFocusSettings && !mobRadarSettings
+                && !movementSettings && !genericModuleSettings) {
             int footerY = top + panelHeight() - 31;
             int gap = 2;
             int controlWidth = Math.max(28, (panelWidth() - 20 - gap * 8) / 9);
@@ -834,6 +950,11 @@ public final class NexusScreen extends Screen {
                         mobFocusSettings = false;
                         rebuildNexusWidgets();
                     });
+        } else if (selectedModule.name().equalsIgnoreCase("Spider")
+                || selectedModule.name().equalsIgnoreCase("NoClip")) {
+            addStyledButton("MOVEMENT SETTINGS", x, top + panelHeight() - 57,
+                    buttonWidth, 28, ButtonKind.ACTION, false, accent(),
+                    this::openSelectedSettings);
         }
     }
 
@@ -842,7 +963,9 @@ public final class NexusScreen extends Screen {
         return name.equalsIgnoreCase("Target HUD")
                 || name.equalsIgnoreCase("Mob ESP")
                 || name.equalsIgnoreCase("Mob Focus Preview")
-                || name.equalsIgnoreCase("Mob Radar");
+                || name.equalsIgnoreCase("Mob Radar")
+                || name.equalsIgnoreCase("Spider")
+                || name.equalsIgnoreCase("NoClip");
     }
 
     private void openSelectedSettings() {
@@ -851,8 +974,10 @@ public final class NexusScreen extends Screen {
         mobEspSettings = selectedModule.name().equalsIgnoreCase("Mob ESP");
         mobFocusSettings = selectedModule.name().equalsIgnoreCase("Mob Focus Preview");
         mobRadarSettings = selectedModule.name().equalsIgnoreCase("Mob Radar");
+        movementSettings = selectedModule.name().equalsIgnoreCase("Spider")
+                || selectedModule.name().equalsIgnoreCase("NoClip");
         genericModuleSettings = !targetHudSettings && !mobEspSettings
-                && !mobFocusSettings && !mobRadarSettings;
+                && !mobFocusSettings && !mobRadarSettings && !movementSettings;
         rebuildNexusWidgets();
     }
 
@@ -1289,7 +1414,8 @@ public final class NexusScreen extends Screen {
             graphics.text(font, (categoryCollapsed() ? "▼ " : "▲ ")
                             + selectedCategory.title().toUpperCase(Locale.ROOT),
                     contentLeft() + 32, top + 107, accent(), true);
-            if (selectedModule != null && !targetHudSettings && !mobEspSettings && !mobFocusSettings) {
+            if (selectedModule != null && !targetHudSettings && !mobEspSettings
+                    && !mobFocusSettings && !movementSettings) {
                 graphics.text(font, fit(selectedModule.name() + "  •  "
                         + (selectedModule.isEnabled() ? "ON" : "OFF"), contentWidth()),
                         contentLeft(), top + 58, TEXT, false);
@@ -1317,7 +1443,8 @@ public final class NexusScreen extends Screen {
         }
 
         if (categoryCollapsed() && !targetHudSettings && !mobEspSettings
-                && !mobFocusSettings && !mobRadarSettings && !genericModuleSettings) {
+                && !mobFocusSettings && !mobRadarSettings
+                && !movementSettings && !genericModuleSettings) {
             graphics.text(font, "CATEGORY COLLAPSED  •  tap the arrow to expand",
                     contentLeft() + 8, top + (compactLayout() ? 145 : 126), MUTED, false);
         }
@@ -1330,6 +1457,8 @@ public final class NexusScreen extends Screen {
             drawMobFocusDetails(graphics, top);
         } else if (mobRadarSettings) {
             drawMobRadarDetails(graphics, top);
+        } else if (movementSettings && selectedModule != null) {
+            drawMovementDetails(graphics, top);
         } else if (genericModuleSettings && selectedModule != null) {
             int x = compactLayout() ? contentLeft() + 8 : detailsLeft() + 12;
             graphics.text(font, "MODULE SETTINGS", x, top + 92, accent(), true);
@@ -1354,7 +1483,7 @@ public final class NexusScreen extends Screen {
         }
 
         if (!targetHudSettings && !mobEspSettings && !mobFocusSettings && !mobRadarSettings
-                && !genericModuleSettings
+                && !movementSettings && !genericModuleSettings
                 && modules.byCategory(selectedCategory).stream()
                 .filter(module -> !enabledOnly || module.isEnabled())
                 .filter(module -> searchQuery.isBlank()

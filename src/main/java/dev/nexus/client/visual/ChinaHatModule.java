@@ -6,6 +6,8 @@ import dev.nexus.client.NexusClient;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
@@ -24,6 +26,14 @@ import java.util.Properties;
 public final class ChinaHatModule {
     public static final ChinaHatModule INSTANCE = new ChinaHatModule();
     private static final int SEGMENTS = 48;
+    private static final RenderType FILL_TYPE = RenderType.create(
+            "nexus:chinahat_fill",
+            RenderSetup.builder(RenderPipelines.DEBUG_TRIANGLE_FAN).createRenderSetup()
+    );
+    private static final RenderType LINE_TYPE = RenderType.create(
+            "nexus:chinahat_lines",
+            RenderSetup.builder(RenderPipelines.LINES).createRenderSetup()
+    );
 
     private boolean enabled;
     private float radius = 0.72F;
@@ -134,9 +144,9 @@ public final class ChinaHatModule {
         Vec3 camera = mc.gameRenderer.getMainCamera().position();
         PoseStack poseStack = context.poseStack();
         Matrix4f pose = poseStack.last().pose();
-        VertexConsumer fill = context.bufferSource().getBuffer(RenderType.lightning());
+        VertexConsumer fill = context.bufferSource().getBuffer(FILL_TYPE);
         VertexConsumer lines = self.outline
-                ? context.bufferSource().getBuffer(RenderType.lines()) : null;
+                ? context.bufferSource().getBuffer(LINE_TYPE) : null;
 
         for (Player player : mc.level.players()) {
             if (player == null || !player.isAlive()
@@ -167,20 +177,24 @@ public final class ChinaHatModule {
         float tipY = (float) (y + height);
         float baseY = (float) y;
 
-        for (int i = 0; i < SEGMENTS; i++) {
-            double a0 = Math.PI * 2.0 * i / SEGMENTS;
-            double a1 = Math.PI * 2.0 * (i + 1) / SEGMENTS;
-            float x0 = (float) (x + Math.cos(a0) * radius);
-            float z0 = (float) (z + Math.sin(a0) * radius);
-            float x1 = (float) (x + Math.cos(a1) * radius);
-            float z1 = (float) (z + Math.sin(a1) * radius);
+        // DEBUG_TRIANGLE_FAN expects one apex followed by the base-ring vertices.
+        vertex(fill, pose, (float) x, tipY, (float) z, light);
+        for (int i = 0; i <= SEGMENTS; i++) {
+            double angle = Math.PI * 2.0 * (i % SEGMENTS) / SEGMENTS;
+            float ringX = (float) (x + Math.cos(angle) * radius);
+            float ringZ = (float) (z + Math.sin(angle) * radius);
             int face = (i & 1) == 0 ? dark : light;
+            vertex(fill, pose, ringX, baseY, ringZ, face);
+        }
 
-            vertex(fill, pose, (float) x, tipY, (float) z, light);
-            vertex(fill, pose, x0, baseY, z0, face);
-            vertex(fill, pose, x1, baseY, z1, face);
-
-            if (drawOutline && lines != null) {
+        if (drawOutline && lines != null) {
+            for (int i = 0; i < SEGMENTS; i++) {
+                double a0 = Math.PI * 2.0 * i / SEGMENTS;
+                double a1 = Math.PI * 2.0 * (i + 1) / SEGMENTS;
+                float x0 = (float) (x + Math.cos(a0) * radius);
+                float z0 = (float) (z + Math.sin(a0) * radius);
+                float x1 = (float) (x + Math.cos(a1) * radius);
+                float z1 = (float) (z + Math.sin(a1) * radius);
                 line(lines, pose, x0, baseY, z0, x1, baseY, z1, 0xEFFFFFFF);
                 line(lines, pose, x0, baseY, z0, (float) x, tipY, (float) z, 0xBFFFFFFF);
             }

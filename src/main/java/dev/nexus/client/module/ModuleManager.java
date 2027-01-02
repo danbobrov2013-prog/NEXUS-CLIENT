@@ -32,6 +32,16 @@ public final class ModuleManager {
                 "Displays current horizontal movement speed in blocks per second.",
                 ModuleCategory.MOVEMENT
         ));
+        register(new Module(
+                "Spider",
+                "Local singleplayer wall-climb movement test.",
+                ModuleCategory.MOVEMENT
+        ));
+        register(new Module(
+                "NoClip",
+                "Local singleplayer collision test with automatic physics restoration.",
+                ModuleCategory.MOVEMENT
+        ));
 
         register(new Module(
                 "Mob ESP",

@@ -23,9 +23,13 @@ import dev.nexus.client.visual.EspRenderer;
 import dev.nexus.client.util.CrashGuard;
 import dev.nexus.client.visual.MobRadarRenderer;
 import dev.nexus.client.visual.ChinaHatModule;
+import dev.nexus.client.movement.NoClipModule;
+import dev.nexus.client.movement.ServerProfileManager;
+import dev.nexus.client.movement.SpiderModule;
 import dev.nexus.client.update.UpdateChecker;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.KeyMapping;
@@ -38,7 +42,7 @@ import org.slf4j.LoggerFactory;
 
 public final class NexusClient implements ClientModInitializer {
     public static final String MOD_ID = "nexus";
-    public static final String VERSION = "0.9.5";
+    public static final String VERSION = "0.9.6";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
     public static final ModuleManager MODULES = new ModuleManager();
@@ -48,6 +52,8 @@ public final class NexusClient implements ClientModInitializer {
     public static ProfileManager PROFILES;
     public static dev.nexus.client.config.ProfileManager CONFIG_PROFILES;
     public static final QoLModules QOL = QoLModules.INSTANCE;
+    public static final SpiderModule SPIDER = new SpiderModule();
+    public static final NoClipModule NOCLIP = new NoClipModule();
 
     private static KeyMapping openMenuKey;
     private static KeyMapping hudEditorKey;
@@ -62,12 +68,23 @@ public final class NexusClient implements ClientModInitializer {
         MODULES.register(new Module("Auto Tool", "Selects a useful hotbar tool while mining in singleplayer.", dev.nexus.client.module.ModuleCategory.MISC));
         MODULES.register(new Module("Sprint", "Auto sprint while moving forward in a local singleplayer test world.", dev.nexus.client.module.ModuleCategory.MOVEMENT));
         MODULES.loadSettings();
+        ServerProfileManager.get().loadSettings();
+        SPIDER.loadSettings();
+        NOCLIP.loadSettings();
         ChinaHatModule.INSTANCE.loadSettings();
         KEYBINDS = new KeybindManager(MODULES);
         PROFILES = new ProfileManager(MODULES);
         CONFIG_PROFILES = new dev.nexus.client.config.ProfileManager();
         NexusChatCommands.register();
         COMBAT_DIAGNOSTICS.loadSettings();
+
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
+                ServerProfileManager.get().onJoin(client));
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            SPIDER.setEnabled(false);
+            NOCLIP.setEnabled(false);
+            ServerProfileManager.get().onLeave();
+        });
 
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
             if (screen instanceof TitleScreen) {
@@ -161,6 +178,12 @@ public final class NexusClient implements ClientModInitializer {
             float deltaTimeSec = (float) ((now - lastTickNanos) / 1_000_000_000.0);
             lastTickNanos = now;
             deltaTimeSec = Math.max(0.0F, Math.min(deltaTimeSec, 0.1F));
+
+            ServerProfileManager.get().refresh(client);
+            SPIDER.setEnabled(MODULES.find("Spider").map(Module::isEnabled).orElse(false));
+            NOCLIP.setEnabled(MODULES.find("NoClip").map(Module::isEnabled).orElse(false));
+            SPIDER.onTick(client, deltaTimeSec);
+            NOCLIP.onTick(client, deltaTimeSec);
 
             COMBAT_DIAGNOSTICS.onTick(client, deltaTimeSec);
         });
