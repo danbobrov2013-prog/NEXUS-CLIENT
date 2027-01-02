@@ -470,13 +470,13 @@ public final class NexusScreen extends Screen {
         if (compactLayout()) {
             int toggleWidth = Math.max(95, (contentWidth() - 30) / 2);
             int secondX = x + toggleWidth + 8;
-            addToggleButton("BOXES", x, top + 111, MobEspRenderer.showBoxes(),
+            addToggleButton("BOXES", x, top + 108, MobEspRenderer.showBoxes(),
                     () -> MobEspRenderer.setShowBoxes(!MobEspRenderer.showBoxes()));
-            addToggleButton("NAMES", secondX, top + 111, MobEspRenderer.showNames(),
+            addToggleButton("NAMES", secondX, top + 108, MobEspRenderer.showNames(),
                     () -> MobEspRenderer.setShowNames(!MobEspRenderer.showNames()));
-            addToggleButton("HEALTH", x, top + 139, MobEspRenderer.showHealthBars(),
+            addToggleButton("HEALTH", x, top + 132, MobEspRenderer.showHealthBars(),
                     () -> MobEspRenderer.setShowHealthBars(!MobEspRenderer.showHealthBars()));
-            addToggleButton("TRACERS", secondX, top + 139, MobEspRenderer.showTracers(),
+            addToggleButton("TRACERS", secondX, top + 132, MobEspRenderer.showTracers(),
                     () -> MobEspRenderer.setShowTracers(!MobEspRenderer.showTracers()));
         } else {
             int rowGap = 38;
@@ -549,16 +549,8 @@ public final class NexusScreen extends Screen {
                         focus.setSmoothPreview(!focus.isSmoothPreview());
                         rebuildNexusWidgets();
                     });
-            addStyledButton("SPEED -", x + Math.max(94, (contentWidth() - 30) / 2) + 8,
-                    row4, 60, 23, ButtonKind.ACTION, false, accent(), () -> {
-                        focus.setPreviewSmoothingSpeed(focus.getPreviewSmoothingSpeed() - 30.0F);
-                        rebuildNexusWidgets();
-                    });
-            addStyledButton("SPEED +", x + Math.max(94, (contentWidth() - 30) / 2) + 72,
-                    row4, 60, 23, ButtonKind.ACTION, false, accent(), () -> {
-                        focus.setPreviewSmoothingSpeed(focus.getPreviewSmoothingSpeed() + 30.0F);
-                        rebuildNexusWidgets();
-                    });
+            // Compact mode keeps the most-used controls visible. Preview speed remains
+            // adjustable from the full-size settings layout.
         } else {
             addStyledButton(focus.isSmoothPreview() ? "SMOOTH PREVIEW: ON" : "SMOOTH PREVIEW: OFF",
                     x, row4, Math.max(120, detailsWidth() - 30), 24,
@@ -590,7 +582,8 @@ public final class NexusScreen extends Screen {
         addStyledButton(label + (active ? "  ON" : "  OFF"),
                 x, y, compactLayout()
                         ? Math.max(88, (contentWidth() - 30) / 2)
-                        : Math.max(115, detailsWidth() - 36), 26,
+                        : Math.max(115, detailsWidth() - 36),
+                compactLayout() ? 22 : 26,
                 ButtonKind.ACTION, active, accent(), () -> {
                     action.run();
                     rebuildNexusWidgets();
@@ -844,60 +837,69 @@ public final class NexusScreen extends Screen {
     private void drawTargetHudDetails(GuiGraphicsExtractor graphics, int top) {
         TargetInspectorModule hud = NexusClient.TARGET_HUD;
         int x = compactLayout() ? contentLeft() + 8 : detailsLeft() + 12;
-        graphics.text(font, "TARGET HUD SETTINGS", x,
-                top + (compactLayout() ? 68 : 84), TEXT, true);
-        graphics.text(font, String.format(Locale.ROOT, "RANGE  %.1f BLOCKS", hud.getRange()),
-                x, top + 140, MUTED, false);
-        graphics.text(font, String.format(Locale.ROOT, "FOV  %.0f°", hud.getFov()),
-                x, top + 184, MUTED, false);
-        graphics.text(font, "SORT  " + hud.getSort().name(),
-                x, top + 228, MUTED, false);
-        graphics.text(font, "POSITION  " + hud.getHudAnchor().label(),
-                x, top + 272, MUTED, false);
-        graphics.text(font, "Local test entities only.", x, top + 300, MUTED, false);
+        if (compactLayout()) {
+            graphics.text(font, String.format(Locale.ROOT,
+                    "TARGET HUD  •  RANGE %.1f  •  FOV %.0f°",
+                    hud.getRange(), hud.getFov()), x, top + 68, TEXT, true);
+        } else {
+            graphics.text(font, "TARGET HUD SETTINGS", x, top + 84, TEXT, true);
+            graphics.text(font, String.format(Locale.ROOT, "RANGE  %.1f BLOCKS", hud.getRange()),
+                    x, top + 140, MUTED, false);
+            graphics.text(font, String.format(Locale.ROOT, "FOV  %.0f°", hud.getFov()),
+                    x, top + 184, MUTED, false);
+            graphics.text(font, "SORT  " + hud.getSort().name(),
+                    x, top + 228, MUTED, false);
+            graphics.text(font, "POSITION  " + hud.getHudAnchor().label(),
+                    x, top + 272, MUTED, false);
+            graphics.text(font, "Local test entities only.", x, top + 300, MUTED, false);
+        }
     }
 
     private void drawMobEspDetails(GuiGraphicsExtractor graphics, int top) {
         int x = compactLayout() ? contentLeft() + 8 : detailsLeft() + 12;
-        graphics.text(font, "MOB ESP SETTINGS", x,
-                top + (compactLayout() ? 68 : 84), TEXT, true);
-        graphics.text(font, "RANGE  " + MobEspRenderer.getRange() + " BLOCKS",
-                x, top + 144, MUTED, false);
-        graphics.text(font, "BOXES  " + onOff(MobEspRenderer.showBoxes()),
-                x, top + 196, MUTED, false);
-        graphics.text(font, "NAMES  " + onOff(MobEspRenderer.showNames()),
-                x, top + 234, MUTED, false);
-        graphics.text(font, "HEALTH  " + onOff(MobEspRenderer.showHealthBars()),
-                x, top + 272, MUTED, false);
-        graphics.text(font, "TRACERS  " + onOff(MobEspRenderer.showTracers()),
-                x, top + 310, MUTED, false);
-        graphics.fill(x, top + 340, x + 24, top + 346, MobEspRenderer.getColor());
-        graphics.text(font, "Singleplayer; visible non-player mobs only.",
-                x, top + 355, MUTED, false);
+        if (compactLayout()) {
+            graphics.text(font, "MOB ESP  •  RANGE " + MobEspRenderer.getRange()
+                    + " BLOCKS", x, top + 68, TEXT, true);
+        } else {
+            graphics.text(font, "MOB ESP SETTINGS", x, top + 84, TEXT, true);
+            graphics.text(font, "RANGE  " + MobEspRenderer.getRange() + " BLOCKS",
+                    x, top + 144, MUTED, false);
+            graphics.text(font, "BOXES  " + onOff(MobEspRenderer.showBoxes()),
+                    x, top + 196, MUTED, false);
+            graphics.text(font, "NAMES  " + onOff(MobEspRenderer.showNames()),
+                    x, top + 234, MUTED, false);
+            graphics.text(font, "HEALTH  " + onOff(MobEspRenderer.showHealthBars()),
+                    x, top + 272, MUTED, false);
+            graphics.text(font, "TRACERS  " + onOff(MobEspRenderer.showTracers()),
+                    x, top + 310, MUTED, false);
+            graphics.fill(x, top + 340, x + 24, top + 346, MobEspRenderer.getColor());
+            graphics.text(font, "Singleplayer; visible non-player mobs only.",
+                    x, top + 355, MUTED, false);
+        }
     }
 
     private void drawMobFocusDetails(GuiGraphicsExtractor graphics, int top) {
         KillAuraModule focus = NexusClient.COMBAT_DIAGNOSTICS;
         int x = compactLayout() ? contentLeft() + 8 : detailsLeft() + 12;
-        graphics.text(font, "MOB FOCUS SETTINGS", x,
-                top + (compactLayout() ? 68 : 84), TEXT, true);
-        graphics.text(font, String.format(Locale.ROOT, "RANGE  %.1f BLOCKS",
-                focus.getRange()), x, top + (compactLayout() ? 90 : 140), MUTED, false);
-        graphics.text(font, String.format(Locale.ROOT, "FOV  %.0f°",
-                focus.getFov()), x, top + (compactLayout() ? 114 : 184), MUTED, false);
-        graphics.text(font, "SORT  " + focus.getSort().name(),
-                x, top + (compactLayout() ? 138 : 228), MUTED, false);
-        graphics.text(font, "SMOOTH PREVIEW  " + onOff(focus.isSmoothPreview()),
-                x, top + (compactLayout() ? 150 : 268), MUTED, false);
-
-        var target = focus.getLastTarget();
-        if (target == null) {
-            graphics.text(font, "TARGET  NOT FOUND",
-                    x, top + (compactLayout() ? 73 : 310), MUTED, false);
+        if (compactLayout()) {
+            graphics.text(font, String.format(Locale.ROOT,
+                    "MOB FOCUS  •  R %.1f  •  FOV %.0f°  •  %s",
+                    focus.getRange(), focus.getFov(), focus.getSort().name()),
+                    x, top + 68, TEXT, true);
         } else {
-            graphics.text(font, "TARGET  " + fit(target.getDisplayName().getString(),
-                    compactLayout() ? contentWidth() - 18 : detailsWidth() - 28),
-                    x, top + (compactLayout() ? 73 : 310), accent(), true);
+            graphics.text(font, "MOB FOCUS SETTINGS", x, top + 84, TEXT, true);
+            graphics.text(font, String.format(Locale.ROOT, "RANGE  %.1f BLOCKS",
+                    focus.getRange()), x, top + 140, MUTED, false);
+            graphics.text(font, String.format(Locale.ROOT, "FOV  %.0f°",
+                    focus.getFov()), x, top + 184, MUTED, false);
+            graphics.text(font, "SORT  " + focus.getSort().name(),
+                    x, top + 228, MUTED, false);
+            graphics.text(font, "SMOOTH PREVIEW  " + onOff(focus.isSmoothPreview()),
+                    x, top + 268, MUTED, false);
+            var target = focus.getLastTarget();
+            graphics.text(font, target == null ? "TARGET  NOT FOUND"
+                    : "TARGET  " + fit(target.getDisplayName().getString(), detailsWidth() - 28),
+                    x, top + 310, target == null ? MUTED : accent(), true);
         }
     }
 

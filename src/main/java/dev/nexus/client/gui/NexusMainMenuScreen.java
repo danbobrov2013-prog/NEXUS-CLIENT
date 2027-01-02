@@ -62,11 +62,11 @@ public final class NexusMainMenuScreen extends Screen {
     }
 
     private int buttonHeight() {
-        return compactLayout() ? 21 : panelHeight() < 310 ? 25 : 29;
+        return compactLayout() ? 20 : panelHeight() < 310 ? 25 : 29;
     }
 
     private int firstButtonY() {
-        return panelTop() + (compactLayout() ? 48 : 112);
+        return panelTop() + (compactLayout() ? 44 : 112);
     }
 
     private int buttonY(int index) {
@@ -219,22 +219,6 @@ public final class NexusMainMenuScreen extends Screen {
         int bottom = top + panelHeight();
         int sidebar = sidebarWidth();
 
-        graphics.text(font, "N", left + 22, top + 22,
-                NexusUi.withAlpha(ACCENT, opacity), true);
-        graphics.text(font, "NEXUS", left + 22, top + 55,
-                NexusUi.withAlpha(TEXT, opacity), true);
-        graphics.text(font, "CLIENT", left + 22, top + 72,
-                NexusUi.withAlpha(ACCENT, opacity), true);
-        graphics.text(font, "MINECRAFT CLIENT",
-                left + 22, top + 111, NexusUi.withAlpha(MUTED, opacity), false);
-
-        graphics.text(font, "FABRIC", left + 22, bottom - 74,
-                NexusUi.withAlpha(MUTED, opacity), false);
-        graphics.text(font, "MC 26.1.2", left + 22, bottom - 58,
-                NexusUi.withAlpha(TEXT, opacity), false);
-        graphics.text(font, "BUILD 0.5.0", left + 22, bottom - 34,
-                NexusUi.withAlpha(MUTED, opacity), false);
-
         if (compactLayout()) {
             graphics.text(font, "NEXUS CLIENT", left + 14, top + 22,
                     NexusUi.withAlpha(ACCENT, opacity), true);
@@ -242,6 +226,21 @@ public final class NexusMainMenuScreen extends Screen {
                     left + 14, bottom - 17,
                     NexusUi.withAlpha(MUTED, opacity), false);
         } else {
+            graphics.text(font, "N", left + 22, top + 22,
+                    NexusUi.withAlpha(ACCENT, opacity), true);
+            graphics.text(font, "NEXUS", left + 22, top + 55,
+                    NexusUi.withAlpha(TEXT, opacity), true);
+            graphics.text(font, "CLIENT", left + 22, top + 72,
+                    NexusUi.withAlpha(ACCENT, opacity), true);
+            graphics.text(font, "MINECRAFT CLIENT",
+                    left + 22, top + 111, NexusUi.withAlpha(MUTED, opacity), false);
+
+            graphics.text(font, "FABRIC", left + 22, bottom - 74,
+                    NexusUi.withAlpha(MUTED, opacity), false);
+            graphics.text(font, "MC 26.1.2", left + 22, bottom - 58,
+                    NexusUi.withAlpha(TEXT, opacity), false);
+            graphics.text(font, "BUILD 0.5.0", left + 22, bottom - 34,
+                    NexusUi.withAlpha(MUTED, opacity), false);
             int contentX = left + sidebar + 22;
             graphics.text(font, "WELCOME BACK", contentX, top + 28,
                     NexusUi.withAlpha(ACCENT, opacity), true);
