@@ -52,6 +52,7 @@ public final class EspRenderer {
     private static boolean healthBars = true;
     private static boolean tracers;
     private static boolean distance = true;
+    private static boolean throughWalls = true;
 
     private float maxDistance = 128.0F;
 
@@ -168,7 +169,11 @@ public final class EspRenderer {
                         && entity.isAlive()
                         && entity.getHealth() > 0.0F
                         && mc.player.distanceTo(entity) <= effectiveRange
-                        && mc.player.hasLineOfSight(entity)
+                        && EspVisibilityPolicy.shouldRenderEntity(
+                                throughWalls,
+                                mc.hasSingleplayerServer(),
+                                mc.player.hasLineOfSight(entity)
+                        )
                         && activeFilter.test(entity)
         );
         // Keep the nearest entities when the safety/performance cap is reached.
@@ -430,6 +435,7 @@ public final class EspRenderer {
             tracers = Boolean.parseBoolean(p.getProperty("tracers", "false"));
             filledBoxes = Boolean.parseBoolean(p.getProperty("filledBoxes", "false"));
             distance = Boolean.parseBoolean(p.getProperty("distance", "true"));
+            throughWalls = Boolean.parseBoolean(p.getProperty("throughWalls", "true"));
         } catch (IOException exception) {
             NexusClient.LOGGER.error("Could not load ESP settings", exception);
         }
@@ -446,6 +452,7 @@ public final class EspRenderer {
         p.setProperty("tracers", Boolean.toString(tracers));
         p.setProperty("filledBoxes", Boolean.toString(filledBoxes));
         p.setProperty("distance", Boolean.toString(distance));
+        p.setProperty("throughWalls", Boolean.toString(throughWalls));
 
         Path path = settingsPath();
         try {
@@ -498,6 +505,15 @@ public final class EspRenderer {
     public static void setShowDistance(boolean value) {
         distance = value;
         saveSettings();
+    }
+
+    public static boolean isThroughWalls() { return throughWalls; }
+    public static void setThroughWalls(boolean value) {
+        throughWalls = value;
+        saveSettings();
+    }
+    public static boolean isThroughWallsEffective(Minecraft mc) {
+        return throughWalls && mc != null && mc.hasSingleplayerServer();
     }
 
     public static int getColor() { return color; }
