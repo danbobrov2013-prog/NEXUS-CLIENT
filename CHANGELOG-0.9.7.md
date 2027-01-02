@@ -19,7 +19,7 @@
 - Right-clicking a module card opens its settings; left-click still toggles it.
 
 ## Compatibility
-- Preserves the old Mob Focus Preview / Combat Diagnostics toggle when loading legacy module settings.
+- Legacy combat-preview settings do not automatically enable KillAura after upgrade.
 - Retains the COMBAT_DIAGNOSTICS Java field as a deprecated alias for existing widgets.
 - Bumped the client version to 0.9.7.
 
