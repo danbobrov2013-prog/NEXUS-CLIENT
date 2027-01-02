@@ -1046,6 +1046,7 @@ public final class NexusScreen extends Screen {
     public void extractBackground(
             GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick
     ) {
+        try {
         syncTheme();
         super.extractBackground(graphics, mouseX, mouseY, partialTick);
 
@@ -1088,12 +1089,17 @@ public final class NexusScreen extends Screen {
                 NexusUi.withAlpha(accent(), opacity));
         graphics.fill(left + 12, bottom - 46, right - 12, bottom - 45,
                 NexusUi.withAlpha(BORDER, opacity));
+    
+        } catch (Throwable error) {
+            dev.nexus.client.util.CrashGuard.record("ClickGUI background", error);
+        }
     }
 
     @Override
     public void extractRenderState(
             GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick
     ) {
+        try {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
         int left = panelLeft();
         int top = panelTop();
@@ -1178,6 +1184,10 @@ public final class NexusScreen extends Screen {
             graphics.text(font, enabledOnly ? "FILTER: ENABLED" : "FILTER: ALL MODULES",
                     contentLeft(), bottom - 29, MUTED, false);
             graphics.text(font, "QUICK TOOLS", right - 128, bottom - 29, accent(), true);
+        }
+    
+        } catch (Throwable error) {
+            dev.nexus.client.util.CrashGuard.record("ClickGUI render", error);
         }
     }
 

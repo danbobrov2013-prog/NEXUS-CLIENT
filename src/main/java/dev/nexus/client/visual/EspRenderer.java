@@ -1,6 +1,7 @@
 package dev.nexus.client.visual;
 
 import dev.nexus.client.NexusClient;
+import dev.nexus.client.util.CrashGuard;
 import dev.nexus.client.config.ClientConfig;
 import dev.nexus.client.module.Module;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -71,7 +72,8 @@ public final class EspRenderer {
     public EspRenderer() {}
 
     public static void register() {
-        HudElementRegistry.addLast(HUD_ID, EspRenderer::renderHud);
+        HudElementRegistry.addLast(HUD_ID, (graphics, deltaTracker) ->
+                CrashGuard.run("ESP renderer", () -> renderHud(graphics, deltaTracker)));
     }
 
     private static void renderHud(

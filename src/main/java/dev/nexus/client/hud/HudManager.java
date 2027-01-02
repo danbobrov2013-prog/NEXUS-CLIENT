@@ -89,6 +89,24 @@ public final class HudManager {
         }
     }
 
+    public synchronized boolean resetElement(String id) {
+        Optional<HudElement> found = getById(id);
+        if (found.isEmpty()) return false;
+        HudElement element = found.get();
+        if (element instanceof AbstractHudElement base) base.resetToDefaults();
+        else {
+            element.setX(0);
+            element.setY(0);
+            element.setScale(1.0F);
+            element.setOpacity(1.0F);
+        }
+        return true;
+    }
+
+    public synchronized int enabledCount() {
+        return (int) elements.stream().filter(HudElement::isEnabled).count();
+    }
+
     public synchronized void resetPositions() {
         for (HudElement element : elements) {
             if (element instanceof AbstractHudElement base) base.resetToDefaults();

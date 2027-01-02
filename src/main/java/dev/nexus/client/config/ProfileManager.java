@@ -8,6 +8,7 @@ import com.google.gson.JsonParser;
 import dev.nexus.client.NexusClient;
 import dev.nexus.client.hud.HudManager;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -52,6 +53,23 @@ public final class ProfileManager {
         if (safe.isEmpty() || profilePath(safe) == null) return false;
         if (Files.exists(profilePath(safe))) return false;
         return writeProfile(safe, capture(safe));
+    }
+
+    public boolean duplicateProfile(String sourceName, String duplicateName) {
+        String source = sanitize(sourceName);
+        String target = sanitize(duplicateName);
+        if (source.isEmpty() || target.isEmpty() || source.equalsIgnoreCase(target)
+                || Files.exists(profilePath(target))) return false;
+        String json = exportProfile(source);
+        if (json.isBlank()) return false;
+        try {
+            JsonObject copy = JsonParser.parseString(json).getAsJsonObject();
+            copy.addProperty("name", target);
+            return writeProfile(target, copy);
+        } catch (RuntimeException exception) {
+            NexusClient.LOGGER.warn("Could not duplicate NEXUS profile", exception);
+            return false;
+        }
     }
 
     public boolean saveProfile(String name) {
@@ -200,17 +218,65 @@ public final class ProfileManager {
     }
 
     public boolean importProfile(String json) {
-        if (json == null || json.isBlank() || json.length() > 2_000_000) return false;
+        if (json == null || json.isBlank() || json.length() > 2_000_000) {
+            notifyImportFailure();
+            return false;
+        }
         try {
             JsonObject root = JsonParser.parseString(json).getAsJsonObject();
             String name = sanitize(root.has("name") ? root.get("name").getAsString() : "imported");
-            if (name.isEmpty() || !root.has("configFiles") || !root.has("modules")) return false;
+            if (name.isEmpty() || !root.has("configFiles") || !root.get("configFiles").isJsonObject()
+                    || !root.has("modules") || !root.get("modules").isJsonObject()) {
+                notifyImportFailure();
+                return false;
+            }
+
+            JsonObject modules = root.getAsJsonObject("modules");
+            for (Map.Entry<String, JsonElement> entry : modules.entrySet()) {
+                if (!entry.getValue().isJsonPrimitive()
+                        || !entry.getValue().getAsJsonPrimitive().isBoolean()) {
+                    notifyImportFailure();
+                    return false;
+                }
+            }
+
+            JsonObject configFiles = root.getAsJsonObject("configFiles");
+            for (Map.Entry<String, JsonElement> entry : configFiles.entrySet()) {
+                String fileName = entry.getKey();
+                if (!fileName.matches("nexus-[A-Za-z0-9._-]+")
+                        || !entry.getValue().isJsonPrimitive()
+                        || !entry.getValue().getAsJsonPrimitive().isString()) {
+                    notifyImportFailure();
+                    return false;
+                }
+                Base64.getDecoder().decode(entry.getValue().getAsString());
+            }
+
+            if (root.has("keybinds") && !root.get("keybinds").isJsonObject()) {
+                notifyImportFailure();
+                return false;
+            }
+            if (root.has("hud") && !root.get("hud").isJsonObject()) {
+                notifyImportFailure();
+                return false;
+            }
             root.addProperty("name", name);
             return writeProfile(name, root);
         } catch (Exception exception) {
             NexusClient.LOGGER.warn("Invalid NEXUS profile JSON", exception);
+            notifyImportFailure();
             return false;
         }
+    }
+
+    private void notifyImportFailure() {
+        Minecraft mc = Minecraft.getInstance();
+        mc.execute(() -> {
+            if (mc.player != null) {
+                mc.player.displayClientMessage(Component.literal(
+                        "[NEXUS] Импорт отклонён: повреждённый JSON или структура профиля"), false);
+            }
+        });
     }
 
     public String activeProfile() {

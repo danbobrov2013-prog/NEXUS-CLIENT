@@ -90,3 +90,12 @@ The JAR is written to `build/libs/`.
 - Local singleplayer only; Player entities are excluded and line of sight is required.
 - No ImGui binding, ImGui backend, GLFW dependency or direct OpenGL calls.
 - Examples are in `EspRendererExamples`, using `Mob.class::isInstance` and `LivingEntity.class::isInstance`.
+
+
+## Управление в FCL (Android)
+- Tap по карточке модуля: включить или выключить.
+- Long-press 300 ms: открыть настройки выбранного модуля.
+- Перетаскивание элемента в HUD Editor: изменить его положение; сетка 8 px включается кнопкой SNAP.
+- RSHIFT: открыть ClickGUI.
+- RCONTROL: открыть HUD Editor.
+- Кнопки редактора рассчитаны на touch-ввод, минимальная высота — 28 px.

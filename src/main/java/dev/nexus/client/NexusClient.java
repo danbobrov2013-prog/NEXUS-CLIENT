@@ -18,7 +18,9 @@ import dev.nexus.client.module.ProfileManager;
 import dev.nexus.client.module.Module;
 import dev.nexus.client.module.ModuleManager;
 import dev.nexus.client.visual.EspRenderer;
+import dev.nexus.client.util.CrashGuard;
 import dev.nexus.client.visual.MobRadarRenderer;
+import dev.nexus.client.update.UpdateChecker;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
@@ -33,7 +35,7 @@ import org.slf4j.LoggerFactory;
 
 public final class NexusClient implements ClientModInitializer {
     public static final String MOD_ID = "nexus";
-    public static final String VERSION = "0.9.1";
+    public static final String VERSION = "0.9.2";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
     public static final ModuleManager MODULES = new ModuleManager();
@@ -48,6 +50,7 @@ public final class NexusClient implements ClientModInitializer {
     private static KeyMapping hudEditorKey;
     private static KeyMapping zoomKey;
     private long lastTickNanos = System.nanoTime();
+    private long lastProfileAutosaveMillis = System.currentTimeMillis();
 
     @Override
     public void onInitializeClient() {
@@ -82,10 +85,12 @@ public final class NexusClient implements ClientModInitializer {
         ClientConfig.INSTANCE.applyPerformanceMode();
         CONFIG_PROFILES.ensureDefault();
         CONFIG_PROFILES.switchProfile(CONFIG_PROFILES.activeProfile());
+        ConfigValidator.validate();
         HudRenderer.register();
         EspRenderer.register();
         MobRadarRenderer.loadSettings();
         MobRadarRenderer.register();
+        UpdateChecker.check();
 
         KeyMapping.Category category = KeyMapping.Category.register(
                 Identifier.fromNamespaceAndPath(MOD_ID, "main")
@@ -113,6 +118,12 @@ public final class NexusClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             KEYBINDS.tick(client);
             CpsTracker.INSTANCE.tick(client);
+            long autosaveNow = System.currentTimeMillis();
+            if (client.player != null && CONFIG_PROFILES != null
+                    && autosaveNow - lastProfileAutosaveMillis >= 60_000L) {
+                lastProfileAutosaveMillis = autosaveNow;
+                CONFIG_PROFILES.saveProfile(CONFIG_PROFILES.activeProfile());
+            }
             while (hudEditorKey.consumeClick()) {
                 if (client.screen == null) client.setScreen(new HudEditor(null));
             }
