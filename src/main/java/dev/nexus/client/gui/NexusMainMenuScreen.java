@@ -16,10 +16,11 @@ import java.util.Locale;
  * Responsive NEXUS title screen with a custom theme and native Minecraft flows.
  */
 public final class NexusMainMenuScreen extends Screen {
-    private static final int BACKGROUND = 0xFF070C10;
+    private static final int BACKGROUND = 0xFF0A0E12;
     private static final int PANEL = 0xF0141D22;
-    private static final int PANEL_DARK = 0xF00B1317;
-    private static final int BORDER = 0xFF284138;
+    private static final int PANEL_DARK = 0xF00A0E12;
+    private static final int BORDER = 0xFF24473D;
+    private static final int SECONDARY = 0xFF4C9FFF;
     private static final int TEXT = 0xFFF0F7F4;
     private static final int MUTED = 0xFF91A39E;
     private static final int ACCENT = 0xFF35E69A;
@@ -62,15 +63,15 @@ public final class NexusMainMenuScreen extends Screen {
     }
 
     private int buttonHeight() {
-        return compactLayout() ? 20 : panelHeight() < 310 ? 25 : 29;
+        return compactLayout() ? 32 : panelHeight() < 310 ? 27 : 31;
     }
 
     private int firstButtonY() {
-        return panelTop() + (compactLayout() ? 44 : 112);
+        return panelTop() + (compactLayout() ? 50 : 112);
     }
 
     private int buttonY(int index) {
-        int gap = compactLayout() ? 4 : 8;
+        int gap = compactLayout() ? 5 : 8;
         return firstButtonY() + index * (buttonHeight() + gap);
     }
 
@@ -98,10 +99,13 @@ public final class NexusMainMenuScreen extends Screen {
         addMenuButton("NEXUS MODULES", 2,
                 () -> client.setScreen(new NexusScreen(NexusClient.MODULES)));
 
-        addMenuButton("SETTINGS", 3,
+        addMenuButton("NEXUS KEYBINDS", 3,
+                () -> client.setScreen(new NexusKeybindScreen(this)));
+
+        addMenuButton("SETTINGS", 4,
                 () -> client.setScreen(new OptionsScreen(this, client.options, false)));
 
-        addMenuButton("QUIT GAME", 4, client::stop);
+        addMenuButton("QUIT GAME", 5, client::stop);
     }
 
     private void addMenuButton(String label, int index, Runnable action) {
@@ -125,21 +129,22 @@ public final class NexusMainMenuScreen extends Screen {
         boolean hovered = mouseX >= x && mouseX <= x + buttonWidth
                 && mouseY >= y && mouseY <= y + buttonHeight;
         boolean featured = index == 2;
+        boolean utility = index == 3;
 
-        int fill = featured ? 0xE51A4035 : 0xD91A2529;
+        int fill = featured ? 0xE51A4035 : utility ? 0xD91B2D43 : 0xD91A2529;
         if (hovered) {
-            fill = featured ? 0xF027624C : 0xE52B393D;
+            fill = featured ? 0xF027624C : utility ? 0xE02B4765 : 0xE52B393D;
         }
 
         NexusUi.roundedFill(graphics, x, y, buttonWidth, buttonHeight, 8,
                 NexusUi.withAlpha(fill, opacity));
         NexusUi.roundedFill(graphics, x + 10, y + 6, 3, buttonHeight - 12, 2,
-                NexusUi.withAlpha(featured || hovered ? ACCENT : BORDER, opacity));
+                NexusUi.withAlpha(featured || hovered ? ACCENT : utility ? SECONDARY : BORDER, opacity));
 
         int textWidth = font.width(label);
         int textX = x + (buttonWidth - textWidth) / 2;
         int textY = y + (buttonHeight - 9) / 2;
-        int textColor = featured || hovered ? ACCENT : TEXT;
+        int textColor = featured || hovered ? ACCENT : utility ? SECONDARY : TEXT;
         if (hovered) {
             float glow = 0.20F + 0.16F
                     * (float) Math.sin(System.nanoTime() / 140_000_000.0);
@@ -215,10 +220,10 @@ public final class NexusMainMenuScreen extends Screen {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
 
         float opacity = animationProgress();
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < 6; i++) {
             drawMenuButton(graphics,
                     new String[]{"SINGLEPLAYER", "MULTIPLAYER", "NEXUS MODULES",
-                            "SETTINGS", "QUIT GAME"}[i],
+                            "NEXUS KEYBINDS", "SETTINGS", "QUIT GAME"}[i],
                     i, mouseX, mouseY, opacity);
         }
         int left = panelLeft();
@@ -226,15 +231,21 @@ public final class NexusMainMenuScreen extends Screen {
         int bottom = top + panelHeight();
         int sidebar = sidebarWidth();
 
+        HudStatus.Snapshot status = HudStatus.read(NexusClient.MODULES);
         if (compactLayout()) {
-            graphics.text(font, "NEXUS CLIENT", left + 14, top + 22,
+            drawLogoMark(graphics, left + 14, top + 14, opacity);
+            graphics.text(font, "NEXUS CLIENT", left + 43, top + 22,
                     NexusUi.withAlpha(ACCENT, opacity), true);
-            graphics.text(font, "WORLD  •  SERVERS  •  MODULES",
-                    left + 14, bottom - 17,
-                    NexusUi.withAlpha(MUTED, opacity), false);
+            graphics.text(font, "PLAYER  " + fitText(status.playerName(), 170),
+                    left + 14, bottom - 42, NexusUi.withAlpha(TEXT, opacity), false);
+            String ping = status.ping() < 0 ? "--" : status.ping() + " ms";
+            graphics.text(font, status.connectionState() + "  •  "
+                            + status.fps() + " FPS  •  PING " + ping,
+                    left + 14, bottom - 27, NexusUi.withAlpha(MUTED, opacity), false);
+            graphics.text(font, "BUILD 0.8.0  •  FABRIC 26.1.2",
+                    left + 14, bottom - 13, NexusUi.withAlpha(MUTED, opacity), false);
         } else {
-            graphics.text(font, "N", left + 22, top + 22,
-                    NexusUi.withAlpha(ACCENT, opacity), true);
+            drawLogoMark(graphics, left + 22, top + 18, opacity);
             graphics.text(font, "NEXUS", left + 22, top + 55,
                     NexusUi.withAlpha(TEXT, opacity), true);
             graphics.text(font, "CLIENT", left + 22, top + 72,
@@ -246,7 +257,7 @@ public final class NexusMainMenuScreen extends Screen {
                     NexusUi.withAlpha(MUTED, opacity), false);
             graphics.text(font, "MC 26.1.2", left + 22, bottom - 58,
                     NexusUi.withAlpha(TEXT, opacity), false);
-            graphics.text(font, "BUILD 0.5.0", left + 22, bottom - 34,
+            graphics.text(font, "BUILD 0.8.0", left + 22, bottom - 34,
                     NexusUi.withAlpha(MUTED, opacity), false);
             int contentX = left + sidebar + 22;
             graphics.text(font, "WELCOME BACK", contentX, top + 28,
@@ -255,9 +266,42 @@ public final class NexusMainMenuScreen extends Screen {
                     NexusUi.withAlpha(TEXT, opacity), true);
             graphics.text(font, "Worlds, servers and client tools",
                     contentX, top + 66, NexusUi.withAlpha(MUTED, opacity), false);
-            graphics.text(font, "NEXUS CLIENT  •  RSHIFT FOR MODULES",
+            graphics.text(font, "PLAYER  " + fitText(status.playerName(), 180),
+                    contentX, bottom - 42, NexusUi.withAlpha(TEXT, opacity), false);
+            String ping = status.ping() < 0 ? "--" : status.ping() + " ms";
+            graphics.text(font, status.connectionState() + "  •  "
+                            + status.fps() + " FPS  •  PING " + ping
+                            + "  •  " + status.enabledModules() + " ACTIVE",
                     contentX, bottom - 27, NexusUi.withAlpha(MUTED, opacity), false);
+            graphics.text(font, "NEXUS CLIENT  •  RSHIFT FOR MODULES",
+                    contentX, bottom - 13, NexusUi.withAlpha(MUTED, opacity), false);
         }
+    }
+
+    private void drawLogoMark(
+            GuiGraphicsExtractor graphics, int x, int y, float opacity
+    ) {
+        float pulse = 0.8F + 0.2F
+                * (float) Math.sin(System.nanoTime() / 190_000_000.0);
+        int green = NexusUi.withAlpha(ACCENT, opacity * pulse);
+        int blue = NexusUi.withAlpha(SECONDARY, opacity * pulse);
+        for (int row = 0; row < 22; row++) {
+            int offset = row / 3;
+            graphics.fill(x + 1 + offset, y + row, x + 5 + offset, y + row + 1, green);
+            graphics.fill(x + 22 - offset, y + row, x + 26 - offset, y + row + 1, blue);
+        }
+        graphics.fill(x + 8, y + 9, x + 19, y + 13, green);
+    }
+
+    private String fitText(String value, int maxWidth) {
+        if (value == null) {
+            return "";
+        }
+        String result = value;
+        while (!result.isEmpty() && font.width(result) > maxWidth) {
+            result = result.substring(0, result.length() - 1);
+        }
+        return result.equals(value) ? result : result + "…";
     }
 
     @Override

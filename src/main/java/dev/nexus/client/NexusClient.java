@@ -6,6 +6,8 @@ import dev.nexus.client.combat.TargetInspectorModule;
 import dev.nexus.client.gui.NexusMainMenuScreen;
 import dev.nexus.client.gui.NexusScreen;
 import dev.nexus.client.hud.NexusHudFeatures;
+import dev.nexus.client.module.KeybindManager;
+import dev.nexus.client.module.ProfileManager;
 import dev.nexus.client.module.Module;
 import dev.nexus.client.module.ModuleManager;
 import dev.nexus.client.visual.EspRenderer;
@@ -28,6 +30,8 @@ public final class NexusClient implements ClientModInitializer {
     public static final ModuleManager MODULES = new ModuleManager();
     public static final TargetInspectorModule TARGET_HUD = new TargetInspectorModule();
     public static final KillAuraModule COMBAT_DIAGNOSTICS = new KillAuraModule();
+    public static KeybindManager KEYBINDS;
+    public static ProfileManager PROFILES;
 
     private static KeyMapping openMenuKey;
     private long lastTickNanos = System.nanoTime();
@@ -36,6 +40,8 @@ public final class NexusClient implements ClientModInitializer {
     public void onInitializeClient() {
         MODULES.registerDefaults();
         MODULES.loadSettings();
+        KEYBINDS = new KeybindManager(MODULES);
+        PROFILES = new ProfileManager(MODULES);
         COMBAT_DIAGNOSTICS.loadSettings();
 
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
@@ -68,6 +74,7 @@ public final class NexusClient implements ClientModInitializer {
         ));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            KEYBINDS.tick(client);
             while (openMenuKey.consumeClick()) {
                 if (client.screen == null) {
                     client.setScreen(new NexusScreen(MODULES));

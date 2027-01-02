@@ -22,12 +22,13 @@ import java.util.Locale;
 import java.util.Map;
 
 public final class NexusScreen extends Screen {
-    private static final int PANEL = 0xF012191D;
+    private static final int PANEL = 0xF0141D22;
     private static final int PANEL_LIGHT = 0xE91A2529;
-    private static final int PANEL_DARK = 0xF00B1115;
+    private static final int PANEL_DARK = 0xF00A0E12;
     private static final int TEXT = 0xFFF1F7F4;
     private static final int MUTED = 0xFF91A39E;
-    private static final int BORDER = 0x663C6559;
+    private static final int BORDER = 0x66335C50;
+    private static final int DANGER = 0xFFFF6E82;
 
     private static final int[] THEMES = {
             0xFF35E69A, 0xFF33C7B8, 0xFF45A7F5, 0xFF8B6CFF,
@@ -157,6 +158,33 @@ public final class NexusScreen extends Screen {
         rebuildNexusWidgets();
     }
 
+    private void panicModules() {
+        for (Module module : modules.all()) {
+            module.setEnabled(false);
+        }
+        modules.saveSettings();
+        ensureSelectedModule();
+        rebuildNexusWidgets();
+    }
+
+    private void saveQuickProfile() {
+        if (NexusClient.PROFILES != null) {
+            NexusClient.PROFILES.save("Quick Save");
+        }
+    }
+
+    private void loadQuickProfile() {
+        if (NexusClient.PROFILES != null
+                && NexusClient.PROFILES.load("Quick Save")) {
+            ensureSelectedModule();
+            rebuildNexusWidgets();
+        }
+    }
+
+    private void openKeybinds() {
+        Minecraft.getInstance().setScreen(new NexusKeybindScreen(this));
+    }
+
     private String compactCategoryLabel(ModuleCategory category) {
         return switch (category) {
             case COMBAT -> "COM";
@@ -176,6 +204,12 @@ public final class NexusScreen extends Screen {
 
         int left = panelLeft();
         int top = panelTop();
+
+        addStyledButton("PANIC", left + panelWidth() - 88, top + 10, 52, 23,
+                ButtonKind.ACTION, false, DANGER, this::panicModules);
+        addStyledButton("×", left + panelWidth() - 32, top + 8, 24, 27,
+                ButtonKind.ACTION, false, accent(),
+                () -> Minecraft.getInstance().setScreen(null));
 
         if (compactLayout()) {
             int navX = left + 10;
@@ -236,54 +270,75 @@ public final class NexusScreen extends Screen {
 
         if (compactLayout() && !targetHudSettings && !mobEspSettings
                 && !mobFocusSettings && !mobRadarSettings) {
-            int footerY = top + panelHeight() - 29;
-            int controlWidth = Math.max(38, (panelWidth() - 44) / 5);
-            addStyledButton("PREV", left + 10, footerY, controlWidth, 25,
+            int footerY = top + panelHeight() - 31;
+            int gap = 2;
+            int controlWidth = Math.max(30, (panelWidth() - 20 - gap * 7) / 8);
+            int x = left + 10;
+            addStyledButton("PREV", x, footerY, controlWidth, 26,
                     ButtonKind.ACTION, compactPage > 0, accent(), () -> {
                         compactPage = Math.max(0, compactPage - 1);
                         rebuildNexusWidgets();
                     });
-            addStyledButton("NEXT", left + 12 + controlWidth, footerY, controlWidth, 25,
+            x += controlWidth + gap;
+            addStyledButton("NEXT", x, footerY, controlWidth, 26,
                     ButtonKind.ACTION, false, accent(), () -> {
                         compactPage++;
                         rebuildNexusWidgets();
                     });
-            addStyledButton(enabledOnly ? "ALL" : "ON", left + 14 + controlWidth * 2,
-                    footerY, controlWidth, 25, ButtonKind.ACTION, enabledOnly, accent(), () -> {
+            x += controlWidth + gap;
+            addStyledButton(enabledOnly ? "ALL" : "ON", x, footerY, controlWidth, 26,
+                    ButtonKind.ACTION, enabledOnly, accent(), () -> {
                         enabledOnly = !enabledOnly;
                         compactPage = 0;
                         rebuildNexusWidgets();
                     });
-            addStyledButton("THEME", left + 16 + controlWidth * 3, footerY,
-                    controlWidth, 18, ButtonKind.ACTION, false, accent(), () -> {
+            x += controlWidth + gap;
+            addStyledButton("THEME", x, footerY, controlWidth, 26,
+                    ButtonKind.ACTION, false, accent(), () -> {
                         themeIndex = (themeIndex + 1) % THEMES.length;
                         rebuildNexusWidgets();
                     });
-            addStyledButton("PROFILE", left + 18 + controlWidth * 4, footerY,
-                    controlWidth, 18, ButtonKind.ACTION, false, accent(), this::applyNextProfile);
+            x += controlWidth + gap;
+            addStyledButton("PROF", x, footerY, controlWidth, 26,
+                    ButtonKind.ACTION, false, accent(), this::applyNextProfile);
+            x += controlWidth + gap;
+            addStyledButton("SAVE", x, footerY, controlWidth, 26,
+                    ButtonKind.ACTION, false, accent(), this::saveQuickProfile);
+            x += controlWidth + gap;
+            addStyledButton("LOAD", x, footerY, controlWidth, 26,
+                    ButtonKind.ACTION, false, accent(), this::loadQuickProfile);
+            x += controlWidth + gap;
+            addStyledButton("KEYS", x, footerY, controlWidth, 26,
+                    ButtonKind.ACTION, false, accent(), this::openKeybinds);
         } else if (!compactLayout()) {
-            addStyledButton(enabledOnly ? "SHOW ALL" : "ENABLED ONLY",
-                    contentLeft(), top + panelHeight() - 35,
-                    Math.min(112, Math.max(90, contentWidth() / 3)), 22,
-                    ButtonKind.ACTION, enabledOnly, accent(), () -> {
+            int footerY = top + panelHeight() - 35;
+            int gap = 4;
+            int controlWidth = Math.max(38, (contentWidth() - gap * 5) / 6);
+            int x = contentLeft();
+            addStyledButton(enabledOnly ? "ALL" : "FILTER", x, footerY,
+                    controlWidth, 25, ButtonKind.ACTION, enabledOnly, accent(), () -> {
                         enabledOnly = !enabledOnly;
                         ensureSelectedModule();
                         rebuildNexusWidgets();
                     });
-            addStyledButton("PROFILE", contentLeft() + 122,
-                    top + panelHeight() - 35, 88, 22,
+            x += controlWidth + gap;
+            addStyledButton("PROFILE", x, footerY, controlWidth, 25,
                     ButtonKind.ACTION, false, accent(), this::applyNextProfile);
-
-            int swatchX = Math.max(contentLeft() + 216,
-                    detailsLeft() - (THEMES.length * 23 + 12));
-            for (int i = 0; i < THEMES.length; i++) {
-                final int selected = i;
-                addStyledButton("", swatchX + i * 23, top + panelHeight() - 34,
-                        17, 17, ButtonKind.SWATCH, themeIndex == i, THEMES[i], () -> {
-                            themeIndex = selected;
-                            rebuildNexusWidgets();
-                        });
-            }
+            x += controlWidth + gap;
+            addStyledButton("SAVE", x, footerY, controlWidth, 25,
+                    ButtonKind.ACTION, false, accent(), this::saveQuickProfile);
+            x += controlWidth + gap;
+            addStyledButton("LOAD", x, footerY, controlWidth, 25,
+                    ButtonKind.ACTION, false, accent(), this::loadQuickProfile);
+            x += controlWidth + gap;
+            addStyledButton("KEYS", x, footerY, controlWidth, 25,
+                    ButtonKind.ACTION, false, accent(), this::openKeybinds);
+            x += controlWidth + gap;
+            addStyledButton("THEME", x, footerY, controlWidth, 25,
+                    ButtonKind.ACTION, false, accent(), () -> {
+                        themeIndex = (themeIndex + 1) % THEMES.length;
+                        rebuildNexusWidgets();
+                    });
         }
     }
 
@@ -826,7 +881,7 @@ public final class NexusScreen extends Screen {
         graphics.text(font, "N", left + 12, top + 14, accent(), true);
         graphics.text(font, "NEXUS CLIENT", left + 34, top + 14, TEXT, true);
         if (compactLayout()) {
-            graphics.text(font, "BUILD 0.5  •  RSHIFT",
+            graphics.text(font, "RSHIFT",
                     left + panelWidth() - 112, top + 15, MUTED, false);
             graphics.text(font, selectedCategory.title().toUpperCase(Locale.ROOT)
                     + "  /  MODULE LIBRARY",
@@ -837,7 +892,7 @@ public final class NexusScreen extends Screen {
                         contentLeft(), top + 58, TEXT, false);
             }
         } else {
-            graphics.text(font, "LOCAL WORLD  •  BUILD 0.5.0",
+            graphics.text(font, "LOCAL WORLD  •  BUILD 0.8.0",
                     contentLeft(), top + 18, MUTED, false);
             graphics.text(font, "MODULE LIBRARY", contentLeft(), top + 67, TEXT, true);
             graphics.text(font, selectedCategory.title().toUpperCase(Locale.ROOT),
@@ -879,7 +934,7 @@ public final class NexusScreen extends Screen {
         if (!compactLayout()) {
             graphics.text(font, enabledOnly ? "FILTER: ENABLED" : "FILTER: ALL MODULES",
                     contentLeft(), bottom - 29, MUTED, false);
-            graphics.text(font, "THEMES", right - 128, bottom - 29, accent(), true);
+            graphics.text(font, "QUICK TOOLS", right - 128, bottom - 29, accent(), true);
         }
     }
 

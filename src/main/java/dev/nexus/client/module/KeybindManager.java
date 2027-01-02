@@ -1,0 +1,244 @@
+package dev.nexus.client.module;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.nexus.client.NexusClient;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
+import org.lwjgl.glfw.GLFW;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Properties;
+
+/**
+ * Owns persistent module key mappings. All bindings are client-side.
+ */
+public final class KeybindManager {
+    public record Entry(String moduleName, String keyName, boolean enabled) {}
+
+    private final ModuleManager modules;
+    private final Map<String, KeyMapping> mappings = new LinkedHashMap<>();
+    private String capturingModule;
+    private boolean suppressNextTick;
+
+    public KeybindManager(ModuleManager modules) {
+        this.modules = modules;
+
+        KeyMapping.Category category = KeyMapping.Category.register(
+                Identifier.fromNamespaceAndPath(NexusClient.MOD_ID, "modules")
+        );
+
+        for (Module module : modules.all()) {
+            String id = "key.nexus.module." + toId(module.name());
+            KeyMapping mapping = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                    id,
+                    InputConstants.Type.KEYSYM,
+                    GLFW.GLFW_KEY_UNKNOWN,
+                    category
+            ));
+            mappings.put(module.name(), mapping);
+        }
+
+        loadSettings();
+    }
+
+    public void tick(Minecraft client) {
+        if (capturingModule != null || suppressNextTick || client.screen != null) {
+            drainClicks();
+            suppressNextTick = false;
+            return;
+        }
+
+        boolean changed = false;
+        for (Module module : modules.all()) {
+            KeyMapping mapping = mappings.get(module.name());
+            if (mapping == null) {
+                continue;
+            }
+
+            while (mapping.consumeClick()) {
+                if (client.player == null) {
+                    continue;
+                }
+                module.toggle();
+                changed = true;
+            }
+        }
+
+        if (changed) {
+            modules.saveSettings();
+        }
+    }
+
+    private void drainClicks() {
+        for (KeyMapping mapping : mappings.values()) {
+            while (mapping.consumeClick()) {
+                // Discard presses captured by a screen or binding dialog.
+            }
+        }
+    }
+
+    public List<Entry> entries() {
+        List<Entry> result = new ArrayList<>();
+        for (Module module : modules.all()) {
+            KeyMapping mapping = mappings.get(module.name());
+            String keyName = mapping == null || mapping.isUnbound()
+                    ? "UNBOUND"
+                    : mapping.getTranslatedKeyMessage().getString();
+            result.add(new Entry(module.name(), keyName, module.isEnabled()));
+        }
+        return List.copyOf(result);
+    }
+
+    public void beginCapture(String moduleName) {
+        if (mappings.containsKey(moduleName)) {
+            capturingModule = moduleName;
+        }
+    }
+
+    public boolean isCapturing() {
+        return capturingModule != null;
+    }
+
+    public String capturingModule() {
+        return capturingModule;
+    }
+
+    public void cancelCapture() {
+        capturingModule = null;
+        suppressNextTick = true;
+    }
+
+    /**
+     * Returns true when the event was consumed by the binding dialog.
+     * Escape cancels, Backspace/Delete clears, and Right Shift stays reserved
+     * for opening the ClickGUI.
+     */
+    public boolean capture(int keyCode) {
+        if (capturingModule == null) {
+            return false;
+        }
+
+        String target = capturingModule;
+        capturingModule = null;
+        suppressNextTick = true;
+
+        if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+            return true;
+        }
+        if (keyCode == GLFW.GLFW_KEY_RIGHT_SHIFT) {
+            return true;
+        }
+
+        if (keyCode == GLFW.GLFW_KEY_BACKSPACE
+                || keyCode == GLFW.GLFW_KEY_DELETE
+                || keyCode == GLFW.GLFW_KEY_UNKNOWN) {
+            assign(target, GLFW.GLFW_KEY_UNKNOWN);
+            return true;
+        }
+
+        assign(target, keyCode);
+        return true;
+    }
+
+    public void clear(String moduleName) {
+        if (mappings.containsKey(moduleName)) {
+            assign(moduleName, GLFW.GLFW_KEY_UNKNOWN);
+        }
+    }
+
+    private void assign(String moduleName, int keyCode) {
+        KeyMapping target = mappings.get(moduleName);
+        if (target == null) {
+            return;
+        }
+
+        if (keyCode != GLFW.GLFW_KEY_UNKNOWN) {
+            for (Map.Entry<String, KeyMapping> entry : mappings.entrySet()) {
+                if (!entry.getKey().equals(moduleName)
+                        && !entry.getValue().isUnbound()
+                        && entry.getValue().getKey().getValue() == keyCode) {
+                    entry.getValue().setKey(
+                            InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_UNKNOWN)
+                    );
+                }
+            }
+        }
+
+        target.setKey(InputConstants.Type.KEYSYM.getOrCreate(keyCode));
+        KeyMapping.resetMapping();
+        saveSettings();
+    }
+
+    public void loadSettings() {
+        Path path = settingsPath();
+        if (!Files.isRegularFile(path)) {
+            return;
+        }
+
+        Properties properties = new Properties();
+        try (InputStream input = Files.newInputStream(path)) {
+            properties.load(input);
+            for (Map.Entry<String, KeyMapping> entry : mappings.entrySet()) {
+                String saved = properties.getProperty("module." + toId(entry.getKey()));
+                if (saved == null) {
+                    continue;
+                }
+                int code;
+                try {
+                    code = Integer.parseInt(saved);
+                } catch (NumberFormatException ignored) {
+                    code = GLFW.GLFW_KEY_UNKNOWN;
+                }
+                entry.getValue().setKey(
+                        InputConstants.Type.KEYSYM.getOrCreate(code)
+                );
+            }
+            KeyMapping.resetMapping();
+        } catch (IOException exception) {
+            NexusClient.LOGGER.warn("Could not load NEXUS keybinds", exception);
+        }
+    }
+
+    public void saveSettings() {
+        Path path = settingsPath();
+        Properties properties = new Properties();
+
+        for (Map.Entry<String, KeyMapping> entry : mappings.entrySet()) {
+            properties.setProperty(
+                    "module." + toId(entry.getKey()),
+                    Integer.toString(entry.getValue().getKey().getValue())
+            );
+        }
+
+        try {
+            Files.createDirectories(path.getParent());
+            try (OutputStream output = Files.newOutputStream(path)) {
+                properties.store(output, "NEXUS module keybinds");
+            }
+        } catch (IOException exception) {
+            NexusClient.LOGGER.warn("Could not save NEXUS keybinds", exception);
+        }
+    }
+
+    private Path settingsPath() {
+        return Minecraft.getInstance().gameDirectory.toPath()
+                .resolve("config")
+                .resolve("nexus-keybinds.properties");
+    }
+
+    private static String toId(String value) {
+        return value.toLowerCase(java.util.Locale.ROOT)
+                .replaceAll("[^a-z0-9]+", "_")
+                .replaceAll("^_+|_+$", "");
+    }
+}
