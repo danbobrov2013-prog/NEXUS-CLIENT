@@ -1,5 +1,7 @@
 package dev.nexus.client.gui;
 
+import dev.nexus.client.NexusClient;
+import dev.nexus.client.combat.TargetInspectorModule;
 import dev.nexus.client.module.Module;
 import dev.nexus.client.module.ModuleCategory;
 import dev.nexus.client.module.ModuleManager;
@@ -9,6 +11,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
+import java.util.Locale;
 
 public final class NexusScreen extends Screen {
     private static final int PANEL = 0xF0181B27;
@@ -20,6 +23,7 @@ public final class NexusScreen extends Screen {
     private final ModuleManager modules;
     private ModuleCategory selectedCategory = ModuleCategory.VISUALS;
     private String search = "";
+    private boolean targetHudSettings;
 
     public NexusScreen(ModuleManager modules) {
         super(Component.literal("NEXUS CLIENT"));
@@ -44,6 +48,7 @@ public final class NexusScreen extends Screen {
                     Component.literal((selectedCategory == category ? "◆  " : "   ") + category.title()),
                     button -> {
                         selectedCategory = target;
+                        targetHudSettings = false;
                         rebuildWidgets();
                     })
                     .bounds(left + 18, categoryY, 142, 25)
@@ -51,27 +56,125 @@ public final class NexusScreen extends Screen {
             categoryY += 31;
         }
 
+        if (targetHudSettings) {
+            addTargetHudSettingsWidgets(left, top);
+        } else {
+            addModuleWidgets(left, top);
+        }
+
+        addRenderableWidget(Button.builder(Component.literal("CLOSE"), button -> onClose())
+                .bounds(left + 500, top + 345, 80, 25)
+                .build());
+    }
+
+    private void addModuleWidgets(int left, int top) {
         List<Module> visible = modules.byCategory(selectedCategory).stream()
                 .filter(module -> search.isBlank()
-                        || module.name().toLowerCase().contains(search.toLowerCase()))
+                        || module.name().toLowerCase(Locale.ROOT)
+                        .contains(search.toLowerCase(Locale.ROOT)))
                 .toList();
 
         int rowY = top + 92;
         for (Module module : visible) {
+            boolean isTargetHud = module.name().equalsIgnoreCase("Target HUD");
+            int moduleButtonWidth = isTargetHud ? 292 : 390;
+
             addRenderableWidget(Button.builder(
                     Component.literal(module.name() + (module.isEnabled() ? "   [ON]" : "   [OFF]")),
                     button -> {
                         module.toggle();
                         rebuildWidgets();
                     })
-                    .bounds(left + 190, rowY, 390, 28)
+                    .bounds(left + 190, rowY, moduleButtonWidth, 28)
                     .build());
+
+            if (isTargetHud) {
+                addRenderableWidget(Button.builder(
+                        Component.literal("SETTINGS"),
+                        button -> {
+                            targetHudSettings = true;
+                            selectedCategory = ModuleCategory.HUD;
+                            rebuildWidgets();
+                        })
+                        .bounds(left + 490, rowY, 90, 28)
+                        .build());
+            }
+
             rowY += 38;
         }
+    }
 
-        addRenderableWidget(Button.builder(Component.literal("CLOSE"), button -> onClose())
-                .bounds(left + 500, top + 345, 80, 25)
+    private void addTargetHudSettingsWidgets(int left, int top) {
+        TargetInspectorModule hud = NexusClient.TARGET_HUD;
+
+        int firstRow = top + 108;
+        int secondRow = top + 148;
+        int thirdRow = top + 188;
+        int fourthRow = top + 228;
+
+        addRenderableWidget(Button.builder(Component.literal("-"), button -> {
+            hud.setRange(hud.getRange() - 0.5F);
+            rebuildWidgets();
+        }).bounds(left + 430, firstRow, 34, 24).build());
+
+        addRenderableWidget(Button.builder(Component.literal("+"), button -> {
+            hud.setRange(hud.getRange() + 0.5F);
+            rebuildWidgets();
+        }).bounds(left + 474, firstRow, 34, 24).build());
+
+        addRenderableWidget(Button.builder(Component.literal("-"), button -> {
+            hud.setFov(hud.getFov() - 10.0F);
+            rebuildWidgets();
+        }).bounds(left + 430, secondRow, 34, 24).build());
+
+        addRenderableWidget(Button.builder(Component.literal("+"), button -> {
+            hud.setFov(hud.getFov() + 10.0F);
+            rebuildWidgets();
+        }).bounds(left + 474, secondRow, 34, 24).build());
+
+        addRenderableWidget(Button.builder(
+                Component.literal("CHANGE"),
+                button -> {
+                    hud.setSort(nextSort(hud.getSort()));
+                    rebuildWidgets();
+                })
+                .bounds(left + 430, thirdRow, 110, 24)
                 .build());
+
+        addRenderableWidget(Button.builder(
+                Component.literal("CHANGE"),
+                button -> {
+                    hud.setHudAnchor(hud.getHudAnchor().next());
+                    rebuildWidgets();
+                })
+                .bounds(left + 430, fourthRow, 110, 24)
+                .build());
+
+        addRenderableWidget(Button.builder(
+                Component.literal("RESET DEFAULTS"),
+                button -> {
+                    hud.resetSettings();
+                    rebuildWidgets();
+                })
+                .bounds(left + 190, top + 278, 150, 25)
+                .build());
+
+        addRenderableWidget(Button.builder(
+                Component.literal("BACK"),
+                button -> {
+                    targetHudSettings = false;
+                    rebuildWidgets();
+                })
+                .bounds(left + 400, top + 345, 80, 25)
+                .build());
+    }
+
+    private TargetInspectorModule.TargetSort nextSort(
+            TargetInspectorModule.TargetSort current
+    ) {
+        TargetInspectorModule.TargetSort[] values =
+                TargetInspectorModule.TargetSort.values();
+        return values[(current.ordinal() + 1) % values.length];
     }
 
     @Override
@@ -91,9 +194,31 @@ public final class NexusScreen extends Screen {
         graphics.drawString(font, "NEXUS", left + 20, top + 18, TEXT, false);
         graphics.drawString(font, "CLIENT  /  26.1.2", left + 78, top + 19, ACCENT, false);
         graphics.drawString(font, "MODULAR CLIENT INTERFACE", left + 20, top + 43, MUTED, false);
-        graphics.drawString(font, selectedCategory.title().toUpperCase(), left + 190, top + 66, TEXT, false);
-        graphics.drawString(font, "Modules are local toggles; visual tools are for worlds you control.",
-                left + 190, top + 82, MUTED, false);
+
+        if (targetHudSettings) {
+            TargetInspectorModule hud = NexusClient.TARGET_HUD;
+            graphics.drawString(font, "TARGET HUD SETTINGS",
+                    left + 190, top + 66, TEXT, false);
+            graphics.drawString(font,
+                    String.format(Locale.ROOT, "RANGE    %.1f BLOCKS", hud.getRange()),
+                    left + 200, top + 116, MUTED, false);
+            graphics.drawString(font,
+                    String.format(Locale.ROOT, "FIELD OF VIEW    %.0f DEG", hud.getFov()),
+                    left + 200, top + 156, MUTED, false);
+            graphics.drawString(font, "TARGET SORT    " + hud.getSort().name(),
+                    left + 200, top + 196, MUTED, false);
+            graphics.drawString(font, "HUD POSITION    " + hud.getHudAnchor().label(),
+                    left + 200, top + 236, MUTED, false);
+            graphics.drawString(font,
+                    "Applies to non-player entities in local singleplayer.",
+                    left + 200, top + 260, MUTED, false);
+        } else {
+            graphics.drawString(font, selectedCategory.title().toUpperCase(),
+                    left + 190, top + 66, TEXT, false);
+            graphics.drawString(font,
+                    "Modules are local toggles; visual tools are for worlds you control.",
+                    left + 190, top + 82, MUTED, false);
+        }
 
         super.render(graphics, mouseX, mouseY, partialTick);
     }
