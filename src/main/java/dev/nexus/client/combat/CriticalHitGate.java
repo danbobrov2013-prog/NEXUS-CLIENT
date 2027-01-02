@@ -15,7 +15,10 @@ public final class CriticalHitGate {
             boolean onClimbable,
             boolean passenger,
             boolean fallFlying,
-            boolean sprinting
+            boolean sprinting,
+            boolean slowFalling,
+            boolean blindness,
+            boolean levitation
     ) {
         return Double.isFinite(fallDistance)
                 && Double.isFinite(verticalVelocity)
@@ -26,7 +29,10 @@ public final class CriticalHitGate {
                 && !onClimbable
                 && !passenger
                 && !fallFlying
-                && !sprinting;
+                && !sprinting
+                && !slowFalling
+                && !blindness
+                && !levitation;
     }
 
     public static boolean shouldStartJump(
@@ -36,7 +42,10 @@ public final class CriticalHitGate {
             boolean inWater,
             boolean onClimbable,
             boolean passenger,
-            boolean fallFlying
+            boolean fallFlying,
+            boolean slowFalling,
+            boolean blindness,
+            boolean levitation
     ) {
         return integratedSingleplayer
                 && hasTarget
@@ -44,6 +53,9 @@ public final class CriticalHitGate {
                 && !inWater
                 && !onClimbable
                 && !passenger
-                && !fallFlying;
+                && !fallFlying
+                && !slowFalling
+                && !blindness
+                && !levitation;
     }
 }
