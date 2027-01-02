@@ -166,7 +166,7 @@ public final class KeybindManager {
             for (Map.Entry<String, KeyMapping> entry : mappings.entrySet()) {
                 if (!entry.getKey().equals(moduleName)
                         && !entry.getValue().isUnbound()
-                        && entry.getValue().getKey().getValue() == keyCode) {
+                        && KeyMappingHelper.getBoundKeyOf(entry.getValue()).getValue() == keyCode) {
                     entry.getValue().setKey(
                             InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_UNKNOWN)
                     );
@@ -216,7 +216,7 @@ public final class KeybindManager {
         for (Map.Entry<String, KeyMapping> entry : mappings.entrySet()) {
             properties.setProperty(
                     "module." + toId(entry.getKey()),
-                    Integer.toString(entry.getValue().getKey().getValue())
+                    Integer.toString(KeyMappingHelper.getBoundKeyOf(entry.getValue()).getValue())
             );
         }
 
