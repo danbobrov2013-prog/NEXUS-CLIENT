@@ -106,8 +106,8 @@ public final class NoClipModule {
     }
 
     private String resolveMode() {
-        // Adaptive mode still enforces the integrated-server requirement in onTick.
-        return adaptiveMode ? "LocalOnly" : mode;
+        // The mode selector is explicit; the integrated-server guard is unconditional.
+        return mode;
     }
 
     public boolean isEnabled() { return enabled; }
