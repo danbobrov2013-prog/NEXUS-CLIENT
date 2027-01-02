@@ -1,6 +1,8 @@
 package dev.nexus.client.gui;
 
 import dev.nexus.client.NexusClient;
+import dev.nexus.client.combat.KillAuraModule;
+import dev.nexus.client.combat.TargetSelector;
 import dev.nexus.client.combat.TargetInspectorModule;
 import dev.nexus.client.module.Module;
 import dev.nexus.client.module.ModuleCategory;
