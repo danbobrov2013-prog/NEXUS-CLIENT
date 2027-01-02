@@ -30,8 +30,8 @@ public final class EspRendererExamples {
     }
 
     /**
-     * Matches LivingEntity subclasses. EspRenderer still excludes Player
-     * instances and only draws visible non-player entities in singleplayer.
+     * Matches LivingEntity subclasses. The production module controls whether
+     * player entities, mobs, or both are displayed; line of sight is required.
      */
     public static void registerLivingEntityExample() {
         HudElementRegistry.addLast(
