@@ -4,125 +4,108 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.Properties;
-
-/** Local singleplayer wall-climb movement test. */
-public final class SpiderModule {
-    private boolean enabled;
+public class SpiderModule {
+    private boolean enabled = false;
     private boolean autoMode = true;
-    private String mode = "Local";
-    private float climbSpeed = 0.30F;
+    private String mode = "Vanilla"; // Vanilla / Polar / Vulcan / Matrix
+
+    private float vanillaSpeed = 0.30F;
+    private float polarJump = 0.55F;
+    private float vulcanBoost = 0.36F;
+    private float matrixSpeed = 0.42F;
+    private int matrixEveryNTicks = 4;
+    private int vulcanWait = 2;
+
+    private int vulcanTick = 0;
+    private int matrixTick = 0;
 
     public void onTick(Minecraft mc, float dt) {
-        if (!enabled || mc == null || mc.player == null || mc.screen != null) return;
+        if (!enabled || mc == null || mc.player == null) return;
+        if (mc.screen != null) return;
 
-        // Hard guard: manual settings cannot activate this in multiplayer.
-        if (!mc.hasSingleplayerServer() || !"Local".equals(resolveMode())) return;
+        Player p = mc.player;
+        if (p.isSpectator() || p.isInWater() || p.isFallFlying()) return;
+        if (!p.horizontalCollision) return;
 
-        Player player = mc.player;
-        if (player.isSpectator() || player.isInWater()
-                || player.isFallFlying() || !player.horizontalCollision) return;
+        String active = resolveMode();
+        Vec3 motion = p.getDeltaMovement();
 
-        Vec3 motion = player.getDeltaMovement();
-        player.setDeltaMovement(motion.x, Math.max(motion.y, climbSpeed), motion.z);
-        player.fallDistance = 0.0F;
+        switch (active) {
+            case "Polar":
+                p.setDeltaMovement(motion.x, polarJump, motion.z);
+                p.fallDistance = 0.0F;
+                break;
+
+            case "Vulcan":
+                vulcanTick++;
+                if (vulcanTick <= vulcanWait) {
+                    p.setDeltaMovement(motion.x, 0.0, motion.z);
+                } else if (vulcanTick <= vulcanWait + 2) {
+                    p.setDeltaMovement(motion.x, vulcanBoost, motion.z);
+                } else if (vulcanTick <= vulcanWait + 4) {
+                    p.setDeltaMovement(motion.x, 0.0, motion.z);
+                } else {
+                    vulcanTick = 0;
+                }
+                p.fallDistance = 0.0F;
+                break;
+
+            case "Matrix":
+                matrixTick++;
+                if (matrixTick % Math.max(1, matrixEveryNTicks) == 0) {
+                    p.setDeltaMovement(motion.x, matrixSpeed, motion.z);
+                } else {
+                    p.setDeltaMovement(motion.x, 0.0, motion.z);
+                }
+                p.fallDistance = 0.0F;
+                break;
+
+            default: // Vanilla
+                p.setDeltaMovement(motion.x, vanillaSpeed, motion.z);
+                p.fallDistance = 0.0F;
+                break;
+        }
     }
 
     private String resolveMode() {
-        if (!autoMode) return mode;
-        String profileMode = ServerProfileManager.get().getSpiderMode();
-        return profileMode == null ? "Off" : profileMode;
+        if (autoMode) {
+            String auto = ServerProfileManager.get().getSpiderMode();
+            return auto == null ? "Vanilla" : auto;
+        }
+        return mode;
     }
 
     public boolean isEnabled() { return enabled; }
-
-    public void setEnabled(boolean value) {
-        enabled = value;
+    public void setEnabled(boolean v) {
+        this.enabled = v;
+        if (!v) { vulcanTick = 0; matrixTick = 0; }
     }
+    public void toggle() { setEnabled(!enabled); }
 
     public boolean isAutoMode() { return autoMode; }
-
-    public void setAutoMode(boolean value) {
-        autoMode = value;
-        saveSettings();
-    }
+    public void setAutoMode(boolean v) { this.autoMode = v; }
 
     public String getMode() { return mode; }
+    public void setMode(String v) { this.mode = v; vulcanTick = 0; matrixTick = 0; }
 
-    public void setMode(String value) {
-        mode = "Local".equalsIgnoreCase(value) ? "Local" : "Off";
-        saveSettings();
-    }
+    public float getVanillaSpeed() { return vanillaSpeed; }
+    public void setVanillaSpeed(float v) { this.vanillaSpeed = clamp(v, 0.05F, 0.80F); }
 
-    public float getClimbSpeed() { return climbSpeed; }
+    public float getPolarJump() { return polarJump; }
+    public void setPolarJump(float v) { this.polarJump = clamp(v, 0.42F, 0.60F); }
 
-    public void setClimbSpeed(float value) {
-        climbSpeed = clamp(value, 0.05F, 0.80F);
-        saveSettings();
-    }
+    public float getVulcanBoost() { return vulcanBoost; }
+    public void setVulcanBoost(float v) { this.vulcanBoost = clamp(v, 0.20F, 0.50F); }
 
-    public void resetSettings() {
-        autoMode = true;
-        mode = "Local";
-        climbSpeed = 0.30F;
-        saveSettings();
-    }
+    public float getMatrixSpeed() { return matrixSpeed; }
+    public void setMatrixSpeed(float v) { this.matrixSpeed = clamp(v, 0.10F, 0.60F); }
 
-    public void loadSettings() {
-        Path path = settingsPath();
-        if (!Files.isRegularFile(path)) return;
+    public int getMatrixEveryNTicks() { return matrixEveryNTicks; }
+    public void setMatrixEveryNTicks(int v) { this.matrixEveryNTicks = clampInt(v, 1, 10); }
 
-        Properties properties = new Properties();
-        try (InputStream input = Files.newInputStream(path)) {
-            properties.load(input);
-            autoMode = Boolean.parseBoolean(properties.getProperty("autoMode", "true"));
-            mode = "Local".equalsIgnoreCase(properties.getProperty("mode", "Local"))
-                    ? "Local" : "Off";
-            climbSpeed = clamp(parseFloat(properties, "climbSpeed", 0.30F), 0.05F, 0.80F);
-        } catch (IOException exception) {
-            System.err.println("[NEXUS] Could not load Spider settings: "
-                    + exception.getMessage());
-        }
-    }
+    public int getVulcanWait() { return vulcanWait; }
+    public void setVulcanWait(int v) { this.vulcanWait = clampInt(v, 1, 4); }
 
-    private void saveSettings() {
-        Properties properties = new Properties();
-        properties.setProperty("autoMode", Boolean.toString(autoMode));
-        properties.setProperty("mode", mode);
-        properties.setProperty("climbSpeed", Float.toString(climbSpeed));
-
-        Path path = settingsPath();
-        try {
-            Files.createDirectories(path.getParent());
-            try (OutputStream output = Files.newOutputStream(path)) {
-                properties.store(output, "NEXUS local Spider test settings");
-            }
-        } catch (IOException exception) {
-            System.err.println("[NEXUS] Could not save Spider settings: "
-                    + exception.getMessage());
-        }
-    }
-
-    private static Path settingsPath() {
-        return Minecraft.getInstance().gameDirectory.toPath()
-                .resolve("config")
-                .resolve("nexus-spider.properties");
-    }
-
-    private static float parseFloat(Properties properties, String key, float fallback) {
-        try {
-            return Float.parseFloat(properties.getProperty(key, Float.toString(fallback)));
-        } catch (RuntimeException exception) {
-            return fallback;
-        }
-    }
-
-    private static float clamp(float value, float min, float max) {
-        return Math.max(min, Math.min(max, value));
-    }
+    private static float clamp(float v, float min, float max) { return Math.max(min, Math.min(max, v)); }
+    private static int clampInt(int v, int min, int max) { return Math.max(min, Math.min(max, v)); }
 }
