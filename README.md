@@ -76,3 +76,14 @@ gradle build
 ```
 
 The JAR is written to `build/libs/`.
+
+
+## EntityEspRenderer (ImGui adapter)
+- Accepts a `Predicate<LivingEntity>` and a `Consumer<LivingEntity>`.
+- Draw helpers: box, filled box, name, health bar, tracer and distance.
+- `setColor(int rgba)` accepts a packed ImGui `IM_COL32` integer; use `EntityEspRenderer.rgba(r,g,b,a)` to pack channels.
+- `setMaxDistance(float)` caps the requested render radius.
+- Iterates `getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(range), filter)`.
+- Performs no line-of-sight test and is restricted to a local singleplayer world.
+- The ImGui draw list must be supplied from an active ImGui frame. NEXUS currently uses Fabric `GuiGraphicsExtractor` HUD callbacks; this adapter does not create an ImGui context or backend.
+- Example class: `dev.nexus.client.visual.EntityEspExamples` (`Mob.class` and `LivingEntity.class`).
