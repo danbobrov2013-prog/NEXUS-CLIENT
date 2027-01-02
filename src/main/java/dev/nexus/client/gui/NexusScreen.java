@@ -32,10 +32,10 @@ public final class NexusScreen extends Screen {
 
     @Override
     protected void init() {
-        rebuildWidgets();
+        rebuildNexusWidgets();
     }
 
-    private void rebuildWidgets() {
+    private void rebuildNexusWidgets() {
         clearWidgets();
 
         int left = Math.max(18, (width - 620) / 2);
@@ -49,7 +49,7 @@ public final class NexusScreen extends Screen {
                     button -> {
                         selectedCategory = target;
                         targetHudSettings = false;
-                        rebuildWidgets();
+                        rebuildNexusWidgets();
                     })
                     .bounds(left + 18, categoryY, 142, 20)
                     .build());
@@ -83,7 +83,7 @@ public final class NexusScreen extends Screen {
                     Component.literal(module.name() + (module.isEnabled() ? "   [ON]" : "   [OFF]")),
                     button -> {
                         module.toggle();
-                        rebuildWidgets();
+                        rebuildNexusWidgets();
                     })
                     .bounds(left + 190, rowY, moduleButtonWidth, 20)
                     .build());
@@ -94,7 +94,7 @@ public final class NexusScreen extends Screen {
                         button -> {
                             targetHudSettings = true;
                             selectedCategory = ModuleCategory.HUD;
-                            rebuildWidgets();
+                            rebuildNexusWidgets();
                         })
                         .bounds(left + 490, rowY, 90, 20)
                         .build());
@@ -114,29 +114,29 @@ public final class NexusScreen extends Screen {
 
         addRenderableWidget(Button.builder(Component.literal("-"), button -> {
             hud.setRange(hud.getRange() - 0.5F);
-            rebuildWidgets();
+            rebuildNexusWidgets();
         }).bounds(left + 430, firstRow, 34, 20).build());
 
         addRenderableWidget(Button.builder(Component.literal("+"), button -> {
             hud.setRange(hud.getRange() + 0.5F);
-            rebuildWidgets();
+            rebuildNexusWidgets();
         }).bounds(left + 474, firstRow, 34, 20).build());
 
         addRenderableWidget(Button.builder(Component.literal("-"), button -> {
             hud.setFov(hud.getFov() - 10.0F);
-            rebuildWidgets();
+            rebuildNexusWidgets();
         }).bounds(left + 430, secondRow, 34, 20).build());
 
         addRenderableWidget(Button.builder(Component.literal("+"), button -> {
             hud.setFov(hud.getFov() + 10.0F);
-            rebuildWidgets();
+            rebuildNexusWidgets();
         }).bounds(left + 474, secondRow, 34, 20).build());
 
         addRenderableWidget(Button.builder(
                 Component.literal("CHANGE"),
                 button -> {
                     hud.setSort(nextSort(hud.getSort()));
-                    rebuildWidgets();
+                    rebuildNexusWidgets();
                 })
                 .bounds(left + 430, thirdRow, 110, 20)
                 .build());
@@ -145,7 +145,7 @@ public final class NexusScreen extends Screen {
                 Component.literal("CHANGE"),
                 button -> {
                     hud.setHudAnchor(hud.getHudAnchor().next());
-                    rebuildWidgets();
+                    rebuildNexusWidgets();
                 })
                 .bounds(left + 430, fourthRow, 110, 20)
                 .build());
@@ -154,7 +154,7 @@ public final class NexusScreen extends Screen {
                 Component.literal("RESET DEFAULTS"),
                 button -> {
                     hud.resetSettings();
-                    rebuildWidgets();
+                    rebuildNexusWidgets();
                 })
                 .bounds(left + 190, top + 278, 150, 20)
                 .build());
@@ -163,7 +163,7 @@ public final class NexusScreen extends Screen {
                 Component.literal("BACK"),
                 button -> {
                     targetHudSettings = false;
-                    rebuildWidgets();
+                    rebuildNexusWidgets();
                 })
                 .bounds(left + 400, top + 345, 80, 20)
                 .build());
