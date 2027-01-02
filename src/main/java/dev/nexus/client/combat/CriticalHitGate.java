@@ -8,7 +8,7 @@ public final class CriticalHitGate {
     private CriticalHitGate() {}
 
     public static boolean canCriticalHit(
-            float fallDistance,
+            double fallDistance,
             double verticalVelocity,
             boolean onGround,
             boolean inWater,
@@ -17,7 +17,7 @@ public final class CriticalHitGate {
             boolean fallFlying,
             boolean sprinting
     ) {
-        return Float.isFinite(fallDistance)
+        return Double.isFinite(fallDistance)
                 && Double.isFinite(verticalVelocity)
                 && fallDistance > 0.0F
                 && verticalVelocity < 0.0D
