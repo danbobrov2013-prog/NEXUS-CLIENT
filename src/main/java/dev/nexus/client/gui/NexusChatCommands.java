@@ -6,7 +6,7 @@ import dev.nexus.client.hud.HudManager;
 import dev.nexus.client.module.KeybindManager;
 import dev.nexus.client.module.Module;
 import dev.nexus.client.module.ModuleCategory;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.minecraft.network.chat.Component;
 
@@ -22,20 +22,20 @@ public final class NexusChatCommands {
 
     public static void register() {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
-            dispatcher.register(ClientCommandManager.literal("nexus")
-                    .then(ClientCommandManager.literal("confirm")
-                            .then(ClientCommandManager.literal("reset")
+            dispatcher.register(ClientCommands.literal("nexus")
+                    .then(ClientCommands.literal("confirm")
+                            .then(ClientCommands.literal("reset")
                                     .executes(context -> confirmReset(context.getSource()::sendFeedback)))
-                            .then(ClientCommandManager.literal("category")
+                            .then(ClientCommands.literal("category")
                                     .executes(context -> confirmCategory(context.getSource()::sendFeedback))))
-                    .then(ClientCommandManager.literal("replace")
-                            .then(ClientCommandManager.argument("moduleId",
+                    .then(ClientCommands.literal("replace")
+                            .then(ClientCommands.argument("moduleId",
                                     com.mojang.brigadier.arguments.StringArgumentType.word())
                                     .executes(context -> replaceKeybind(
                                             com.mojang.brigadier.arguments.StringArgumentType.getString(
                                                     context, "moduleId"),
                                             context.getSource()::sendFeedback))))
-                    .then(ClientCommandManager.literal("cancel")
+                    .then(ClientCommands.literal("cancel")
                             .executes(context -> cancel(context.getSource()::sendFeedback))));
         });
     }
