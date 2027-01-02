@@ -420,30 +420,39 @@ public final class NexusScreen extends Screen {
     private void drawMovementDetails(GuiGraphicsExtractor graphics, int top) {
         int x = compactLayout() ? contentLeft() + 8 : detailsLeft() + 12;
         int y = top + 92;
-        graphics.text(font, "LOCAL MOVEMENT TEST", x, y, accent(), true);
+        boolean localWorld = Minecraft.getInstance().hasSingleplayerServer();
+        graphics.text(font, "INTEGRATED WORLD MOVEMENT", x, y, accent(), true);
+        graphics.text(font, localWorld ? "SCOPE  LOCAL WORLD READY"
+                        : "SCOPE  WAITING FOR SINGLEPLAYER",
+                x, y + 24, localWorld ? accent() : MUTED, true);
 
         if (selectedModule.name().equalsIgnoreCase("Spider")) {
-            graphics.text(font, "Auto profile: " + (NexusClient.SPIDER.isAutoMode() ? "ON" : "OFF"),
-                    x, y + 28, MUTED, false);
-            graphics.text(font, "Mode: " + NexusClient.SPIDER.getMode(),
-                    x, y + 48, MUTED, false);
-            graphics.text(font, String.format(Locale.ROOT, "Climb speed: %.2f",
-                    NexusClient.SPIDER.getClimbSpeed()), x, y + 68, MUTED, false);
+            graphics.text(font, "ADAPTIVE MODE  " + onOff(NexusClient.SPIDER.isAutoMode()),
+                    x, y + 52, MUTED, false);
+            graphics.text(font, "MODE  " + NexusClient.SPIDER.getMode(),
+                    x, y + 72, MUTED, false);
+            graphics.text(font, String.format(Locale.ROOT, "CLIMB SPEED  %.2f",
+                    NexusClient.SPIDER.getClimbSpeed()), x, y + 92, MUTED, false);
+            graphics.text(font, "PULSE INTERVAL  " + NexusClient.SPIDER.getPulseInterval()
+                            + " TICKS", x, y + 112, MUTED, false);
+            graphics.text(font, "RESET FALL  " + onOff(NexusClient.SPIDER.isResetFallDistance()),
+                    x, y + 132, MUTED, false);
+            graphics.text(font, "Moves only while touching a wall and pressing movement.",
+                    x, y + 158, MUTED, false);
         } else {
-            graphics.text(font, "Auto profile: " + (NexusClient.NOCLIP.isAutoMode() ? "ON" : "OFF"),
-                    x, y + 28, MUTED, false);
-            graphics.text(font, "Mode: " + NexusClient.NOCLIP.getMode(),
-                    x, y + 48, MUTED, false);
-            graphics.text(font, String.format(Locale.ROOT, "Horizontal cap: %.1fx",
-                    NexusClient.NOCLIP.getSpeed()), x, y + 68, MUTED, false);
-            graphics.text(font, String.format(Locale.ROOT, "Vertical boost: %.2f",
-                    NexusClient.NOCLIP.getVerticalBoost()), x, y + 88, MUTED, false);
-            graphics.text(font, "Reset fall distance: "
-                    + (NexusClient.NOCLIP.isResetFall() ? "ON" : "OFF"),
-                    x, y + 108, MUTED, false);
+            graphics.text(font, "MODE  " + NexusClient.NOCLIP.getMode(),
+                    x, y + 52, MUTED, false);
+            graphics.text(font, String.format(Locale.ROOT, "FLIGHT SPEED  %.1fx",
+                    NexusClient.NOCLIP.getSpeed()), x, y + 76, MUTED, false);
+            graphics.text(font, String.format(Locale.ROOT, "VERTICAL BOOST  %+.2f",
+                    NexusClient.NOCLIP.getVerticalBoost()), x, y + 100, MUTED, false);
+            graphics.text(font, "RESET FALL  " + onOff(NexusClient.NOCLIP.isResetFall()),
+                    x, y + 124, MUTED, false);
+            graphics.text(font, "SPACE ascend  •  SHIFT descend  •  WASD move",
+                    x, y + 152, MUTED, false);
+            graphics.text(font, "Original collision state is restored on exit.",
+                    x, y + 176, MUTED, false);
         }
-
-        graphics.text(font, "Integrated singleplayer world only.", x, y + 132, MUTED, false);
     }
 
     private void addGenericSettingsWidgets(int top) {
