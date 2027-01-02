@@ -7,21 +7,18 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 import java.util.Locale;
 
-/**
- * Lightweight NEXUS information widgets.
- * These widgets only display local player/client state.
- */
 public final class NexusHudFeatures {
     private static final int ACCENT = 0xFF35E69A;
     private static final int TEXT = 0xFFF1F7F4;
     private static final int MUTED = 0xFFB0C0BA;
     private static final int KEY_ON = 0xD51B5944;
     private static final int KEY_OFF = 0xC9182226;
-
     private static final long SESSION_START_NANOS = System.nanoTime();
 
     private NexusHudFeatures() {}
@@ -34,6 +31,8 @@ public final class NexusHudFeatures {
         HudElementRegistry.addLast(id("keystrokes"), NexusHudFeatures::renderKeystrokes);
         HudElementRegistry.addLast(id("direction"), NexusHudFeatures::renderDirection);
         HudElementRegistry.addLast(id("ping"), NexusHudFeatures::renderPing);
+        HudElementRegistry.addLast(id("armor_status"), NexusHudFeatures::renderArmorStatus);
+        HudElementRegistry.addLast(id("potion_effects"), NexusHudFeatures::renderPotionEffects);
         HudElementRegistry.addLast(id("session_timer"), NexusHudFeatures::renderSessionTimer);
     }
 
@@ -200,6 +199,76 @@ public final class NexusHudFeatures {
         }
     }
 
+    private static void renderArmorStatus(
+            GuiGraphicsExtractor graphics,
+            DeltaTracker deltaTracker
+    ) {
+        Minecraft mc = client();
+        if (!enabled("Armor Status") || mc.player == null) {
+            return;
+        }
+
+        int remaining = 0;
+        int maximum = 0;
+        int pieces = 0;
+
+        for (ItemStack stack : mc.player.getArmorSlots()) {
+            if (stack.isEmpty()) {
+                continue;
+            }
+            pieces++;
+            if (stack.isDamageableItem()) {
+                int itemMax = stack.getMaxDamage();
+                maximum += itemMax;
+                remaining += Math.max(0, itemMax - stack.getDamageValue());
+            }
+        }
+
+        String value = maximum <= 0
+                ? "ARMOR  " + pieces + " PIECES"
+                : String.format(Locale.ROOT, "ARMOR  %d%%",
+                Math.round(remaining * 100.0F / maximum));
+        draw(graphics, value, 8, 99, ACCENT);
+    }
+
+    private static void renderPotionEffects(
+            GuiGraphicsExtractor graphics,
+            DeltaTracker deltaTracker
+    ) {
+        Minecraft mc = client();
+        if (!enabled("Potion Effects") || mc.player == null) {
+            return;
+        }
+
+        int y = 116;
+        int count = 0;
+        for (MobEffectInstance effect : mc.player.getActiveEffects()) {
+            if (count >= 6) {
+                break;
+            }
+
+            String name = net.minecraft.network.chat.Component
+                    .translatable(effect.getDescriptionId()).getString();
+            String amplifier = effect.getAmplifier() > 0
+                    ? " " + (effect.getAmplifier() + 1)
+                    : "";
+            String duration = effect.isInfiniteDuration()
+                    ? "∞"
+                    : formatDuration(effect.getDuration());
+
+            draw(graphics, name + amplifier + "  " + duration,
+                    8, y, MUTED);
+            y += 12;
+            count++;
+        }
+    }
+
+    private static String formatDuration(int ticks) {
+        int seconds = Math.max(0, ticks) / 20;
+        return String.format(Locale.ROOT, "%02d:%02d",
+                seconds / 60, seconds % 60);
+    }
+
     private static void renderSessionTimer(
             GuiGraphicsExtractor graphics,
             DeltaTracker deltaTracker
@@ -217,6 +286,6 @@ public final class NexusHudFeatures {
         draw(graphics,
                 String.format(Locale.ROOT, "SESSION  %02d:%02d:%02d",
                         hours, minutes, seconds),
-                8, 86, TEXT);
+                8, 190, TEXT);
     }
 }

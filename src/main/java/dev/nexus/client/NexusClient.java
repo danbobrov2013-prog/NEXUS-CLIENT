@@ -8,6 +8,7 @@ import dev.nexus.client.gui.NexusScreen;
 import dev.nexus.client.hud.NexusHudFeatures;
 import dev.nexus.client.module.Module;
 import dev.nexus.client.module.ModuleManager;
+import dev.nexus.client.visual.MobEspRenderer;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
@@ -48,6 +49,8 @@ public final class NexusClient implements ClientModInitializer {
         TARGET_HUD.loadSettings();
         TARGET_HUD.registerHud();
         NexusHudFeatures.register();
+        MobEspRenderer.loadSettings();
+        MobEspRenderer.register();
 
         KeyMapping.Category category = KeyMapping.Category.register(
                 Identifier.fromNamespaceAndPath(MOD_ID, "main")

@@ -34,13 +34,13 @@ public final class ModuleManager {
         ));
 
         register(new Module(
-                "Entity Debug",
-                "Entity inspection tools for local visual and scene testing.",
+                "Mob ESP",
+                "Local mob boxes, labels and tracers for visible non-player entities in singleplayer.",
                 ModuleCategory.VISUALS
         ));
         register(new Module(
                 "Block Outline",
-                "Block inspection display for building and local scene tests.",
+                "Vanilla block selection outline utility for building and local scene tests.",
                 ModuleCategory.VISUALS
         ));
 
@@ -74,6 +74,16 @@ public final class ModuleManager {
         register(new Module(
                 "Ping Display",
                 "Displays the connection latency when connected to a server.",
+                ModuleCategory.HUD
+        ));
+        register(new Module(
+                "Armor Status",
+                "Displays the total remaining durability of equipped armor.",
+                ModuleCategory.HUD
+        ));
+        register(new Module(
+                "Potion Effects",
+                "Displays active potion effects and remaining duration.",
                 ModuleCategory.HUD
         ));
         register(new Module(

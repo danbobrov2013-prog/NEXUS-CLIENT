@@ -5,6 +5,7 @@ import dev.nexus.client.combat.TargetInspectorModule;
 import dev.nexus.client.module.Module;
 import dev.nexus.client.module.ModuleCategory;
 import dev.nexus.client.module.ModuleManager;
+import dev.nexus.client.visual.MobEspRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -15,10 +16,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * Responsive NEXUS ClickGUI.
- * Module cards are real Minecraft buttons: one tap toggles the selected module.
- */
 public final class NexusScreen extends Screen {
     private static final int PANEL = 0xF012191D;
     private static final int PANEL_LIGHT = 0xE91A2529;
@@ -28,39 +25,25 @@ public final class NexusScreen extends Screen {
     private static final int BORDER = 0x663C6559;
 
     private static final int[] THEMES = {
-            0xFF35E69A,
-            0xFF33C7B8,
-            0xFF45A7F5,
-            0xFF8B6CFF,
-            0xFFD16BFF,
-            0xFFFF7777,
-            0xFFFFB84D,
-            0xFFE2D85A
+            0xFF35E69A, 0xFF33C7B8, 0xFF45A7F5, 0xFF8B6CFF,
+            0xFFD16BFF, 0xFFFF7777, 0xFFFFB84D, 0xFFE2D85A
     };
 
-    private enum ButtonKind {
-        NAV, MODULE, ACTION, SWATCH
-    }
+    private enum ButtonKind { NAV, MODULE, ACTION, SWATCH }
 
     private record StyledButton(
-            int x,
-            int y,
-            int width,
-            int height,
-            String label,
-            ButtonKind kind,
-            boolean active,
-            int color
+            int x, int y, int width, int height, String label,
+            ButtonKind kind, boolean active, int color
     ) {}
 
     private static int themeIndex;
-
     private final ModuleManager modules;
     private final List<StyledButton> styledButtons = new ArrayList<>();
 
     private ModuleCategory selectedCategory = ModuleCategory.VISUALS;
     private Module selectedModule;
     private boolean targetHudSettings;
+    private boolean mobEspSettings;
     private boolean enabledOnly;
 
     public NexusScreen(ModuleManager modules) {
@@ -122,23 +105,14 @@ public final class NexusScreen extends Screen {
     }
 
     private void addStyledButton(
-            String label,
-            int x,
-            int y,
-            int width,
-            int height,
-            ButtonKind kind,
-            boolean active,
-            int color,
-            Runnable action
+            String label, int x, int y, int width, int height,
+            ButtonKind kind, boolean active, int color, Runnable action
     ) {
         addRenderableWidget(Button.builder(Component.literal(""), button -> action.run())
                 .bounds(x, y, width, height)
                 .build());
-
-        styledButtons.add(new StyledButton(
-                x, y, width, height, label, kind, active, color
-        ));
+        styledButtons.add(new StyledButton(x, y, width, height,
+                label, kind, active, color));
     }
 
     private void rebuildNexusWidgets() {
@@ -153,67 +127,46 @@ public final class NexusScreen extends Screen {
 
         for (ModuleCategory category : ModuleCategory.values()) {
             ModuleCategory target = category;
-            addStyledButton(
-                    category.title().toUpperCase(Locale.ROOT),
-                    navX,
-                    navY,
-                    navWidth,
-                    27,
-                    ButtonKind.NAV,
-                    selectedCategory == category,
-                    accent(),
-                    () -> {
+            addStyledButton(category.title().toUpperCase(Locale.ROOT),
+                    navX, navY, navWidth, 27, ButtonKind.NAV,
+                    selectedCategory == category, accent(), () -> {
                         selectedCategory = target;
                         selectedModule = null;
                         targetHudSettings = false;
+                        mobEspSettings = false;
                         ensureSelectedModule();
                         rebuildNexusWidgets();
-                    }
-            );
+                    });
             navY += 35;
         }
 
         if (targetHudSettings) {
             addTargetHudSettingsWidgets(top);
+        } else if (mobEspSettings) {
+            addMobEspSettingsWidgets(top);
         } else {
             addModuleGridWidgets(top);
             addDetailsWidgets(top);
         }
 
-        addStyledButton(
-                enabledOnly ? "SHOW ALL" : "ENABLED ONLY",
-                contentLeft(),
-                top + panelHeight() - 35,
-                Math.min(112, Math.max(90, contentWidth() / 3)),
-                22,
-                ButtonKind.ACTION,
-                enabledOnly,
-                accent(),
-                () -> {
+        addStyledButton(enabledOnly ? "SHOW ALL" : "ENABLED ONLY",
+                contentLeft(), top + panelHeight() - 35,
+                Math.min(112, Math.max(90, contentWidth() / 3)), 22,
+                ButtonKind.ACTION, enabledOnly, accent(), () -> {
                     enabledOnly = !enabledOnly;
                     ensureSelectedModule();
                     rebuildNexusWidgets();
-                }
-        );
+                });
 
         int swatchX = Math.max(contentLeft() + 124,
                 detailsLeft() - (THEMES.length * 23 + 12));
         for (int i = 0; i < THEMES.length; i++) {
             final int selected = i;
-            addStyledButton(
-                    "",
-                    swatchX + i * 23,
-                    top + panelHeight() - 34,
-                    17,
-                    17,
-                    ButtonKind.SWATCH,
-                    themeIndex == i,
-                    THEMES[i],
-                    () -> {
+            addStyledButton("", swatchX + i * 23, top + panelHeight() - 34,
+                    17, 17, ButtonKind.SWATCH, themeIndex == i, THEMES[i], () -> {
                         themeIndex = selected;
                         rebuildNexusWidgets();
-                    }
-            );
+                    });
         }
     }
 
@@ -226,8 +179,7 @@ public final class NexusScreen extends Screen {
         int startY = top + 108;
         int columns = contentWidth() >= 360 ? 2 : 1;
         int gap = 9;
-        int cellWidth = Math.max(72,
-                (contentWidth() - (columns - 1) * gap) / columns);
+        int cellWidth = Math.max(72, (contentWidth() - (columns - 1) * gap) / columns);
 
         for (int i = 0; i < visible.size(); i++) {
             Module module = visible.get(i);
@@ -236,22 +188,13 @@ public final class NexusScreen extends Screen {
             int x = startX + column * (cellWidth + gap);
             int y = startY + row * 39;
 
-            addStyledButton(
-                    module.name(),
-                    x,
-                    y,
-                    cellWidth,
-                    32,
-                    ButtonKind.MODULE,
-                    module.isEnabled(),
-                    accent(),
-                    () -> {
+            addStyledButton(module.name(), x, y, cellWidth, 32,
+                    ButtonKind.MODULE, module.isEnabled(), accent(), () -> {
                         selectedModule = module;
                         module.toggle();
                         modules.saveSettings();
                         rebuildNexusWidgets();
-                    }
-            );
+                    });
         }
 
         if (selectedModule != null && enabledOnly && !selectedModule.isEnabled()) {
@@ -267,37 +210,28 @@ public final class NexusScreen extends Screen {
         int x = detailsLeft() + 12;
         int buttonWidth = Math.max(90, panelLeft() + panelWidth() - x - 24);
 
-        addStyledButton(
-                selectedModule.isEnabled() ? "DISABLE MODULE" : "ENABLE MODULE",
-                x,
-                top + panelHeight() - 91,
-                buttonWidth,
-                27,
-                ButtonKind.ACTION,
-                selectedModule.isEnabled(),
-                accent(),
-                () -> {
+        addStyledButton(selectedModule.isEnabled() ? "DISABLE MODULE" : "ENABLE MODULE",
+                x, top + panelHeight() - 91, buttonWidth, 27,
+                ButtonKind.ACTION, selectedModule.isEnabled(), accent(), () -> {
                     selectedModule.toggle();
                     modules.saveSettings();
                     rebuildNexusWidgets();
-                }
-        );
+                });
 
         if (selectedModule.name().equalsIgnoreCase("Target HUD")) {
-            addStyledButton(
-                    "HUD SETTINGS",
-                    x,
-                    top + panelHeight() - 57,
-                    buttonWidth,
-                    25,
-                    ButtonKind.ACTION,
-                    false,
-                    accent(),
-                    () -> {
+            addStyledButton("HUD SETTINGS", x, top + panelHeight() - 57,
+                    buttonWidth, 25, ButtonKind.ACTION, false, accent(), () -> {
                         targetHudSettings = true;
+                        mobEspSettings = false;
                         rebuildNexusWidgets();
-                    }
-            );
+                    });
+        } else if (selectedModule.name().equalsIgnoreCase("Mob ESP")) {
+            addStyledButton("ESP SETTINGS", x, top + panelHeight() - 57,
+                    buttonWidth, 25, ButtonKind.ACTION, false, accent(), () -> {
+                        mobEspSettings = true;
+                        targetHudSettings = false;
+                        rebuildNexusWidgets();
+                    });
         }
     }
 
@@ -318,7 +252,6 @@ public final class NexusScreen extends Screen {
             hud.setRange(hud.getRange() + 0.5F);
             rebuildNexusWidgets();
         });
-
         addSettingButton("-", buttonX, row2, () -> {
             hud.setFov(hud.getFov() - 10.0F);
             rebuildNexusWidgets();
@@ -335,7 +268,6 @@ public final class NexusScreen extends Screen {
                     hud.setSort(values[(hud.getSort().ordinal() + 1) % values.length]);
                     rebuildNexusWidgets();
                 });
-
         addStyledButton("CHANGE", buttonX, row4, 68, 23,
                 ButtonKind.ACTION, false, accent(), () -> {
                     hud.setHudAnchor(hud.getHudAnchor().next());
@@ -353,14 +285,60 @@ public final class NexusScreen extends Screen {
                         Minecraft.getInstance().setScreen(
                                 new HudEditorScreen(hud, () ->
                                         Minecraft.getInstance().setScreen(
-                                                new NexusScreen(modules)))
-                        ));
-
+                                                new NexusScreen(modules)))));
         addStyledButton("SAVE", x, bottomY + 33, 58, 25,
                 ButtonKind.ACTION, false, accent(), hud::saveSettings);
         addStyledButton("BACK", x + 64, bottomY + 33, 70, 25,
                 ButtonKind.ACTION, false, accent(), () -> {
                     targetHudSettings = false;
+                    rebuildNexusWidgets();
+                });
+    }
+
+    private void addMobEspSettingsWidgets(int top) {
+        int x = detailsLeft() + 12;
+        int buttonX = x + Math.max(108, detailsWidth() - 94);
+        int row1 = top + 140;
+
+        addSettingButton("-", buttonX, row1, () -> {
+            MobEspRenderer.setRange(MobEspRenderer.getRange() - 4);
+            rebuildNexusWidgets();
+        });
+        addSettingButton("+", buttonX + 34, row1, () -> {
+            MobEspRenderer.setRange(MobEspRenderer.getRange() + 4);
+            rebuildNexusWidgets();
+        });
+
+        int rowGap = 38;
+        addToggleButton("BOXES", x, top + 190, MobEspRenderer.showBoxes(),
+                () -> MobEspRenderer.setShowBoxes(!MobEspRenderer.showBoxes()));
+        addToggleButton("NAMES + DISTANCE", x, top + 190 + rowGap,
+                MobEspRenderer.showNames(),
+                () -> MobEspRenderer.setShowNames(!MobEspRenderer.showNames()));
+        addToggleButton("HEALTH BARS", x, top + 190 + rowGap * 2,
+                MobEspRenderer.showHealthBars(),
+                () -> MobEspRenderer.setShowHealthBars(!MobEspRenderer.showHealthBars()));
+        addToggleButton("TRACERS", x, top + 190 + rowGap * 3,
+                MobEspRenderer.showTracers(),
+                () -> MobEspRenderer.setShowTracers(!MobEspRenderer.showTracers()));
+
+        addStyledButton("NEXT COLOR", x, top + panelHeight() - 92,
+                108, 25, ButtonKind.ACTION, false, MobEspRenderer.getColor(), () -> {
+                    MobEspRenderer.nextColor();
+                    rebuildNexusWidgets();
+                });
+        addStyledButton("BACK", x + 116, top + panelHeight() - 92,
+                72, 25, ButtonKind.ACTION, false, accent(), () -> {
+                    mobEspSettings = false;
+                    rebuildNexusWidgets();
+                });
+    }
+
+    private void addToggleButton(String label, int x, int y, boolean active, Runnable action) {
+        addStyledButton(label + (active ? "  ON" : "  OFF"),
+                x, y, Math.max(115, detailsWidth() - 36), 26,
+                ButtonKind.ACTION, active, accent(), () -> {
+                    action.run();
                     rebuildNexusWidgets();
                 });
     }
@@ -382,9 +360,7 @@ public final class NexusScreen extends Screen {
     }
 
     private void drawStyledButtons(
-            GuiGraphicsExtractor graphics,
-            int mouseX,
-            int mouseY
+            GuiGraphicsExtractor graphics, int mouseX, int mouseY
     ) {
         for (StyledButton button : styledButtons) {
             boolean hovered = mouseX >= button.x() && mouseX <= button.x() + button.width()
@@ -408,11 +384,9 @@ public final class NexusScreen extends Screen {
                 case ACTION -> button.active() ? 0xD51A392F : 0xD0202A2F;
                 case SWATCH -> button.color();
             };
-
             if (hovered) {
                 background = button.kind() == ButtonKind.NAV
-                        ? 0xE1263D36
-                        : 0xE0273438;
+                        ? 0xE1263D36 : 0xE0273438;
             }
 
             graphics.fill(button.x(), button.y(),
@@ -449,10 +423,7 @@ public final class NexusScreen extends Screen {
 
     @Override
     public void extractBackground(
-            GuiGraphicsExtractor graphics,
-            int mouseX,
-            int mouseY,
-            float partialTick
+            GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick
     ) {
         super.extractBackground(graphics, mouseX, mouseY, partialTick);
 
@@ -466,12 +437,9 @@ public final class NexusScreen extends Screen {
         graphics.fill(0, 0, width, height, 0x8F05090C);
         graphics.fill(left, top, right, bottom, PANEL);
         graphics.fill(left, top, right, top + 3, accent());
-
         graphics.fill(left + 1, top + 1, sidebarRight, bottom - 1, PANEL_DARK);
-        graphics.fill(contentLeft() - 7, top + 62, details - 8, bottom - 48,
-                0xA60B1216);
+        graphics.fill(contentLeft() - 7, top + 62, details - 8, bottom - 48, 0xA60B1216);
         graphics.fill(details, top + 62, right - 12, bottom - 48, PANEL_LIGHT);
-
         graphics.fill(sidebarRight, top + 58, sidebarRight + 1, bottom - 16, BORDER);
         graphics.fill(details - 8, top + 62, details - 7, bottom - 48, BORDER);
         graphics.fill(details, top + 62, right - 12, top + 64, accent());
@@ -480,50 +448,45 @@ public final class NexusScreen extends Screen {
 
     @Override
     public void extractRenderState(
-            GuiGraphicsExtractor graphics,
-            int mouseX,
-            int mouseY,
-            float partialTick
+            GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick
     ) {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
-
         int left = panelLeft();
         int top = panelTop();
         int right = left + panelWidth();
         int bottom = top + panelHeight();
 
-        // Paint over vanilla button skins while retaining their native mouse/touch hitboxes.
         drawStyledButtons(graphics, mouseX, mouseY);
 
         graphics.text(font, "N", left + 16, top + 16, accent(), true);
         graphics.text(font, "NEXUS CLIENT", left + 43, top + 16, TEXT, true);
-        graphics.text(font, "LOCAL WORLD  •  BUILD 0.2.0",
+        graphics.text(font, "LOCAL WORLD  •  BUILD 0.3.0",
                 contentLeft(), top + 18, MUTED, false);
-
         graphics.text(font, "MODULE LIBRARY", contentLeft(), top + 67, TEXT, true);
         graphics.text(font, selectedCategory.title().toUpperCase(Locale.ROOT),
                 contentLeft(), top + 85, accent(), true);
-
         graphics.text(font, "NEXUS", left + 20, bottom - 91, accent(), true);
         graphics.text(font, "PERFORMANCE CLIENT", left + 20, bottom - 76, MUTED, false);
         graphics.text(font, "RSHIFT  •  CLICKGUI", left + 20, bottom - 59, MUTED, false);
 
         if (targetHudSettings) {
             drawTargetHudDetails(graphics, top);
+        } else if (mobEspSettings) {
+            drawMobEspDetails(graphics, top);
         } else if (selectedModule != null) {
             drawModuleDetails(graphics, top);
         } else {
-            graphics.text(font, "MODULE SETTINGS",
-                    detailsLeft() + 12, top + 84, accent(), true);
+            graphics.text(font, "MODULE SETTINGS", detailsLeft() + 12,
+                    top + 84, accent(), true);
             graphics.text(font, "No modules in this category.",
                     detailsLeft() + 12, top + 106, MUTED, false);
         }
 
-        if (!targetHudSettings
+        if (!targetHudSettings && !mobEspSettings
                 && modules.byCategory(selectedCategory).stream()
                 .filter(module -> !enabledOnly || module.isEnabled()).toList().isEmpty()) {
-            graphics.text(font, "Nothing here yet.",
-                    contentLeft() + 8, top + 124, MUTED, false);
+            graphics.text(font, "Nothing here yet.", contentLeft() + 8,
+                    top + 124, MUTED, false);
         }
 
         graphics.text(font, enabledOnly ? "FILTER: ENABLED" : "FILTER: ALL MODULES",
@@ -538,44 +501,60 @@ public final class NexusScreen extends Screen {
         graphics.text(font, "MODULE SETTINGS", x, top + 84, accent(), true);
         graphics.text(font, fit(selectedModule.name(), maxWidth),
                 x, top + 111, TEXT, true);
-
-        String description = fit(selectedModule.description(), maxWidth);
-        graphics.text(font, description, x, top + 134, MUTED, false);
-
+        graphics.text(font, fit(selectedModule.description(), maxWidth),
+                x, top + 134, MUTED, false);
         graphics.text(font,
                 selectedModule.isEnabled() ? "STATUS  ENABLED" : "STATUS  DISABLED",
-                x, top + 178,
-                selectedModule.isEnabled() ? accent() : MUTED, true);
-
+                x, top + 178, selectedModule.isEnabled() ? accent() : MUTED, true);
         graphics.text(font, "Tap a module card to toggle it.",
                 x, top + 204, MUTED, false);
 
         if (selectedModule.name().equalsIgnoreCase("Combat Diagnostics")) {
-            graphics.text(font, "LOCAL SINGLEPLAYER ONLY",
-                    x, top + 229, MUTED, false);
-            graphics.text(font, "Players are excluded.",
-                    x, top + 244, MUTED, false);
+            graphics.text(font, "LOCAL SINGLEPLAYER ONLY", x, top + 229, MUTED, false);
+            graphics.text(font, "Players are excluded.", x, top + 244, MUTED, false);
         } else if (selectedModule.name().equalsIgnoreCase("Target HUD")) {
-            graphics.text(font, "Non-player entity information",
-                    x, top + 229, MUTED, false);
+            graphics.text(font, "Non-player entity information", x, top + 229, MUTED, false);
+        } else if (selectedModule.name().equalsIgnoreCase("Mob ESP")) {
+            graphics.text(font, "VISIBLE MOBS • SINGLEPLAYER", x, top + 229, MUTED, false);
+            graphics.text(font, "No player outlines or through-wall reveal.", x, top + 244, MUTED, false);
         }
     }
 
     private void drawTargetHudDetails(GuiGraphicsExtractor graphics, int top) {
         TargetInspectorModule hud = NexusClient.TARGET_HUD;
         int x = detailsLeft() + 12;
-
         graphics.text(font, "TARGET HUD SETTINGS", x, top + 84, TEXT, true);
-        graphics.text(font, String.format(Locale.ROOT, "RANGE  %.1f BLOCKS",
-                hud.getRange()), x, top + 140, MUTED, false);
-        graphics.text(font, String.format(Locale.ROOT, "FOV  %.0f°",
-                hud.getFov()), x, top + 184, MUTED, false);
+        graphics.text(font, String.format(Locale.ROOT, "RANGE  %.1f BLOCKS", hud.getRange()),
+                x, top + 140, MUTED, false);
+        graphics.text(font, String.format(Locale.ROOT, "FOV  %.0f°", hud.getFov()),
+                x, top + 184, MUTED, false);
         graphics.text(font, "SORT  " + hud.getSort().name(),
                 x, top + 228, MUTED, false);
         graphics.text(font, "POSITION  " + hud.getHudAnchor().label(),
                 x, top + 272, MUTED, false);
-        graphics.text(font, "Local test entities only.",
-                x, top + 300, MUTED, false);
+        graphics.text(font, "Local test entities only.", x, top + 300, MUTED, false);
+    }
+
+    private void drawMobEspDetails(GuiGraphicsExtractor graphics, int top) {
+        int x = detailsLeft() + 12;
+        graphics.text(font, "MOB ESP SETTINGS", x, top + 84, TEXT, true);
+        graphics.text(font, "RANGE  " + MobEspRenderer.getRange() + " BLOCKS",
+                x, top + 144, MUTED, false);
+        graphics.text(font, "BOXES  " + onOff(MobEspRenderer.showBoxes()),
+                x, top + 196, MUTED, false);
+        graphics.text(font, "NAMES  " + onOff(MobEspRenderer.showNames()),
+                x, top + 234, MUTED, false);
+        graphics.text(font, "HEALTH  " + onOff(MobEspRenderer.showHealthBars()),
+                x, top + 272, MUTED, false);
+        graphics.text(font, "TRACERS  " + onOff(MobEspRenderer.showTracers()),
+                x, top + 310, MUTED, false);
+        graphics.fill(x, top + 340, x + 24, top + 346, MobEspRenderer.getColor());
+        graphics.text(font, "Singleplayer; visible non-player mobs only.",
+                x, top + 355, MUTED, false);
+    }
+
+    private String onOff(boolean value) {
+        return value ? "ON" : "OFF";
     }
 
     @Override

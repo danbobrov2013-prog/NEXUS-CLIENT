@@ -22,7 +22,7 @@ A client-side Fabric utility client for Minecraft Java 26.1.2.
 - Module cards toggle immediately on the first tap or mouse click.
 - Native Minecraft button hitboxes are retained for mouse/touch input.
 - Eight accent themes and an enabled-only filter.
-- Target HUD settings and draggable HUD editor.
+- Dedicated Mob ESP and Target HUD configuration pages.
 - Enabled module states are saved to `config/nexus-modules.properties`.
 
 ## Functional HUD widgets
@@ -32,12 +32,19 @@ A client-side Fabric utility client for Minecraft Java 26.1.2.
 - World Info (dimension and in-game clock)
 - Keystrokes (WASD and jump)
 - Direction and yaw
-- Ping Display when connected to a multiplayer server
+- Ping Display when connected to a server
+- Armor Status (aggregate durability)
+- Potion Effects (effect level and remaining time)
 - Session Timer
 - Target HUD for non-player entities in local singleplayer
 
+## Mob visuals
+- Mob ESP draws screen-space boxes, optional labels, health bars and tracers.
+- Mob ESP settings: range, box visibility, labels, health bars, tracers and color.
+- The renderer is restricted to local singleplayer and visible non-player entities. Players are excluded and entities behind blocks are not shown.
+
 ## Diagnostic scope
-Combat Diagnostics and Target HUD inspect non-player entities only in local singleplayer. They do not attack entities, change camera rotation, or send interaction packets. Entity Debug and Block Outline remain labeled as local visual-test modules and are not advertised as completed runtime features.
+Combat Diagnostics and Target HUD inspect non-player entities only in local singleplayer. They do not attack entities, change camera rotation, or send interaction packets. Block Outline remains a vanilla-style utility placeholder.
 
 ## Build
 Use JDK 25 and Gradle 9.4 or newer:
