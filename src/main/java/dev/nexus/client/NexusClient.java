@@ -19,7 +19,7 @@ public final class NexusClient implements ClientModInitializer {
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
     public static final ModuleManager MODULES = new ModuleManager();
-    public static final TargetInspectorModule TARGET_INSPECTOR = new TargetInspectorModule();
+    public static final TargetInspectorModule TARGET_HUD = new TargetInspectorModule();
     public static final KillAuraModule COMBAT_DIAGNOSTICS = new KillAuraModule();
 
     private static KeyMapping openMenuKey;
@@ -28,7 +28,7 @@ public final class NexusClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         MODULES.registerDefaults();
-        TARGET_INSPECTOR.registerHud();
+        TARGET_HUD.registerHud();
 
         KeyMapping.Category category = KeyMapping.Category.register(
                 Identifier.fromNamespaceAndPath(MOD_ID, "main")
@@ -48,12 +48,12 @@ public final class NexusClient implements ClientModInitializer {
                 }
             }
 
-            boolean inspectorEnabled = MODULES.find("Target Inspector")
+            boolean targetHudEnabled = MODULES.find("Target HUD")
                     .map(Module::isEnabled)
                     .orElse(false);
 
-            TARGET_INSPECTOR.setEnabled(inspectorEnabled);
-            TARGET_INSPECTOR.tick(client);
+            TARGET_HUD.setEnabled(targetHudEnabled);
+            TARGET_HUD.tick(client);
 
             boolean diagnosticsEnabled = MODULES.find("Combat Diagnostics")
                     .map(Module::isEnabled)
