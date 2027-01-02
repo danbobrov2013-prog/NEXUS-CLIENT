@@ -464,7 +464,6 @@ public final class NexusScreen extends Screen {
                 MobRadarRenderer.setSize(48);
                 MobRadarRenderer.setShowDistance(true);
             }
-            case "KillAura" -> NexusClient.KILLAURA.resetSettings();
             case "Fullbright" -> NexusClient.QOL.fullbright.setEnabled(
                     Minecraft.getInstance(), false);
             default -> { }
@@ -957,6 +956,673 @@ public final class NexusScreen extends Screen {
                         mobRadarSettings = false;
                         rebuildNexusWidgets();
                     });
+        } else if (selectedModule.name().equalsIgnoreCase("Mob Radar")) {
+            addStyledButton("RADAR SETTINGS", x, top + panelHeight() - 57,
+                    buttonWidth, 28, ButtonKind.ACTION, false, accent(), () -> {
+                        mobRadarSettings = true;
+                        targetHudSettings = false;
+                        mobEspSettings = false;
+                        mobFocusSettings = false;
+                        rebuildNexusWidgets();
+                    });
+        } else if (selectedModule.name().equalsIgnoreCase("Spider")
+                || selectedModule.name().equalsIgnoreCase("NoClip")) {
+            addStyledButton("MOVEMENT SETTINGS", x, top + panelHeight() - 57,
+                    buttonWidth, 28, ButtonKind.ACTION, false, accent(),
+                    this::openSelectedSettings);
+        }
+    }
+
+    private boolean hasSettingsPage(Module module) {
+        String name = module.name();
+        return name.equalsIgnoreCase("Target HUD")
+                || name.equalsIgnoreCase("Mob ESP")
+                || name.equalsIgnoreCase("KillAura")
+                || name.equalsIgnoreCase("Mob Radar")
+                || name.equalsIgnoreCase("Spider")
+                || name.equalsIgnoreCase("NoClip");
+    }
+
+    private void openSelectedSettings() {
+        if (selectedModule == null) return;
+        targetHudSettings = selectedModule.name().equalsIgnoreCase("Target HUD");
+        mobEspSettings = selectedModule.name().equalsIgnoreCase("Mob ESP");
+        mobFocusSettings = selectedModule.name().equalsIgnoreCase("KillAura");
+        mobRadarSettings = selectedModule.name().equalsIgnoreCase("Mob Radar");
+        movementSettings = selectedModule.name().equalsIgnoreCase("Spider")
+                || selectedModule.name().equalsIgnoreCase("NoClip");
+        genericModuleSettings = !targetHudSettings && !mobEspSettings
+                && !mobFocusSettings && !mobRadarSettings && !movementSettings;
+        rebuildNexusWidgets();
+    }
+
+    private void addTargetHudSettingsWidgets(int top) {
+        TargetInspectorModule hud = NexusClient.TARGET_HUD;
+        int x = compactLayout() ? contentLeft() + 8 : detailsLeft() + 12;
+        int buttonX = compactLayout()
+                ? contentLeft() + contentWidth() - 74
+                : x + Math.max(108, detailsWidth() - 91);
+        int row1 = top + (compactLayout() ? 80 : 136);
+        int row2 = top + (compactLayout() ? 104 : 180);
+        int row3 = top + (compactLayout() ? 128 : 224);
+        int row4 = top + (compactLayout() ? 128 : 268);
+
+        addSettingButton("-", buttonX, row1, () -> {
+            hud.setRange(hud.getRange() - 0.5F);
+            rebuildNexusWidgets();
+        });
+        addSettingButton("+", buttonX + 34, row1, () -> {
+            hud.setRange(hud.getRange() + 0.5F);
+            rebuildNexusWidgets();
+        });
+        addSettingButton("-", buttonX, row2, () -> {
+            hud.setFov(hud.getFov() - 10.0F);
+            rebuildNexusWidgets();
+        });
+        addSettingButton("+", buttonX + 34, row2, () -> {
+            hud.setFov(hud.getFov() + 10.0F);
+            rebuildNexusWidgets();
+        });
+
+        addStyledButton("CHANGE", buttonX, row3, 68, 28,
+                ButtonKind.ACTION, false, accent(), () -> {
+                    TargetInspectorModule.TargetSort[] values =
+                            TargetInspectorModule.TargetSort.values();
+                    hud.setSort(values[(hud.getSort().ordinal() + 1) % values.length]);
+                    rebuildNexusWidgets();
+                });
+        if (compactLayout()) {
+            addStyledButton("ANCHOR", buttonX + 36, row3, 68, 28,
+                    ButtonKind.ACTION, false, accent(), () -> {
+                        hud.setHudAnchor(hud.getHudAnchor().next());
+                        rebuildNexusWidgets();
+                    });
+        } else {
+            addStyledButton("CHANGE", buttonX, row4, 68, 28,
+                    ButtonKind.ACTION, false, accent(), () -> {
+                        hud.setHudAnchor(hud.getHudAnchor().next());
+                        rebuildNexusWidgets();
+                    });
+        }
+
+        int bottomY = top + panelHeight() - (compactLayout() ? 26 : 92);
+        addStyledButton("RESET", x, bottomY, compactLayout() ? 48 : 58, 28,
+                ButtonKind.ACTION, false, accent(), () -> {
+                    hud.resetSettings();
+                    rebuildNexusWidgets();
+                });
+        addStyledButton("EDITOR", x + (compactLayout() ? 52 : 64), bottomY,
+                compactLayout() ? 56 : 70, 28,
+                ButtonKind.ACTION, false, accent(), () ->
+                        Minecraft.getInstance().setScreen(
+                                new HudEditorScreen(hud, () ->
+                                        Minecraft.getInstance().setScreen(
+                                                new NexusScreen(modules)))));
+        addStyledButton("SAVE", x, bottomY + 33, 58, 28,
+                ButtonKind.ACTION, false, accent(), hud::saveSettings);
+        addStyledButton("BACK", x + 64, bottomY + 33, 70, 28,
+                ButtonKind.ACTION, false, accent(), () -> {
+                    targetHudSettings = false;
+                    rebuildNexusWidgets();
+                });
+    }
+
+    private void addMobEspSettingsWidgets(int top) {
+        int x = compactLayout() ? contentLeft() + 8 : detailsLeft() + 12;
+        int buttonX = compactLayout()
+                ? contentLeft() + contentWidth() - 74
+                : x + Math.max(108, detailsWidth() - 94);
+        int row1 = top + (compactLayout() ? 82 : 140);
+
+        addSettingButton("-", buttonX, row1, () -> {
+            EspRenderer.setRange(EspRenderer.getRange() - 4);
+            rebuildNexusWidgets();
+        });
+        addSettingButton("+", buttonX + 34, row1, () -> {
+            EspRenderer.setRange(EspRenderer.getRange() + 4);
+            rebuildNexusWidgets();
+        });
+
+        if (compactLayout()) {
+            int toggleWidth = Math.max(95, (contentWidth() - 30) / 2);
+            int secondX = x + toggleWidth + 8;
+            addToggleButton("BOXES", x, top + 108, EspRenderer.showBoxes(),
+                    () -> EspRenderer.setShowBoxes(!EspRenderer.showBoxes()));
+            addToggleButton("NAMES", secondX, top + 108, EspRenderer.showNames(),
+                    () -> EspRenderer.setShowNames(!EspRenderer.showNames()));
+            addToggleButton("HEALTH", x, top + 136, EspRenderer.showHealthBars(),
+                    () -> EspRenderer.setShowHealthBars(!EspRenderer.showHealthBars()));
+            addToggleButton("TRACERS", secondX, top + 136, EspRenderer.showTracers(),
+                    () -> EspRenderer.setShowTracers(!EspRenderer.showTracers()));
+            addToggleButton("FILL", x, top + 164, EspRenderer.showFilledBoxes(),
+                    () -> EspRenderer.setShowFilledBoxes(!EspRenderer.showFilledBoxes()));
+            addToggleButton("DIST", secondX, top + 164, EspRenderer.showDistance(),
+                    () -> EspRenderer.setShowDistance(!EspRenderer.showDistance()));
+        } else {
+            int rowGap = 38;
+            addToggleButton("BOXES", x, top + 190, EspRenderer.showBoxes(),
+                    () -> EspRenderer.setShowBoxes(!EspRenderer.showBoxes()));
+            addToggleButton("NAMES + DISTANCE", x, top + 190 + rowGap,
+                    EspRenderer.showNames(),
+                    () -> EspRenderer.setShowNames(!EspRenderer.showNames()));
+            addToggleButton("HEALTH BARS", x, top + 190 + rowGap * 2,
+                    EspRenderer.showHealthBars(),
+                    () -> EspRenderer.setShowHealthBars(!EspRenderer.showHealthBars()));
+            addToggleButton("TRACERS", x, top + 190 + rowGap * 3,
+                    EspRenderer.showTracers(),
+                    () -> EspRenderer.setShowTracers(!EspRenderer.showTracers()));
+            addToggleButton("FILLED BOXES", x, top + 190 + rowGap * 4,
+                    EspRenderer.showFilledBoxes(),
+                    () -> EspRenderer.setShowFilledBoxes(!EspRenderer.showFilledBoxes()));
+            addToggleButton("DISTANCE LABELS", x, top + 190 + rowGap * 5,
+                    EspRenderer.showDistance(),
+                    () -> EspRenderer.setShowDistance(!EspRenderer.showDistance()));
+        }
+
+        int actionY = top + panelHeight() - (compactLayout() ? 26 : 92);
+        addStyledButton("COLOR", x, actionY, compactLayout() ? 62 : 108, 28,
+                ButtonKind.ACTION, false, EspRenderer.getColor(), () -> {
+                    EspRenderer.nextColor();
+                    rebuildNexusWidgets();
+                });
+        addStyledButton("BACK", x + (compactLayout() ? 70 : 116), actionY,
+                compactLayout() ? 56 : 72, 28, ButtonKind.ACTION, false, accent(), () -> {
+                    mobEspSettings = false;
+                    rebuildNexusWidgets();
+                });
+    }
+
+    private void addMobFocusSettingsWidgets(int top) {
+        KillAuraModule aura = NexusClient.KILLAURA;
+        int x = compactLayout() ? contentLeft() + 8 : detailsLeft() + 12;
+        int buttonX = compactLayout()
+                ? contentLeft() + contentWidth() - 74
+                : x + Math.max(108, detailsWidth() - 91);
+
+        int rowRange = top + (compactLayout() ? 80 : 136);
+        int rowFov = top + (compactLayout() ? 110 : 180);
+        int rowSort = top + (compactLayout() ? 140 : 224);
+
+        addSettingButton("-", buttonX, rowRange, () -> {
+            aura.setRange(aura.getRange() - 0.5F);
+            rebuildNexusWidgets();
+        });
+        addSettingButton("+", buttonX + 34, rowRange, () -> {
+            aura.setRange(aura.getRange() + 0.5F);
+            rebuildNexusWidgets();
+        });
+        addSettingButton("-", buttonX, rowFov, () -> {
+            aura.setFov(aura.getFov() - 10.0F);
+            rebuildNexusWidgets();
+        });
+        addSettingButton("+", buttonX + 34, rowFov, () -> {
+            aura.setFov(aura.getFov() + 10.0F);
+            rebuildNexusWidgets();
+        });
+
+        addStyledButton("SORT: " + aura.getSort().name(), x, rowSort,
+                Math.max(100, compactLayout() ? contentWidth() - 92 : detailsWidth() - 105),
+                28, ButtonKind.ACTION, false, accent(), () -> {
+                    TargetSelector.TargetSort[] values = TargetSelector.TargetSort.values();
+                    aura.setSort(values[(aura.getSort().ordinal() + 1) % values.length]);
+                    rebuildNexusWidgets();
+                });
+
+        int pairWidth = compactLayout()
+                ? Math.max(88, (contentWidth() - 30) / 2)
+                : Math.max(84, (detailsWidth() - 42) / 2);
+        int secondX = x + pairWidth + 8;
+        int optionsY = top + (compactLayout() ? 178 : 284);
+        int step = compactLayout() ? 29 : 32;
+
+        addKillAuraTogglePair("PLAYERS", aura.isIncludePlayers(),
+                () -> aura.setIncludePlayers(!aura.isIncludePlayers()),
+                "MOBS", aura.isIncludeMobs(),
+                () -> aura.setIncludeMobs(!aura.isIncludeMobs()),
+                x, secondX, optionsY, pairWidth);
+
+        addKillAuraTogglePair("ROTATE", aura.isRotate(),
+                () -> aura.setRotate(!aura.isRotate()),
+                "SMOOTH", aura.isSmoothRotation(),
+                () -> aura.setSmoothRotation(!aura.isSmoothRotation()),
+                x, secondX, optionsY + step, pairWidth);
+
+        addKillAuraTogglePair("ATTACK", aura.isAttack(),
+                () -> aura.setAttack(!aura.isAttack()),
+                "LOS CHECK", aura.isRequireLineOfSight(),
+                () -> aura.setRequireLineOfSight(!aura.isRequireLineOfSight()),
+                x, secondX, optionsY + step * 2, pairWidth);
+
+        addKillAuraTogglePair("MULTI", aura.isMultiTarget(),
+                () -> aura.setMultiTarget(!aura.isMultiTarget()),
+                "TARGET HUD", aura.isTargetHud(),
+                () -> aura.setTargetHud(!aura.isTargetHud()),
+                x, secondX, optionsY + step * 3, pairWidth);
+
+        int rowCps = optionsY + step * 4;
+        int rowSpeed = optionsY + step * 5;
+        int rowMaxTargets = optionsY + step * 6;
+
+        addSettingButton("-", buttonX, rowCps, () -> {
+            aura.setCps(aura.getCps() - 1);
+            rebuildNexusWidgets();
+        });
+        addSettingButton("+", buttonX + 34, rowCps, () -> {
+            aura.setCps(aura.getCps() + 1);
+            rebuildNexusWidgets();
+        });
+        addSettingButton("-", buttonX, rowSpeed, () -> {
+            aura.setRotationSpeed(aura.getRotationSpeed() - 30.0F);
+            rebuildNexusWidgets();
+        });
+        addSettingButton("+", buttonX + 34, rowSpeed, () -> {
+            aura.setRotationSpeed(aura.getRotationSpeed() + 30.0F);
+            rebuildNexusWidgets();
+        });
+        addSettingButton("-", buttonX, rowMaxTargets, () -> {
+            aura.setMaxTargets(aura.getMaxTargets() - 1);
+            rebuildNexusWidgets();
+        });
+        addSettingButton("+", buttonX + 34, rowMaxTargets, () -> {
+            aura.setMaxTargets(aura.getMaxTargets() + 1);
+            rebuildNexusWidgets();
+        });
+
+        int bottomY = top + panelHeight() - (compactLayout() ? 26 : 92);
+        addStyledButton("RESET", x, bottomY, 62, 28,
+                ButtonKind.ACTION, false, DANGER, () -> {
+                    aura.resetSettings();
+                    rebuildNexusWidgets();
+                });
+        addStyledButton("BACK", x + 72, bottomY, 70, 28,
+                ButtonKind.ACTION, false, accent(), () -> {
+                    mobFocusSettings = false;
+                    rebuildNexusWidgets();
+                });
+    }
+
+    private void addKillAuraTogglePair(
+            String leftLabel, boolean leftActive, Runnable leftAction,
+            String rightLabel, boolean rightActive, Runnable rightAction,
+            int leftX, int rightX, int y, int width
+    ) {
+        addStyledButton(leftLabel + "  " + onOff(leftActive),
+                leftX, y, width, 28, ButtonKind.ACTION,
+                leftActive, accent(), () -> {
+                    leftAction.run();
+                    rebuildNexusWidgets();
+                });
+        addStyledButton(rightLabel + "  " + onOff(rightActive),
+                rightX, y, width, 28, ButtonKind.ACTION,
+                rightActive, accent(), () -> {
+                    rightAction.run();
+                    rebuildNexusWidgets();
+                });
+    }
+
+    private void addMobRadarSettingsWidgets(int top) {
+        int x = compactLayout() ? contentLeft() + 8 : detailsLeft() + 12;
+        int buttonX = compactLayout()
+                ? contentLeft() + contentWidth() - 74
+                : x + Math.max(108, detailsWidth() - 91);
+        int row1 = top + (compactLayout() ? 86 : 142);
+        int row2 = top + (compactLayout() ? 116 : 190);
+
+        addSettingButton("-", buttonX, row1, () -> {
+            MobRadarRenderer.setRange(MobRadarRenderer.getRange() - 4);
+            rebuildNexusWidgets();
+        });
+        addSettingButton("+", buttonX + 34, row1, () -> {
+            MobRadarRenderer.setRange(MobRadarRenderer.getRange() + 4);
+            rebuildNexusWidgets();
+        });
+        addSettingButton("-", buttonX, row2, () -> {
+            MobRadarRenderer.setSize(MobRadarRenderer.getSize() - 4);
+            rebuildNexusWidgets();
+        });
+        addSettingButton("+", buttonX + 34, row2, () -> {
+            MobRadarRenderer.setSize(MobRadarRenderer.getSize() + 4);
+            rebuildNexusWidgets();
+        });
+
+        addToggleButton("DISTANCE LABELS", x, top + (compactLayout() ? 148 : 238),
+                MobRadarRenderer.showDistance(),
+                () -> MobRadarRenderer.setShowDistance(!MobRadarRenderer.showDistance()));
+
+        int bottomY = top + panelHeight() - (compactLayout() ? 26 : 92);
+        addStyledButton("RESET", x, bottomY, 58, 28,
+                ButtonKind.ACTION, false, accent(), () -> {
+                    MobRadarRenderer.setRange(32);
+                    MobRadarRenderer.setSize(48);
+                    MobRadarRenderer.setShowDistance(true);
+                    rebuildNexusWidgets();
+                });
+        addStyledButton("BACK", x + (compactLayout() ? 66 : 72), bottomY,
+                compactLayout() ? 60 : 72, 28, ButtonKind.ACTION, false, accent(), () -> {
+                    mobRadarSettings = false;
+                    rebuildNexusWidgets();
+                });
+    }
+
+    private void addToggleButton(String label, int x, int y, boolean active, Runnable action) {
+        addStyledButton(label + (active ? "  ON" : "  OFF"),
+                x, y, compactLayout()
+                        ? Math.max(88, (contentWidth() - 30) / 2)
+                        : Math.max(115, detailsWidth() - 36),
+                28,
+                ButtonKind.ACTION, active, accent(), () -> {
+                    action.run();
+                    rebuildNexusWidgets();
+                });
+    }
+
+    private void addSettingButton(String label, int x, int y, Runnable action) {
+        addStyledButton(label, x, y, 30, 28,
+                ButtonKind.ACTION, false, accent(), action);
+    }
+
+    private String fit(String value, int maxWidth) {
+        if (value == null || maxWidth <= 0) {
+            return "";
+        }
+        String result = value;
+        while (!result.isEmpty() && font.width(result) > maxWidth) {
+            result = result.substring(0, result.length() - 1);
+        }
+        return result.equals(value) ? result : result + "…";
+    }
+
+    private void drawStyledButtons(
+            GuiGraphicsExtractor graphics, int mouseX, int mouseY
+    ) {
+        long now = System.nanoTime();
+        for (StyledButton button : styledButtons) {
+            boolean hovered = mouseX >= button.x() && mouseX <= button.x() + button.width()
+                    && mouseY >= button.y() && mouseY <= button.y() + button.height();
+            float progress = animationProgress(button.sequence());
+
+            if (button.kind() == ButtonKind.SWATCH) {
+                int inset = button.active() ? 0 : 2;
+                NexusUi.roundedFill(graphics,
+                        button.x(), button.y(), button.width(), button.height(), 8,
+                        NexusUi.withAlpha(button.active() ? TEXT : BORDER, animationProgress()));
+                NexusUi.roundedFill(graphics,
+                        button.x() + inset + 1, button.y() + inset + 1,
+                        button.width() - (inset + 1) * 2,
+                        button.height() - (inset + 1) * 2, 6,
+                        NexusUi.withAlpha(button.color(), animationProgress()));
+                continue;
+            }
+
+            int background = switch (button.kind()) {
+                case NAV -> button.active() ? 0xD51C4034 : 0xC9141D22;
+                case MODULE -> button.active() ? 0xD51A392F : 0xD0172025;
+                case ACTION -> button.active() ? 0xD51A392F : 0xD0202A2F;
+                case SWATCH -> button.color();
+            };
+            if (hovered) {
+                background = button.kind() == ButtonKind.NAV
+                        ? 0xE1263D36 : 0xE0273438;
+            }
+
+            NexusUi.roundedFill(graphics,
+                    button.x(), button.y(), button.width(), button.height(), 8,
+                    NexusUi.withAlpha(background, animationProgress()));
+            NexusUi.roundedFill(graphics,
+                    button.x(), button.y(), 3, button.height(), 2,
+                    NexusUi.withAlpha(button.active() ? button.color() : BORDER,
+                            animationProgress()));
+
+            if (button.kind() == ButtonKind.MODULE) {
+                int textWidth = Math.max(10, button.width() - 58);
+                Module moduleForLabel = modules.find(button.label()).orElse(null);
+                String renderedLabel = button.label()
+                        + (moduleForLabel != null && moduleForLabel.isModified() ? " ★" : "");
+                graphics.text(font, fit(renderedLabel, textWidth),
+                        button.x() + 10, button.y() + 11, TEXT, button.active());
+
+                int switchX = button.x() + button.width() - 39;
+                int switchY = button.y() + 9;
+                int switchColor = button.active() ? button.color() : 0xFF46514F;
+                NexusUi.roundedFill(graphics, switchX, switchY, 29, 14, 7,
+                        NexusUi.withAlpha(switchColor, animationProgress()));
+                int knobX = button.active() ? switchX + 17 : switchX + 3;
+                NexusUi.roundedFill(graphics, knobX, switchY + 3, 8, 8, 4,
+                        NexusUi.withAlpha(0xFFF4F8F6, animationProgress()));
+            } else if (button.kind() == ButtonKind.NAV) {
+                graphics.text(font, fit(button.label(), button.width() - 16),
+                        button.x() + 10, button.y() + 9,
+                        button.active() ? button.color() : TEXT, button.active());
+            } else {
+                int textX = button.x() + Math.max(6,
+                        (button.width() - font.width(button.label())) / 2);
+                graphics.text(font, fit(button.label(), button.width() - 10),
+                        textX, button.y() + (button.height() - 9) / 2,
+                        button.active() ? button.color() : TEXT, true);
+            }
+        }
+    }
+
+    @Override
+    public void extractBackground(
+            GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick
+    ) {
+        try {
+        syncTheme();
+        super.extractBackground(graphics, mouseX, mouseY, partialTick);
+
+        int left = panelLeft();
+        int top = panelTop();
+        int right = left + panelWidth();
+        int bottom = top + panelHeight();
+        int sidebarRight = left + sidebarWidth();
+        int details = detailsLeft();
+
+        graphics.fill(0, 0, width, height, 0x8F05090C);
+        float opacity = animationProgress(0);
+        NexusUi.roundedFill(graphics, left - 4, top + 5, panelWidth() + 8,
+                panelHeight() + 8, 18, NexusUi.withAlpha(0xFF000000, 0.38F * opacity));
+        if (compactLayout()) {
+            NexusUi.roundedBorder(graphics, left, top, panelWidth(), panelHeight(),
+                    13, 1, NexusUi.withAlpha(accent(), opacity),
+                    NexusUi.withAlpha(PANEL, opacity));
+            NexusUi.roundedFill(graphics, left + 7, top + 72,
+                    panelWidth() - 14, panelHeight() - 106, 8,
+                    NexusUi.withAlpha(PANEL_DARK, opacity));
+            return;
+        }
+        NexusUi.roundedBorder(graphics, left, top, panelWidth(), panelHeight(),
+                16, 1, NexusUi.withAlpha(accent(), opacity),
+                NexusUi.withAlpha(PANEL, opacity));
+        NexusUi.roundedFill(graphics, left + 2, top + 2,
+                sidebarWidth() - 2, panelHeight() - 4, 13,
+                NexusUi.withAlpha(PANEL_DARK, opacity));
+        NexusUi.roundedFill(graphics, contentLeft() - 7, top + 62,
+                details - contentLeft() - 1, panelHeight() - 110, 10,
+                NexusUi.withAlpha(0xA60B1216, opacity));
+        NexusUi.roundedFill(graphics, details, top + 62,
+                right - details - 12, panelHeight() - 110, 10,
+                NexusUi.withAlpha(PANEL_LIGHT, opacity));
+        graphics.fill(sidebarRight, top + 58, sidebarRight + 1, bottom - 16,
+                NexusUi.withAlpha(BORDER, opacity));
+        graphics.fill(details - 8, top + 62, details - 7, bottom - 48,
+                NexusUi.withAlpha(BORDER, opacity));
+        NexusUi.roundedFill(graphics, details, top + 62,
+                right - details - 12, 2, 1,
+                NexusUi.withAlpha(accent(), opacity));
+        graphics.fill(left + 12, bottom - 46, right - 12, bottom - 45,
+                NexusUi.withAlpha(BORDER, opacity));
+    
+        } catch (Throwable error) {
+            dev.nexus.client.util.CrashGuard.record("ClickGUI background", error);
+        }
+    }
+
+    @Override
+    public void extractRenderState(
+            GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick
+    ) {
+        try {
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        int left = panelLeft();
+        int top = panelTop();
+        int right = left + panelWidth();
+        int bottom = top + panelHeight();
+
+        drawStyledButtons(graphics, mouseX, mouseY);
+
+        NexusUi.roundedFill(graphics, searchX(), searchY(), searchWidth(), 28, 6,
+                searchFocused ? 0xFF233B32 : PANEL_LIGHT);
+        graphics.text(font, fit(searchQuery.isEmpty() ? "SEARCH MODULES…" : searchQuery,
+                searchWidth() - 14), searchX() + 7, searchY() + 8,
+                searchFocused ? accent() : MUTED, true);
+
+        graphics.text(font, "N", left + 12, top + 14, accent(), true);
+        graphics.text(font, "NEXUS CLIENT", left + 34, top + 14, TEXT, true);
+        if (compactLayout()) {
+            graphics.text(font, "RSHIFT",
+                    left + panelWidth() - 112, top + 15, MUTED, false);
+            graphics.text(font, (categoryCollapsed() ? "▼ " : "▲ ")
+                            + selectedCategory.title().toUpperCase(Locale.ROOT),
+                    contentLeft() + 32, top + 107, accent(), true);
+            if (selectedModule != null && !targetHudSettings && !mobEspSettings
+                    && !mobFocusSettings && !movementSettings) {
+                graphics.text(font, fit(selectedModule.name() + "  •  "
+                        + (selectedModule.isEnabled() ? "ON" : "OFF"), contentWidth()),
+                        contentLeft(), top + 58, TEXT, false);
+            }
+        } else {
+            graphics.text(font, "LOCAL WORLD  •  BUILD " + NexusClient.VERSION + "",
+                    contentLeft(), top + 18, MUTED, false);
+            graphics.text(font, "MODULE LIBRARY", contentLeft(), top + 67, TEXT, true);
+            graphics.text(font, (categoryCollapsed() ? "▼ " : "▲ ")
+                            + selectedCategory.title().toUpperCase(Locale.ROOT),
+                    contentLeft() + 32, top + 87, accent(), true);
+            graphics.text(font, "NEXUS", left + 20, bottom - 91, accent(), true);
+            graphics.text(font, "PERFORMANCE CLIENT", left + 20, bottom - 76, MUTED, false);
+            graphics.text(font, "RSHIFT  •  CLICKGUI", left + 20, bottom - 59, MUTED, false);
+        }
+
+        if (showSearchHistory) {
+            List<String> recentSearches = SearchHistory.INSTANCE.recent();
+            for (int i = 0; i < recentSearches.size(); i++) {
+                int rowY = searchY() + 30 + i * 28;
+                NexusUi.roundedFill(graphics, searchX(), rowY, searchWidth(), 27, 4, 0xF0212D32);
+                graphics.text(font, fit(recentSearches.get(i), searchWidth() - 12),
+                        searchX() + 7, rowY + 9, TEXT, false);
+            }
+        }
+
+        if (categoryCollapsed() && !targetHudSettings && !mobEspSettings
+                && !mobFocusSettings && !mobRadarSettings
+                && !movementSettings && !genericModuleSettings) {
+            graphics.text(font, "CATEGORY COLLAPSED  •  tap the arrow to expand",
+                    contentLeft() + 8, top + (compactLayout() ? 145 : 126), MUTED, false);
+        }
+
+        if (targetHudSettings) {
+            drawTargetHudDetails(graphics, top);
+        } else if (mobEspSettings) {
+            drawMobEspDetails(graphics, top);
+        } else if (mobFocusSettings) {
+            drawMobFocusDetails(graphics, top);
+        } else if (mobRadarSettings) {
+            drawMobRadarDetails(graphics, top);
+        } else if (movementSettings && selectedModule != null) {
+            drawMovementDetails(graphics, top);
+        } else if (genericModuleSettings && selectedModule != null) {
+            int x = compactLayout() ? contentLeft() + 8 : detailsLeft() + 12;
+            graphics.text(font, "MODULE SETTINGS", x, top + 92, accent(), true);
+            graphics.text(font, fit(selectedModule.name(), compactLayout()
+                    ? contentWidth() - 16 : detailsWidth() - 28), x, top + 118, TEXT, true);
+            graphics.text(font, fit(selectedModule.description(), compactLayout()
+                    ? contentWidth() - 16 : detailsWidth() - 28), x, top + 142, MUTED, false);
+            graphics.text(font, selectedModule.isEnabled() ? "STATUS  ON" : "STATUS  OFF",
+                    x, top + 166, selectedModule.isEnabled() ? accent() : MUTED, true);
+        } else if (compactLayout()) {
+            if (selectedModule != null) {
+                graphics.text(font, fit(selectedModule.description(), contentWidth()),
+                        contentLeft(), top + 69, MUTED, false);
+            }
+        } else if (selectedModule != null) {
+            drawModuleDetails(graphics, top);
+        } else {
+            graphics.text(font, "MODULE SETTINGS", detailsLeft() + 12,
+                    top + 84, accent(), true);
+            graphics.text(font, "No modules in this category.",
+                    detailsLeft() + 12, top + 106, MUTED, false);
+        }
+
+        if (!targetHudSettings && !mobEspSettings && !mobFocusSettings && !mobRadarSettings
+                && !movementSettings && !genericModuleSettings
+                && modules.byCategory(selectedCategory).stream()
+                .filter(module -> !enabledOnly || module.isEnabled())
+                .filter(module -> searchQuery.isBlank()
+                        || module.name().toLowerCase(Locale.ROOT).contains(searchQuery.toLowerCase(Locale.ROOT))
+                        || module.description().toLowerCase(Locale.ROOT).contains(searchQuery.toLowerCase(Locale.ROOT)))
+                .toList().isEmpty()) {
+            graphics.text(font, "Nothing here yet.", contentLeft() + 8,
+                    top + 124, MUTED, false);
+        }
+
+        if (!compactLayout()) {
+            graphics.text(font, enabledOnly ? "FILTER: ENABLED" : "FILTER: ALL MODULES",
+                    contentLeft(), bottom - 29, MUTED, false);
+            graphics.text(font, "QUICK TOOLS", right - 128, bottom - 29, accent(), true);
+        }
+    
+        } catch (Throwable error) {
+            dev.nexus.client.util.CrashGuard.record("ClickGUI render", error);
+        }
+    }
+
+    private void drawModuleDetails(GuiGraphicsExtractor graphics, int top) {
+        int x = detailsLeft() + 12;
+        int maxWidth = detailsWidth() - 28;
+
+        graphics.text(font, "MODULE SETTINGS", x, top + 84, accent(), true);
+        graphics.text(font, fit(selectedModule.name(), maxWidth),
+                x, top + 111, TEXT, true);
+        graphics.text(font, fit(selectedModule.description(), maxWidth),
+                x, top + 134, MUTED, false);
+        graphics.text(font,
+                selectedModule.isEnabled() ? "STATUS  ENABLED" : "STATUS  DISABLED",
+                x, top + 178, selectedModule.isEnabled() ? accent() : MUTED, true);
+        graphics.text(font, "Tap a module card to toggle it.",
+                x, top + 204, MUTED, false);
+
+        if (selectedModule.name().equalsIgnoreCase("Combat Diagnostics")) {
+            graphics.text(font, "LOCAL SINGLEPLAYER ONLY", x, top + 229, MUTED, false);
+            graphics.text(font, "Players are excluded.", x, top + 244, MUTED, false);
+        } else if (selectedModule.name().equalsIgnoreCase("Target HUD")) {
+            graphics.text(font, "Non-player entity information", x, top + 229, MUTED, false);
+        } else if (selectedModule.name().equalsIgnoreCase("Mob ESP")) {
+            graphics.text(font, "VISIBLE MOBS • SINGLEPLAYER", x, top + 229, MUTED, false);
+            graphics.text(font, "No player outlines or through-wall reveal.", x, top + 244, MUTED, false);
+            graphics.text(font, "FILLED BOXES  " + onOff(EspRenderer.showFilledBoxes()),
+                    x, top + 262, MUTED, false);
+        } else if (selectedModule.name().equalsIgnoreCase("Mob Radar")) {
+            graphics.text(font, "LOCAL MOB RADAR", x, top + 229, MUTED, false);
+            graphics.text(font, "Visible non-player mobs only.", x, top + 244, MUTED, false);
+            graphics.text(font, "Range and size are configurable.", x, top + 262, MUTED, false);
+        } else if (selectedModule.name().equalsIgnoreCase("KillAura")) {
+            KillAuraModule aura = NexusClient.KILLAURA;
+            var target = aura.getLastTarget();
+            graphics.text(font, "INTEGRATED SINGLEPLAYER ONLY",
+                    x, top + 229, MUTED, false);
+            graphics.text(font, target == null ? "TARGET  NOT FOUND"
+                            : "TARGET  " + fit(target.getDisplayName().getString(), maxWidth),
+                    x, top + 244, target == null ? MUTED : accent(), true);
+            graphics.text(font, String.format(Locale.ROOT,
+                    "RANGE %.1f  FOV %.0f°  CPS %d",
+                    aura.getRange(), aura.getFov(), aura.getCps()),
+                    x, top + 262, MUTED, false);
+            graphics.text(font, "PLAYERS " + onOff(aura.isIncludePlayers())
+                            + "  MOBS " + onOff(aura.isIncludeMobs())
+                            + "  MULTI " + onOff(aura.isMultiTarget()),
+                    x, top + 280, MUTED, false);
+            graphics.text(font, "Vanilla entity reach and attack cooldown.",
+                    x, top + 298, MUTED, false);
         } else if (selectedModule.name().equalsIgnoreCase("Hitbox Viewer")) {
             graphics.text(font, "ENTITY HITBOX OUTLINES", x, top + 229, MUTED, false);
             graphics.text(font, "Visible non-player mobs, local world.", x, top + 244, MUTED, false);
@@ -1019,7 +1685,7 @@ public final class NexusScreen extends Screen {
                 aura.getRange(), aura.getFov()), x, top + 68, TEXT, true);
 
         if (!compactLayout()) {
-            graphics.text(font, "LOCAL COMBAT SETTINGS", x, top + 100, accent(), true);
+            graphics.text(font, "LOCAL COMBAT PRACTICE", x, top + 100, accent(), true);
             graphics.text(font, "SORT  " + aura.getSort().name()
                     + "  •  CPS " + aura.getCps(), x, top + 132, MUTED, false);
             graphics.text(font, "ROTATION  " + onOff(aura.isRotate())
