@@ -1262,6 +1262,37 @@ public final class NexusScreen extends Screen {
                 });
     }
 
+    private void addAutoEatSettingsWidgets(int top) {
+        int x = compactLayout() ? contentLeft() + 8 : detailsLeft() + 12;
+        int buttonX = compactLayout()
+                ? contentLeft() + contentWidth() - 74
+                : x + Math.max(108, detailsWidth() - 91);
+        int row = top + (compactLayout() ? 94 : 154);
+
+        addSettingButton("-", buttonX, row, () -> {
+            NexusClient.AUTO_EAT.setHungerThreshold(
+                    NexusClient.AUTO_EAT.getHungerThreshold() - 1);
+            rebuildNexusWidgets();
+        });
+        addSettingButton("+", buttonX + 34, row, () -> {
+            NexusClient.AUTO_EAT.setHungerThreshold(
+                    NexusClient.AUTO_EAT.getHungerThreshold() + 1);
+            rebuildNexusWidgets();
+        });
+
+        int bottomY = top + panelHeight() - (compactLayout() ? 26 : 92);
+        addStyledButton("RESET", x, bottomY, 58, 28,
+                ButtonKind.ACTION, false, accent(), () -> {
+                    NexusClient.AUTO_EAT.resetSettings();
+                    rebuildNexusWidgets();
+                });
+        addStyledButton("BACK", x + 66, bottomY, 72, 28,
+                ButtonKind.ACTION, false, accent(), () -> {
+                    autoEatSettings = false;
+                    rebuildNexusWidgets();
+                });
+    }
+
     private void addMobRadarSettingsWidgets(int top) {
         int x = compactLayout() ? contentLeft() + 8 : detailsLeft() + 12;
         int buttonX = compactLayout()
@@ -1712,6 +1743,30 @@ public final class NexusScreen extends Screen {
                         aura.getLastTargetDistance(), aura.getLastTargetAngle()),
                         x, top + 378, MUTED, false);
             }
+        }
+    }
+
+    private void drawAutoEatDetails(GuiGraphicsExtractor graphics, int top) {
+        int x = compactLayout() ? contentLeft() + 8 : detailsLeft() + 12;
+        int threshold = NexusClient.AUTO_EAT.getHungerThreshold();
+
+        if (compactLayout()) {
+            graphics.text(font, "AUTO EAT  •  HUNGER BELOW " + threshold,
+                    x, top + 68, TEXT, true);
+            graphics.text(font, "Hotbar food only. Local world only.",
+                    x, top + 92, MUTED, false);
+        } else {
+            graphics.text(font, "AUTO EAT SETTINGS", x, top + 84, accent(), true);
+            graphics.text(font, "START WHEN FOOD LEVEL IS BELOW",
+                    x, top + 142, MUTED, false);
+            graphics.text(font, Integer.toString(threshold),
+                    x, top + 174, TEXT, true);
+            graphics.text(font, "Uses food from hotbar slots 1–9.",
+                    x, top + 210, MUTED, false);
+            graphics.text(font, "Restores the previous slot when finished.",
+                    x, top + 234, MUTED, false);
+            graphics.text(font, "Integrated singleplayer only.",
+                    x, top + 270, MUTED, false);
         }
     }
 
