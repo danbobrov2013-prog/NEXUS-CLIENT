@@ -93,6 +93,33 @@ public final class KeybindManager {
         }
     }
 
+    public Map<String, Integer> exportBindings() {
+        Map<String, Integer> result = new LinkedHashMap<>();
+        for (Map.Entry<String, KeyMapping> entry : mappings.entrySet()) {
+            result.put(entry.getKey(),
+                    KeyMappingHelper.getBoundKeyOf(entry.getValue()).getValue());
+        }
+        return Map.copyOf(result);
+    }
+
+    public void importBindings(Map<String, Integer> bindings) {
+        for (KeyMapping mapping : mappings.values()) {
+            mapping.setKey(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_UNKNOWN));
+        }
+        java.util.Set<Integer> used = new java.util.HashSet<>();
+        for (Map.Entry<String, Integer> entry : bindings.entrySet()) {
+            KeyMapping mapping = mappings.get(entry.getKey());
+            if (mapping == null || entry.getValue() == null) continue;
+            int code = entry.getValue();
+            if (code == GLFW.GLFW_KEY_UNKNOWN || code == GLFW.GLFW_KEY_RIGHT_SHIFT
+                    || code == GLFW.GLFW_KEY_RIGHT_CONTROL || code == GLFW.GLFW_KEY_C
+                    || !used.add(code)) continue;
+            mapping.setKey(InputConstants.Type.KEYSYM.getOrCreate(code));
+        }
+        KeyMapping.resetMapping();
+        saveSettings();
+    }
+
     public List<Entry> entries() {
         List<Entry> result = new ArrayList<>();
         for (Module module : modules.all()) {

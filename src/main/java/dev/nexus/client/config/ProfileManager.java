@@ -121,7 +121,45 @@ public final class ProfileManager {
             HudManager.INSTANCE.load();
             ThemeManager.INSTANCE.load();
             ClientConfig.INSTANCE.load();
-            ClientConfig.INSTANCE.applyPerformanceMode();
+
+            if (NexusClient.KEYBINDS != null && root.has("keybinds")) {
+                JsonObject keys = root.getAsJsonObject("keybinds");
+                Map<String, Integer> bindings = new java.util.LinkedHashMap<>();
+                for (Map.Entry<String, JsonElement> entry : keys.entrySet()) {
+                    try { bindings.put(entry.getKey(), entry.getValue().getAsInt()); }
+                    catch (RuntimeException ignored) { }
+                }
+                NexusClient.KEYBINDS.importBindings(bindings);
+            }
+
+            if (root.has("hud")) {
+                JsonObject hud = root.getAsJsonObject("hud");
+                for (Map.Entry<String, JsonElement> entry : hud.entrySet()) {
+                    if (!entry.getValue().isJsonObject()) continue;
+                    HudManager.INSTANCE.getById(entry.getKey()).ifPresent(element -> {
+                        JsonObject item = entry.getValue().getAsJsonObject();
+                        if (item.has("enabled")) element.setEnabled(item.get("enabled").getAsBoolean());
+                        if (item.has("x")) element.setX(item.get("x").getAsInt());
+                        if (item.has("y")) element.setY(item.get("y").getAsInt());
+                        if (item.has("scale")) element.setScale(item.get("scale").getAsFloat());
+                        if (item.has("opacity")) element.setOpacity(item.get("opacity").getAsFloat());
+                    });
+                }
+                HudManager.INSTANCE.save();
+            }
+
+            if (root.has("theme")) {
+                try {
+                    ThemeManager.INSTANCE.setTheme(
+                            ThemeManager.Theme.valueOf(root.get("theme").getAsString()));
+                } catch (IllegalArgumentException ignored) { }
+            }
+            if (root.has("performanceMode")) {
+                ClientConfig.INSTANCE.setPerformanceMode(
+                        root.get("performanceMode").getAsBoolean());
+            } else {
+                ClientConfig.INSTANCE.applyPerformanceMode();
+            }
             writeActive(safe);
             return true;
         } catch (Exception exception) {
@@ -206,6 +244,26 @@ public final class ProfileManager {
         NexusClient.MODULES.all().forEach(module ->
                 modules.addProperty(module.name(), module.isEnabled()));
         root.add("modules", modules);
+
+        JsonObject keybinds = new JsonObject();
+        if (NexusClient.KEYBINDS != null) {
+            NexusClient.KEYBINDS.exportBindings().forEach(keybinds::addProperty);
+        }
+        root.add("keybinds", keybinds);
+
+        JsonObject hud = new JsonObject();
+        HudManager.INSTANCE.getAll().forEach(element -> {
+            JsonObject item = new JsonObject();
+            item.addProperty("enabled", element.isEnabled());
+            item.addProperty("x", element.getX());
+            item.addProperty("y", element.getY());
+            item.addProperty("scale", element.getScale());
+            item.addProperty("opacity", element.getOpacity());
+            hud.add(element.getId(), item);
+        });
+        root.add("hud", hud);
+        root.addProperty("theme", ThemeManager.INSTANCE.current().name());
+        root.addProperty("performanceMode", ClientConfig.INSTANCE.isPerformanceMode());
 
         JsonObject files = new JsonObject();
         Path config = directory.getParent();
