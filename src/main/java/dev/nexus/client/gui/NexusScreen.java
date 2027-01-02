@@ -949,22 +949,14 @@ public final class NexusScreen extends Screen {
                         rebuildNexusWidgets();
                     });
         } else if (selectedModule.name().equalsIgnoreCase("KillAura")) {
-            KillAuraModule aura = NexusClient.KILLAURA;
-            var target = aura.getLastTarget();
-            graphics.text(font, "LOCAL SINGLEPLAYER • COMBAT PRACTICE",
-                    x, top + 229, MUTED, false);
-            graphics.text(font, target == null ? "TARGET  NOT FOUND"
-                            : "TARGET  " + fit(target.getDisplayName().getString(), maxWidth),
-                    x, top + 244, target == null ? MUTED : accent(), true);
-            graphics.text(font, String.format(Locale.ROOT,
-                    "RANGE %.1f  FOV %.0f°  CPS %d",
-                    aura.getRange(), aura.getFov(), aura.getCps()),
-                    x, top + 262, MUTED, false);
-            graphics.text(font, "Players: " + onOff(aura.isIncludePlayers())
-                            + "  Mobs: " + onOff(aura.isIncludeMobs()),
-                    x, top + 280, MUTED, false);
-            graphics.text(font, "Uses vanilla interaction distance and cooldown.",
-                    x, top + 298, MUTED, false);
+            addStyledButton("KILLAURA SETTINGS", x, top + panelHeight() - 57,
+                    buttonWidth, 28, ButtonKind.ACTION, false, accent(), () -> {
+                        mobFocusSettings = true;
+                        targetHudSettings = false;
+                        mobEspSettings = false;
+                        mobRadarSettings = false;
+                        rebuildNexusWidgets();
+                    });
         } else if (selectedModule.name().equalsIgnoreCase("Hitbox Viewer")) {
             graphics.text(font, "ENTITY HITBOX OUTLINES", x, top + 229, MUTED, false);
             graphics.text(font, "Visible non-player mobs, local world.", x, top + 244, MUTED, false);
