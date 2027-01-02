@@ -197,7 +197,7 @@ public final class EntityEspRenderer {
         ScreenBounds bounds = boundsFor(entity);
         if (bounds == null) return;
 
-        currentDrawList.AddRect(
+        currentDrawList.addRect(
                 point(bounds.minX, bounds.minY),
                 point(bounds.maxX, bounds.maxY),
                 color,
@@ -211,7 +211,7 @@ public final class EntityEspRenderer {
         ScreenBounds bounds = boundsFor(entity);
         if (bounds == null) return;
 
-        currentDrawList.AddRectFilled(
+        currentDrawList.addRectFilled(
                 point(bounds.minX + 1.0F, bounds.minY + 1.0F),
                 point(bounds.maxX - 1.0F, bounds.maxY - 1.0F),
                 withAlpha(color, 48),
@@ -224,7 +224,7 @@ public final class EntityEspRenderer {
         ScreenBounds bounds = boundsFor(entity);
         if (bounds == null) return;
 
-        currentDrawList.AddText(
+        currentDrawList.addText(
                 point(bounds.centerX(), Math.max(2.0F, bounds.minY - 13.0F)),
                 color,
                 entity.getDisplayName().getString(),
@@ -244,7 +244,7 @@ public final class EntityEspRenderer {
         );
 
         float barX = Math.max(1.0F, bounds.minX - 5.0F);
-        currentDrawList.AddRectFilled(
+        currentDrawList.addRectFilled(
                 point(barX, bounds.minY),
                 point(barX + 2.0F, bounds.maxY),
                 rgba(24, 30, 32, 210),
@@ -258,7 +258,7 @@ public final class EntityEspRenderer {
                     : rgba(255, 184, 77, 245);
             float filledHeight = height * ratio;
 
-            currentDrawList.AddRectFilled(
+            currentDrawList.addRectFilled(
                     point(barX, bounds.maxY - filledHeight),
                     point(barX + 2.0F, bounds.maxY),
                     healthColor,
@@ -272,7 +272,7 @@ public final class EntityEspRenderer {
         ScreenBounds bounds = boundsFor(entity);
         if (bounds == null) return;
 
-        currentDrawList.AddLine(
+        currentDrawList.addLine(
                 point(viewportWidth * 0.5F, viewportHeight - 2.0F),
                 point(bounds.centerX(), bounds.maxY),
                 color,
@@ -290,7 +290,7 @@ public final class EntityEspRenderer {
         float distance = currentMinecraft.player.distanceTo(entity);
         String label = String.format(Locale.ROOT, "%.1fm", distance);
 
-        currentDrawList.AddText(
+        currentDrawList.addText(
                 point(bounds.centerX(),
                         Math.min(viewportHeight - 10.0F, bounds.maxY + 3.0F)),
                 withAlpha(color, 230),
