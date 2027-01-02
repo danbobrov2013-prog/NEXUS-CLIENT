@@ -13,6 +13,14 @@ A client-side Fabric customization project for Minecraft Java 26.1.2.
 ## Controls
 - Right Shift: open/close the NEXUS ClickGUI
 
+
+## NEXUS Main Menu
+- Replaces the vanilla title screen with a branded NEXUS entry screen.
+- Native Singleplayer and Multiplayer screens are preserved.
+- Direct entry to the NEXUS module GUI.
+- Native Minecraft options screen and Quit Game action.
+- Responsive centered layout with a dark technical grid and emerald accent palette.
+
 ## ClickGUI 2.0
 - Seven navigation categories: Combat, Movement, Render, Player, World, HUD, Misc
 - Compact two-column module grid
